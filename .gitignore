@@ -1,0 +1,20 @@
+# macOS system files
+.DS_Store
+
+# Editor settings
+.vscode/
+
+# Dependencies
+node_modules/
+
+# Environment variables
+.env
+.env.*
+
+# Temporary files
+*.tmp
+*.log
+
+# Private data
+private/
+employee-data/
