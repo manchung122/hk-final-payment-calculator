@@ -1,0 +1,84 @@
+# Requirements — baseline v1.0
+
+Confirmed in Stage 1 on 2026-12-10. Target software release v1.0.0. This baseline is approved as a development scope, not a legal certification. See Business Rules for open legal/implementation questions.
+
+## Scope
+Hong Kong full-time monthly-paid employees (permanent, fixed-term, probationary); resignation, normal termination, contract expiry, probation termination. Exclude part-time, hourly/daily-paid, domestic helpers, ORSO, redundancy, summary dismissal, retirement and death in service from automatic full calculation. Normal termination or expiry may still attract SP/LSP; eligibility must be reviewed. No automatic MPF, deductions, net pay, SP/LSP, offsetting, end-of-year pay, IR56F/G or average wage/leave entitlement calculation. Verified other payments may be manually entered. No personal identifiers, storage or data transmission. English interface, HKD, local browser, HTML/CSS/JS. Desktop two columns; mobile stacked.
+
+## Inputs
+Date fields use date-only values; amounts HKD; all required fields conditional on applicability. Unanswered checks must not default to No.
+
+| ID | Field | Type / requirement |
+|---|---|---|
+| E001 | Employment Start Date | Date, required |
+| E002 | Employment End Date | Date, required; not necessarily last working day |
+| E003 | Termination Reason | Four supported reasons, required |
+| E004 | Probation Status | Dropdown, required |
+| S001 | Monthly Basic Salary | Nonnegative amount, required |
+| S002 | Final Payroll Month | Month, required |
+| S003 | Salary Proration Method | Actual calendar days / fixed 30 / working days / custom; partial month only |
+| S004 | Payable Days | Nonnegative number, partial month only |
+| S005 | Proration Divisor | Positive number, partial month only |
+| S006 | Salary Already Paid | Same-period basic salary already paid, gross basis |
+| S007 | Previous Outstanding Wages | Verified prior-period unpaid gross wages |
+| N001 | PILON Status | Not applicable / employer pays / employee pays; unknown requires review |
+| N002 | Notice Given Date | Date, when notice given |
+| N003 | Notice Period Unit | Months / days or weeks |
+| N004 | Outstanding Notice Period | Verified whole months or normally payable days |
+| N005 | Average Monthly Wages for PILON | Required when monthly calculation applicable |
+| N006 | Average Daily Wages for PILON | Required when daily calculation applicable |
+| A001 | Accrued Untaken Statutory AL | Verified nonnegative days |
+| A002 | Pro-rata Statutory AL Payable | Verified nonnegative days |
+| A003 | Average Daily Wages for AL | Required when statutory days payable |
+| A004 | Additional Contractual AL Days | Verified nonnegative days |
+| A005 | Contractual AL Daily Rate | Required when extra days payable |
+| Other | Other Payments | Repeatable description and nonnegative verified amount |
+| Check | SP / LSP / outstanding end-of-year pay / other uncalculated entitlements / deductions | Each Yes / No / Unsure |
+
+Approved gap-analysis additions: Continuous Contract Status; Notice Given (Yes/No); Full/Partial Payroll Month; Salary Proration Verified; Average Wages Verified; Annual Leave Entitlements Verified; Tax Clearance Required; Special Termination Circumstances. Verification fields are independent, not assumed true. Continuous contract and other eligibility checks may be uncertain. Employee-payable PILON not deducted automatically. No name/HKID/employee ID required.
+
+## Outputs
+| ID | Field |
+|---|---|
+| O001 | Outstanding Salary (prior periods) |
+| O002 | Outstanding Final Period Salary |
+| O003 | Employer-payable PILON |
+| O004 | Unused Annual Leave Payment |
+| O005 | Other Payments |
+| O006 | Gross Final Payment / Calculated Payment Subtotal |
+| O007 | Calculation Status |
+| O008–O014 | Start date, end date, length of service, reason, probation status, monthly salary, final payroll month |
+
+Length of service display is informational, not a statutory eligibility determination. Every calculation displays input values, formula, substituted steps, result. Status: Completed (supported and verified inputs, no known missing gross entitlement), Review Required (unverified/unsupported or deduction issue), Error (invalid required inputs, no misleading total). Gross is before applicable deductions. Subtotal if gross entitlements incomplete or uncertain. Copy summary must include status, warnings and disclaimer.
+
+## Features and priorities
+Must: F001 Outstanding Salary; F002 Salary Proration; F003 PILON; F004 AL Pay; F005 Other Payments; F006 Gross/Subtotal; F007 Employment Information; F008 Conditional Inputs; F009 Validation; F010 Calculation Breakdown; F011 Eligibility Warnings; F012 Status; F013 Calculate/Recalculate; F014 Reset; F015 Copy Summary.
+
+Should: F016 Responsive Design; F017 Expand/Collapse Details; F018 Tooltips; F019 Official Links; F020 Version Display. Note: expansion was previously confirmed as an output action; retain it in v1 if feasible and confirm before deferring.
+
+Could: F021 Sample Data; F022 Dark Mode; F023 Copy Detailed Calculation; F024 Print-friendly Layout. No PDF/Excel export, batch processing or history in v1.
+
+## Acceptance criteria
+| ID | Expected behaviour |
+|---|---|
+| AC001 | Four supported termination reasons |
+| AC002 | Correct full/partial-month salary under verified policy |
+| AC003 | Paid amounts handled without double counting |
+| AC004 | Month and day/week PILON per verified inputs; partial-month notice manual review |
+| AC005 | Statutory and additional contractual AL separated |
+| AC006 | Add/remove other payment rows |
+| AC007 | Total equals sum of displayed rounded items |
+| AC008 | Formula and substituted values displayed |
+| AC009 | Invalid inputs do not generate misleading total |
+| AC010 | Unverified/unsupported entitlement triggers warning |
+| AC011 | No automatic employee-payable PILON deduction |
+| AC012 | Correct gross/subtotal label |
+| AC013 | Monetary rounding policy applied |
+| AC014 | Reset all inputs and results |
+| AC015 | Copy result with relevant warnings |
+| AC016 | Edited input invalidates old result until recalculated |
+| AC017 | No employee-data transmission to external servers |
+| AC018 | Unanswered eligibility checks never assumed No |
+
+## Flow and architecture
+Enter employment → salary → notice → leave → other payments → eligibility checks → validate → calculate modules → display status/results → review/copy. Errors return to input. Application controller (app.js), view (index.html, styles.css), modules (salary, notice, annual-leave, other-payments, validation, final-payment). Tests separate.

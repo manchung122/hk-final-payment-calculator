@@ -1,0 +1,94 @@
+# Business Rules Register — baseline v1.0 (draft for implementation)
+
+Confirmed scope and rule IDs from Stage 1. Official guidance rechecked 2026-12-10, but not a completed section-by-section legal review. Contract/policy rules and software choices are not statutory requirements. Do not implement unresolved cases as confirmed law.
+
+## Register
+| ID | Type | Rule |
+|---|---|---|
+| BR001 | SR | F001 includes verified prior-period outstanding wages only. |
+| BR002 | AR | Exclude final-period salary already covered by F002. |
+| BR003 | AR | Outstanding input must be nonnegative. |
+| BR004 | AR | Use gross wage amounts before employee MPF. |
+| BR005 | CP | HR confirms applicable lawful salary proration method. |
+| BR006 | CP | Complete normal salary month uses monthly basic salary. |
+| BR007 | AR | Subtract only gross basic salary already paid for the same period. |
+| BR008 | AR | Negative outstanding result requires manual review; no automatic recovery. |
+| BR009 | AR | Proration divisor must be positive. |
+| BR010 | CP | Payable-day numerator and divisor must use a consistent basis. |
+| BR011 | AR | Distinguish employer-payable and employee-payable PILON. |
+| BR012 | SR | Use original notice unit: monthly wages × months, or daily wages × normally payable days. |
+| BR013 | SR | Notice given date is the PILON reference date where notice is given. |
+| BR014 | SR | For no notice, use termination date as proposed reference date; verify against statutory text before implementation. |
+| BR015 | AR | HR supplies verified applicable average wages and outstanding notice quantity. |
+| BR016 | AR | Do not automatically deduct employee-payable PILON. |
+| BR017 | AR | Partial-month notice cases require manual review; no assumed 30-day conversion. |
+| BR018 | AR | Separate statutory and additional contractual AL. |
+| BR019 | AR | Separate accrued untaken and current leave-year pro-rata payable days. |
+| BR020 | SR | Statutory AL pay uses applicable average daily wages. |
+| BR021 | SR | Untaken leave on termination uses termination date as reference date. |
+| BR022 | CP | Additional contractual leave uses verified applicable contract terms, without diminishing statutory rights. |
+| BR023 | AR | No duplicated leave days. |
+| BR024 | AR | Preserve verified fractional payable days; no automatic day rounding. |
+| BR025 | SR | Statutory wages may include more than basic salary. |
+| BR026 | AR | Do not substitute basic salary ÷ 30 for statutory average daily wages. |
+| BR027 | AR | Separate average wages for PILON and AL. |
+| BR028 | AR | Unverified required average wages trigger review. |
+| BR029 | AR | Support multiple other-payment entries. |
+| BR030 | AR | Each entry has description and amount. |
+| BR031 | AR | Other-payment amounts must be nonnegative. |
+| BR032 | AR | Do not enter deductions as other payments. |
+| BR033 | AR | Do not duplicate other modules' amounts. |
+| BR034 | AR | Sum valid computed payment components. |
+| BR035 | AR | Gross excludes deduction processing; it is before deductions. |
+| BR036 | AR | Missing/uncertain gross entitlements require subtotal and warning. |
+| BR037 | AR | Major input errors suppress misleading totals. |
+| BR038 | AR | Preserve intermediate calculation precision. |
+| BR039 | AR | Round each final payment item to 2 decimal places (proposed software policy). |
+| BR040 | AR | Total equals sum of displayed rounded items. |
+| BR041 | AR | Unsupported entitlement is not automatically zero. |
+| BR042 | AR | Uncertain eligibility requires Review Required. |
+| BR043 | AR | Never describe gross as net receipt. |
+| BR044 | AR | Remind user to verify applicable payment deadlines. |
+| BR045 | AR | Out-of-scope cases cannot be labelled complete. |
+
+SR = statutory rule; CP = contract/policy rule; AR = application rule. Some AR entries implement controls around statutory rights, but are not themselves statutory wording.
+
+## Formulas and applicability
+- F001 = S007.
+- F002 partial month = S001 × S004 / S005 − S006; full normal month = S001 − S006. Actual calendar days, fixed 30, working days, custom divisor are candidate policy methods, not universally lawful formulas. Exclude mid-period salary changes, complex unpaid leave, wage-rate changes and unresolved minimum wage issues. Do not assume fixed-30 is appropriate in February or 31-day months; review incompatible day counts.
+- F003 employer PILON = N005 × verified whole months OR N006 × verified normally payable days (not necessarily working days). Employee-payable PILON is flagged, not deducted. No PILON only when applicability confirmed. For continuous contracts: during first probation month statutory notice/PILON not required; thereafter contractual minimum seven days; without probation/after probation at least seven days if specified, otherwise one month. For non-continuous contracts without/after probation, use agreed notice. HR verifies applicable terms, not inferred automatically.
+- F004 = (A001 + A002) × A003 + A004 × A005. Continuous-contract annual leave scale: 7,7,8,9,10,11,12,13,14 days (years 1–9+). Pro-rata statutory entitlement generally applies after 3 but before 12 months in relevant leave year on termination except summary dismissal; HR verifies days and eligibility. Do not use total service as a substitute for leave-year assessment.
+- Average wages: preceding 12 calendar months (official example uses complete calendar months preceding reference-date month), shorter applicable employment period when necessary. Exclude qualifying periods not paid in full and corresponding wages under disregarding provisions. 2007 amendment effective 13 July 2007; commencement date to be cross-checked in legislation. HR supplies calculated rate; no automatic lookback in v1. For short service/no usable prior wage period or special situations require manual verification.
+- F005 = sum of verified nonduplicated other payments.
+- F006 = F001 + F002 + F003 + F004 + F005; gross or subtotal, based on eligibility/status. Round final components to 2 decimals then add. Exact rounding implementation and contractual/statutory adequacy pending; not a universal legal rounding rule.
+
+## Validation and status
+Required fields missing, impossible dates, negative amounts, invalid divisor or inconsistent numerator/divisor: error. Explicit zero differs from blank. Unanswered eligibility = unknown, not No. Unsupported or unverified entitlements: warning + subtotal; deduction-only warning may retain gross label if gross entitlements confirmed. Errors suppress misleading totals. Changed inputs invalidate old results. Do not copy stale result. Copy includes warnings. Display version and reference-only disclaimer.
+
+| Code | Meaning |
+|---|---|
+| W001 | SP not calculated / uncertain |
+| W002 | LSP not calculated / uncertain |
+| W003 | Average wages not verified |
+| W004 | AL entitlement not verified |
+| W005 | MPF not calculated (notice) |
+| W006 | Employee-payable PILON requires review |
+| W007 | Other entitlements not calculated |
+| W008 | Deductions not calculated |
+| ERR001 | Invalid employment dates |
+| ERR002 | Missing required field |
+| ERR003 | Invalid numeric input |
+| ERR004 | Invalid salary proration |
+
+Additional warnings for unverified proration, tax clearance, special termination and continuous contract require distinct IDs before implementation (open). A negative F002 must not be silently included or zeroed; display review and no misleading total (exact behaviour to confirm). 
+
+## Official references and effective dates
+- [Employment Ordinance Cap. 57, Hong Kong e-Legislation](https://www.elegislation.gov.hk/hk/cap57) — section-level review pending.
+- [LD wages FAQ](https://www.labour.gov.hk/eng/faq/cap57c_whole.htm), [termination FAQ](https://www.labour.gov.hk/eng/faq/cap57d_whole.htm), [annual leave FAQ](https://www.labour.gov.hk/eng/faq/cap57i_whole.htm), [average wages guide](https://www.labour.gov.hk/eng/labour/avgMonthSalaryCalculator.htm), [reference calculator](https://www.labour.gov.hk/eng/labour/Statutory_Employment_Entitlements_Reference_Calculator.htm). Checked official HTML guidance on 2026-12-10.
+- [LD continuous contract education tool](https://www.labour.gov.hk/eng/labour/Continuous_Contract_EduTool.htm): new threshold from 18 January 2026, 17 hours/week or applicable 68 hours over four weeks; pre-effective employment periods use earlier 18-hour/four-week requirement. Do not infer continuous contract solely from full-time status.
+- [MPFA LSP/SP](https://www.mpfa.org.hk/en/mpf-system/long-service-and-severance-payments): offsetting reform from 1 May 2025; eligible cross-transition cases can require separate portions. No automatic calculation in v1.
+- [IRD employer obligations](https://www.ird.gov.hk/eng/tax/ere_obl.htm): tax clearance and withholding may apply. No automatic clearance/due-date calculation.
+- General termination-payment deadline commonly seven days, with exceptions and other obligations; verify applicable deadline and statutory text before implementation.
+
+## Open issues / review gates
+No legal professional review or executed software tests. Confirm statutory section citations, BR014, 2007 commencement, payment deadline exceptions, permissible company proration policies, service-date display, exact monetary rounding, warning codes and handling of special cases before relevant production logic. In-scope employee/reason does not certify every entitlement. Never use live payroll data for tests.

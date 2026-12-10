@@ -1,0 +1,18 @@
+# Changelog
+
+## Unreleased — 2026-12-10
+- Stage 1: confirmed requirement baseline v1.0 (scope, inputs, outputs, 45 business rules, MVP, 18 acceptance criteria).
+- Stage 2.1: Git and VS Code CLI verified on macOS ARM64.
+- Stage 2.2: project file structure verified (15 files; empty tests directory).
+- Stage 2.3: local main branch, author identity and ignore rules configured; first commit `5da8dd1` (Initial project structure), clean working tree verified.
+- Stage 2.4: prepared five Markdown documents; installation and documentation commit pending verification.
+- Added explicit open legal review gates and clarified test fixtures and unresolved implementation details; no calculation code written.
+
+## Project status
+- Current development milestone: v0.0.10 (progress label, not a Git tag or software release).
+- Target: v1.0.0.
+- Completed software features: 0 / 15 Must Have.
+- Pending: documentation verification, environment testing, calculation modules, UI, integration, testing and deployment.
+- Known issues: legal section-level and professional review incomplete; unresolved policy/edge cases documented in Business Rules.
+- Tests: development environment, folder structure and initial Git commit verified; no calculation tests run.
+- Next: verify and commit documentation, then Stage 2.5 Environment Testing.
