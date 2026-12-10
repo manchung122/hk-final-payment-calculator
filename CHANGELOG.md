@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-10
+
 - Stage 1: confirmed requirement baseline v1.0 (scope, inputs, outputs, 45 business rules, MVP, 18 acceptance criteria).
 - Stage 2.1: Git and VS Code CLI verified on macOS ARM64.
 - Stage 2.2: project file structure verified (15 files; empty tests directory).
@@ -9,6 +10,7 @@
 - Added explicit open legal review gates and clarified test fixtures and unresolved implementation details; no calculation code written.
 
 ## Project status
+
 - Current development milestone: v0.0.10 (progress label, not a Git tag or software release).
 - Target: v1.0.0.
 - Completed software features: 0 / 15 Must Have.
@@ -16,3 +18,32 @@
 - Known issues: legal section-level and professional review incomplete; unresolved policy/edge cases documented in Business Rules.
 - Tests: development environment, folder structure and initial Git commit verified; no calculation tests run.
 - Next: verify and commit documentation, then Stage 2.5 Environment Testing.
+
+## [0.1.0] - 2026-12-10
+
+### Added
+
+- Basic HTML application structure.
+- CSS styling with reusable colour variables.
+- JavaScript environment test.
+- Browser console verification.
+
+### Development Standards
+
+- Meaningful naming and consistent formatting.
+- Separation of UI, validation and business logic.
+- Independent and testable calculation modules.
+- Simple and maintainable code.
+- Code review before completing each feature.
+
+### Testing
+
+- HTML rendering: Passed.
+- CSS rendering: Passed.
+- JavaScript interaction: Passed.
+- Browser integration: Passed.
+
+### Known Limitations
+
+- Payroll calculation modules are not implemented.
+- Full legal and professional review remains pending.
