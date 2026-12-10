@@ -3,6 +3,8 @@ import {
   calculateProratedSalary,
 } from "../modules/salary.js";
 
+import { runTests } from "./test-utils.js";
+
 const defaultSalaryInput = {
   monthlyBasicSalary: 20000,
   isFullMonth: false,
@@ -10,6 +12,13 @@ const defaultSalaryInput = {
   payableDays: 15,
   salaryAlreadyPaid: 0,
 };
+
+function runSalaryProration(input) {
+  return calculateProratedSalary({
+    ...defaultSalaryInput,
+    ...input,
+  });
+}
 
 const outstandingSalaryTests = [
   { id: "SAL001", input: 1500, expected: 1500 },
@@ -20,7 +29,10 @@ const outstandingSalaryTests = [
   { id: "SAL006", input: NaN, expectedError: TypeError },
   { id: "SAL007", input: Infinity, expectedError: TypeError },
   { id: "SAL008", input: undefined, expectedError: TypeError },
-];
+].map((testCase) => ({
+  ...testCase,
+  calculate: calculateOutstandingSalary,
+}));
 
 const salaryProrationTests = [
   {
@@ -45,7 +57,10 @@ const salaryProrationTests = [
   },
   {
     id: "SAL013",
-    input: { prorationDivisor: 22, payableDays: 11 },
+    input: {
+      prorationDivisor: 22,
+      payableDays: 11,
+    },
     expected: 10000,
   },
   {
@@ -98,13 +113,11 @@ const salaryProrationTests = [
     input: { salaryAlreadyPaid: -1000 },
     expectedError: RangeError,
   },
-
   {
     id: "SAL024",
     input: { prorationDivisor: undefined },
     expectedError: TypeError,
   },
-
   {
     id: "SAL025",
     input: {
@@ -138,63 +151,18 @@ const salaryProrationTests = [
     },
     expected: 0.01,
   },
-];
+  {
+    id: "SAL029",
+    input: {
+      monthlyBasicSalary: 10000.05,
+      prorationDivisor: 30,
+      payableDays: 5,
+    },
+    expected: 1666.68,
+  },
+].map((testCase) => ({
+  ...testCase,
+  calculate: runSalaryProration,
+}));
 
-const NUMERIC_TOLERANCE = 0.00000001;
-
-function areNumbersEqual(actual, expected) {
-  return (
-    Number.isFinite(actual) && Math.abs(actual - expected) < NUMERIC_TOLERANCE
-  );
-}
-
-function runTest(calculate, testCase) {
-  try {
-    const actual = calculate(testCase.input);
-
-    return {
-      id: testCase.id,
-      passed:
-        !testCase.expectedError && areNumbersEqual(actual, testCase.expected),
-      actual,
-      expected: testCase.expectedError?.name ?? testCase.expected,
-    };
-  } catch (error) {
-    return {
-      id: testCase.id,
-      passed:
-        Boolean(testCase.expectedError) &&
-        error instanceof testCase.expectedError,
-      actual: error.name,
-      expected: testCase.expectedError?.name ?? testCase.expected,
-    };
-  }
-}
-
-function runSalaryProration(input) {
-  return calculateProratedSalary({
-    ...defaultSalaryInput,
-    ...input,
-  });
-}
-
-const results = [
-  ...outstandingSalaryTests.map((testCase) =>
-    runTest(calculateOutstandingSalary, testCase),
-  ),
-  ...salaryProrationTests.map((testCase) =>
-    runTest(runSalaryProration, testCase),
-  ),
-];
-
-const passedCount = results.filter((result) => result.passed).length;
-
-const output = results.map(
-  (result) => `${result.id}: ${result.passed ? "PASS" : "FAIL"}`,
-);
-
-output.push(`\nTotal: ${passedCount}/${results.length} passed`);
-
-document.getElementById("test-results").textContent = output.join("\n");
-
-console.table(results);
+runTests([...outstandingSalaryTests, ...salaryProrationTests]);

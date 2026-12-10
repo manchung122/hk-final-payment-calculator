@@ -77,3 +77,46 @@
 - Salary proration policy requires manual verification.
 - Full legal and professional review is pending.
 - Salary calculation is not yet integrated into the UI.
+
+## [0.3.0] - 2026-12-10
+
+### Added
+
+- Payment in lieu of notice calculation (F003).
+- Monthly, daily and weekly notice period support.
+- Shared monetary utility module (money.js).
+- Exact monetary multiplication and proration.
+- Shared input validation module (validation.js).
+- Shared test utility (test-utils.js).
+- Duplicate test ID detection.
+
+### Changed
+
+- Centralised monetary calculation logic.
+- Centralised input validation logic.
+- Refactored salary and notice calculation modules.
+- Centralised test execution and reporting.
+- Adopted strict equality for numeric test results.
+
+### Fixed
+
+- Monetary rounding and floating-point precision issues.
+- Incorrect salary overpayment detection.
+- Unsafe monetary calculation results.
+- Variable scope and duplicate declaration errors.
+
+### Testing
+
+- Salary Module: 29/29 passed.
+- Notice Module: 19/19 passed.
+- Money Module: 20/20 passed.
+- Total: 68/68 passed.
+
+### Known Limitations
+
+- Outstanding salary monetary handling requires alignment.
+- Fractional notice periods require manual review.
+- Additional monetary utility tests are pending.
+- Independent test utility testing is pending.
+- Legal and professional review is incomplete.
+- User interface integration is pending.

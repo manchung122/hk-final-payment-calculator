@@ -1,11 +1,12 @@
-export function calculateOutstandingSalary(previousOutstandingWages) {
-  if (!Number.isFinite(previousOutstandingWages)) {
-    throw new TypeError("Previous outstanding wages must be a valid number.");
-  }
+import { validateNonNegativeNumber } from "./validation.js";
 
-  if (previousOutstandingWages < 0) {
-    throw new RangeError("Previous outstanding wages cannot be negative.");
-  }
+import { toRoundedCents, fromCents, prorateMoney } from "./money.js";
+
+export function calculateOutstandingSalary(previousOutstandingWages) {
+  validateNonNegativeNumber(
+    previousOutstandingWages,
+    "Previous outstanding wages",
+  );
 
   return previousOutstandingWages;
 }
@@ -40,7 +41,11 @@ export function calculateProratedSalary({
       throw new RangeError("Payable days cannot exceed the divisor.");
     }
 
-    salaryEntitlement = monthlyBasicSalary * (payableDays / prorationDivisor);
+    salaryEntitlement = prorateMoney(
+      monthlyBasicSalary,
+      payableDays,
+      prorationDivisor,
+    );
   }
 
   const entitlementInCents = toRoundedCents(salaryEntitlement);
@@ -52,29 +57,5 @@ export function calculateProratedSalary({
     );
   }
 
-  return (entitlementInCents - paidInCents) / 100;
-}
-
-function validateNonNegativeNumber(value, fieldName) {
-  if (!Number.isFinite(value)) {
-    throw new TypeError(`${fieldName} must be a valid number.`);
-  }
-
-  if (value < 0) {
-    throw new RangeError(`${fieldName} cannot be negative.`);
-  }
-}
-
-function toRoundedCents(amount) {
-  const scaledAmount = amount * 100;
-
-  const roundedCents = Math.round(
-    scaledAmount + Number.EPSILON * Math.abs(scaledAmount),
-  );
-
-  if (!Number.isSafeInteger(roundedCents)) {
-    throw new RangeError("Amount exceeds the supported precision.");
-  }
-
-  return roundedCents;
+  return fromCents(entitlementInCents - paidInCents);
 }
