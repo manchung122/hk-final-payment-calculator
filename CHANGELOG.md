@@ -47,3 +47,33 @@
 
 - Payroll calculation modules are not implemented.
 - Full legal and professional review remains pending.
+
+## [0.2.0] - 2026-12-10
+
+### Added
+
+- Outstanding salary calculation (F001).
+- Salary proration calculation (F002).
+- Full-month and partial-month salary support.
+- Validation for invalid salary inputs.
+- Independent salary module unit tests.
+
+### Fixed
+
+- SAL-BUG-001: Incorrect overpayment detection
+  caused by monetary precision differences.
+- Duplicate salary test case SAL025.
+
+### Testing
+
+- Outstanding Salary: 8 tests passed.
+- Salary Proration: 16 tests passed.
+- Monetary Precision: 4 tests passed.
+- Total: 28/28 tests passed.
+
+### Known Limitations
+
+- Shared monetary utility module is pending.
+- Salary proration policy requires manual verification.
+- Full legal and professional review is pending.
+- Salary calculation is not yet integrated into the UI.
