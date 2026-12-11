@@ -29,6 +29,12 @@ const outstandingSalaryTests = [
   { id: "SAL006", input: NaN, expectedError: TypeError },
   { id: "SAL007", input: Infinity, expectedError: TypeError },
   { id: "SAL008", input: undefined, expectedError: TypeError },
+  { id: "SAL030", input: 10.075, expected: 10.08 },
+  {
+    id: "SAL031",
+    input: 100000000000000,
+    expectedError: RangeError,
+  },
 ].map((testCase) => ({
   ...testCase,
   calculate: calculateOutstandingSalary,

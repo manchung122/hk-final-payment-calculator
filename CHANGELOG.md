@@ -187,3 +187,49 @@
 - Additional monetary boundary tests are pending.
 - Legal and professional review is incomplete.
 - User interface integration is pending.
+
+## [0.6.0] - 2026-12-11
+
+### Added
+
+- Gross final payment calculation (F006).
+- Payment aggregation and breakdown.
+- Gross total and calculated subtotal distinction.
+- Calculation status and review warnings.
+- Unresolved payment item tracking.
+- Final payment input validation.
+
+### Changed
+
+- Standardised outstanding salary monetary rounding.
+- Unified monetary handling across all six core
+  calculation functions.
+
+### Fixed
+
+- Salary test syntax error.
+- Missing monetary validation for outstanding salary.
+
+### Testing
+
+- Salary Module: 31/31 passed.
+- Notice Module: 19/19 passed.
+- Money Module: 20/20 passed.
+- Annual Leave Module: 20/20 passed.
+- Other Payments Module: 20/20 passed.
+- Final Payment Module: 24/24 passed.
+- Total: 134/134 passed across latest module tests.
+
+### Milestone
+
+- Completed initial development and unit testing
+  of all six core business logic functions.
+
+### Known Limitations
+
+- User interface integration is pending.
+- End-to-end integration testing is pending.
+- Statutory entitlement eligibility requires verification.
+- Additional utility and boundary tests are pending.
+- Legal and professional review is incomplete.
+- Not intended for production payroll processing.

@@ -1,6 +1,11 @@
-import { validateNonNegativeNumber } from "./validation.js";
+import {
+  toRoundedCents,
+  fromCents,
+  prorateMoney,
+  roundMoney,
+} from "./money.js";
 
-import { toRoundedCents, fromCents, prorateMoney } from "./money.js";
+import { validateNonNegativeNumber } from "./validation.js";
 
 export function calculateOutstandingSalary(previousOutstandingWages) {
   validateNonNegativeNumber(
@@ -8,7 +13,7 @@ export function calculateOutstandingSalary(previousOutstandingWages) {
     "Previous outstanding wages",
   );
 
-  return previousOutstandingWages;
+  return roundMoney(previousOutstandingWages);
 }
 
 export function calculateProratedSalary({
@@ -49,6 +54,7 @@ export function calculateProratedSalary({
   }
 
   const entitlementInCents = toRoundedCents(salaryEntitlement);
+
   const paidInCents = toRoundedCents(salaryAlreadyPaid);
 
   if (paidInCents > entitlementInCents) {
