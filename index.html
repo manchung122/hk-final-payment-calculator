@@ -3,23 +3,684 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
-    <title>HK HR Final Payment Calculator</title>
-
+    <title>FinalPay HK | Final Payment Calculator</title>
     <link rel="stylesheet" href="styles.css" />
-    <script src="app.js" defer></script>
+    <script type="module" src="app.js"></script>
   </head>
+
   <body>
-    <main class="container">
-      <h1>HK HR Final Payment Calculator</h1>
-      <p>Development Version: v0.1.0</p>
+    <!-- Application Header -->
+    <header class="app-header">
+      <div class="brand">
+        <h1>FinalPay HK</h1>
+        <p>Hong Kong Final Payment Calculator</p>
+      </div>
 
-      <section>
-        <h2>Environment Testing</h2>
-        <p id="status">JavaScript not tested.</p>
+      <span class="version">v0.7.0 Development</span>
+    </header>
 
-        <button id="test-button" type="button">Run Environment Test</button>
-      </section>
-    </main>
+    <div class="app-layout">
+      <!-- Sidebar Navigation -->
+      <aside class="sidebar">
+        <h2>Workspace</h2>
+
+        <nav aria-label="Workspace navigation">
+          <a href="#employment">01. Employment</a>
+          <a href="#salary">02. Salary</a>
+          <a href="#notice">03. PILON</a>
+          <a href="#annual-leave">04. Annual Leave</a>
+          <a href="#other-payments">05. Other Payments</a>
+          <a href="#review">06. Review Checks</a>
+          <a href="#final-summary">07. Final Summary</a>
+        </nav>
+
+        <div class="progress-section">
+          <p id="progress-label">Verification Progress</p>
+          <progress
+            id="verification-progress"
+            aria-labelledby="progress-label"
+            value="0"
+            max="6"
+          ></progress>
+          <p id="progress-text">0 of 6 sections verified</p>
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <main class="workspace">
+        <form id="final-payment-form" autocomplete="off">
+          <!-- 01. Employment -->
+          <section class="form-section" id="employment">
+            <h2>Employment Information</h2>
+            <p>Enter the employee's employment details.</p>
+
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="employment-start"> Employment Start Date </label>
+                <input type="date" id="employment-start" />
+              </div>
+
+              <div class="form-field">
+                <label for="termination-date"> Termination Date </label>
+                <input type="date" id="termination-date" />
+              </div>
+
+              <div class="form-field">
+                <label for="termination-reason"> Termination Reason </label>
+                <select id="termination-reason">
+                  <option value="">Select reason</option>
+                  <option value="resignation">Resignation</option>
+                  <option value="termination">Termination by Employer</option>
+                  <option value="contract-expiry">Contract Expiry</option>
+                  <option value="probation-termination">
+                    Probation Termination
+                  </option>
+                  <option value="other">Other / Special Circumstances</option>
+                </select>
+              </div>
+
+              <div class="form-field">
+                <label for="probation-status"> Probation Status </label>
+                <select id="probation-status">
+                  <option value="">Select status</option>
+                  <option value="yes">Under Probation</option>
+                  <option value="no">Not Under Probation</option>
+                  <option value="unsure">Unsure</option>
+                </select>
+              </div>
+
+              <div class="form-field">
+                <label for="continuous-contract">
+                  Continuous Contract Status
+                </label>
+                <select id="continuous-contract">
+                  <option value="">Select status</option>
+                  <option value="yes">Yes</option>
+                  <option value="no">No</option>
+                  <option value="unsure">Unsure</option>
+                </select>
+              </div>
+            </div>
+
+            <label class="verification">
+              <input type="checkbox" id="employment-verified" />
+              Employment information verified
+            </label>
+          </section>
+
+          <!-- 02. Salary -->
+          <section class="form-section" id="salary">
+            <h2>Salary Information</h2>
+            <p>Enter the verified payroll information.</p>
+
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="monthly-basic-salary">
+                  Monthly Basic Salary (HKD)
+                </label>
+                <input
+                  type="number"
+                  id="monthly-basic-salary"
+                  min="0"
+                  step="0.01"
+                />
+              </div>
+
+              <div class="form-field">
+                <label for="final-payroll-month"> Final Payroll Month </label>
+                <input type="month" id="final-payroll-month" />
+              </div>
+
+              <div class="form-field">
+                <label for="payroll-period"> Payroll Period </label>
+                <select id="payroll-period">
+                  <option value="">Select period</option>
+                  <option value="full">Full Month</option>
+                  <option value="partial">Partial Month</option>
+                </select>
+              </div>
+
+              <div class="form-field">
+                <label for="proration-method"> Salary Proration Method </label>
+                <select id="proration-method">
+                  <option value="">Select method</option>
+                  <option value="calendar">Calendar Days</option>
+                  <option value="fixed-30">Fixed 30 Days</option>
+                  <option value="working">Working Days</option>
+                  <option value="custom">Custom Method</option>
+                </select>
+              </div>
+
+              <div class="form-field">
+                <label for="payable-days">Payable Days</label>
+                <input type="number" id="payable-days" min="0" step="any" />
+              </div>
+
+              <div class="form-field">
+                <label for="proration-divisor"> Proration Divisor </label>
+                <input
+                  type="number"
+                  id="proration-divisor"
+                  min="0"
+                  step="any"
+                />
+              </div>
+
+              <div class="form-field">
+                <label for="salary-already-paid">
+                  Salary Already Paid for This Period (HKD)
+                </label>
+                <input
+                  type="number"
+                  id="salary-already-paid"
+                  min="0"
+                  step="0.01"
+                />
+              </div>
+
+              <div class="form-field">
+                <label for="previous-outstanding-wages">
+                  Previous Outstanding Wages (HKD)
+                </label>
+                <input
+                  type="number"
+                  id="previous-outstanding-wages"
+                  min="0"
+                  step="0.01"
+                />
+              </div>
+            </div>
+
+            <label class="verification">
+              <input type="checkbox" id="proration-verified" />
+              Salary proration method verified
+            </label>
+
+            <label class="verification">
+              <input type="checkbox" id="salary-verified" />
+              Salary amounts and payment records verified
+            </label>
+          </section>
+
+          <!-- 03. Payment in Lieu of Notice -->
+          <section class="form-section" id="notice">
+            <h2>Payment in Lieu of Notice</h2>
+            <p>Enter the applicable notice information.</p>
+
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="notice-paying-party">Paying Party</label>
+                <select id="notice-paying-party">
+                  <option value="">Select paying party</option>
+                  <option value="none">Not Applicable</option>
+                  <option value="employer">Employer</option>
+                  <option value="employee">Employee</option>
+                  <option value="unsure">Unsure</option>
+                </select>
+              </div>
+
+              <div class="form-field">
+                <label for="notice-given">Notice Given</label>
+                <select id="notice-given">
+                  <option value="">Select status</option>
+                  <option value="yes">Yes</option>
+                  <option value="no">No</option>
+                  <option value="unsure">Unsure</option>
+                </select>
+              </div>
+
+              <div class="form-field">
+                <label for="notice-date">Notice Date</label>
+                <input type="date" id="notice-date" />
+              </div>
+
+              <div class="form-field">
+                <label for="notice-period-unit"> Notice Period Unit </label>
+                <select id="notice-period-unit">
+                  <option value="">Select unit</option>
+                  <option value="months">Months</option>
+                  <option value="days">Days</option>
+                  <option value="weeks">Weeks</option>
+                </select>
+              </div>
+
+              <div class="form-field">
+                <label for="outstanding-notice-months">
+                  Outstanding Notice Months
+                </label>
+                <input
+                  type="number"
+                  id="outstanding-notice-months"
+                  min="0"
+                  step="any"
+                />
+              </div>
+
+              <div class="form-field">
+                <label for="normally-payable-days">
+                  Normally Payable Days
+                </label>
+                <input
+                  type="number"
+                  id="normally-payable-days"
+                  min="0"
+                  step="any"
+                />
+              </div>
+
+              <div class="form-field">
+                <label for="average-monthly-wages">
+                  Average Monthly Wages (HKD)
+                </label>
+                <input
+                  type="number"
+                  id="average-monthly-wages"
+                  min="0"
+                  step="any"
+                />
+              </div>
+
+              <div class="form-field">
+                <label for="notice-average-daily-wages">
+                  Average Daily Wages (HKD)
+                </label>
+                <input
+                  type="number"
+                  id="notice-average-daily-wages"
+                  min="0"
+                  step="any"
+                />
+              </div>
+            </div>
+
+            <label class="verification">
+              <input type="checkbox" id="notice-verified" />
+              Notice entitlement and paying party verified
+            </label>
+
+            <label class="verification">
+              <input type="checkbox" id="notice-wages-verified" />
+              Applicable average wages verified
+            </label>
+          </section>
+
+          <!-- 04. Annual Leave -->
+          <section class="form-section" id="annual-leave">
+            <h2>Annual Leave Payment</h2>
+            <p>Enter verified unused annual leave entitlements.</p>
+
+            <fieldset>
+              <legend>Statutory Annual Leave</legend>
+
+              <div class="form-grid">
+                <div class="form-field">
+                  <label for="accrued-statutory-days">
+                    Accrued Untaken Days
+                  </label>
+                  <input
+                    type="number"
+                    id="accrued-statutory-days"
+                    min="0"
+                    step="any"
+                  />
+                </div>
+
+                <div class="form-field">
+                  <label for="pro-rata-statutory-days">
+                    Pro-rata Days Payable
+                  </label>
+                  <input
+                    type="number"
+                    id="pro-rata-statutory-days"
+                    min="0"
+                    step="any"
+                  />
+                </div>
+
+                <div class="form-field">
+                  <label for="leave-average-daily-wages">
+                    Average Daily Wages (HKD)
+                  </label>
+                  <input
+                    type="number"
+                    id="leave-average-daily-wages"
+                    min="0"
+                    step="any"
+                  />
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend>Additional Contractual Annual Leave</legend>
+
+              <div class="form-grid">
+                <div class="form-field">
+                  <label for="contractual-leave-days">
+                    Additional Leave Days Payable
+                  </label>
+                  <input
+                    type="number"
+                    id="contractual-leave-days"
+                    min="0"
+                    step="any"
+                  />
+                </div>
+
+                <div class="form-field">
+                  <label for="contractual-daily-rate">
+                    Contractual Daily Rate (HKD)
+                  </label>
+                  <input
+                    type="number"
+                    id="contractual-daily-rate"
+                    min="0"
+                    step="any"
+                  />
+                </div>
+              </div>
+            </fieldset>
+
+            <label class="verification">
+              <input type="checkbox" id="leave-entitlement-verified" />
+              Annual leave entitlements verified
+            </label>
+
+            <label class="verification">
+              <input type="checkbox" id="leave-wages-verified" />
+              Applicable daily rates verified
+            </label>
+          </section>
+
+          <!-- 05. Other Payments -->
+          <section class="form-section" id="other-payments">
+            <h2>Other Payments</h2>
+            <p>Add other verified payments without duplication.</p>
+
+            <div id="other-payment-items"></div>
+
+            <template id="other-payment-template">
+              <div class="other-payment-row">
+                <label>
+                  Payment Description
+                  <input type="text" class="payment-name" />
+                </label>
+
+                <label>
+                  Amount (HKD)
+                  <input
+                    type="number"
+                    class="payment-amount"
+                    min="0"
+                    step="0.01"
+                  />
+                </label>
+
+                <button type="button" class="remove-payment">Remove</button>
+              </div>
+            </template>
+
+            <button type="button" id="add-payment" disabled>
+              + Add Payment
+            </button>
+
+            <label class="verification">
+              <input type="checkbox" id="other-payments-verified" />
+              Other payments verified, including no payments if applicable
+            </label>
+          </section>
+
+          <!-- 06. Review Checklist -->
+          <section class="form-section" id="review">
+            <h2>Review Checklist</h2>
+
+            <p>
+              Review additional entitlements and obligations before completing
+              the calculation.
+            </p>
+
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="severance-review">
+                  Severance Payment requires review
+                </label>
+                <select id="severance-review">
+                  <option value="unsure">Unsure</option>
+                  <option value="yes">Yes</option>
+                  <option value="no">No</option>
+                </select>
+              </div>
+
+              <div class="form-field">
+                <label for="long-service-review">
+                  Long Service Payment requires review
+                </label>
+                <select id="long-service-review">
+                  <option value="unsure">Unsure</option>
+                  <option value="yes">Yes</option>
+                  <option value="no">No</option>
+                </select>
+              </div>
+
+              <div class="form-field">
+                <label for="end-of-year-review">
+                  End-of-Year Payment requires review
+                </label>
+                <select id="end-of-year-review">
+                  <option value="unsure">Unsure</option>
+                  <option value="yes">Yes</option>
+                  <option value="no">No</option>
+                </select>
+              </div>
+
+              <div class="form-field">
+                <label for="additional-entitlements-review">
+                  Other Entitlements require review
+                </label>
+                <select id="additional-entitlements-review">
+                  <option value="unsure">Unsure</option>
+                  <option value="yes">Yes</option>
+                  <option value="no">No</option>
+                </select>
+              </div>
+
+              <div class="form-field">
+                <label for="deductions-review">
+                  Deductions require review
+                </label>
+                <select id="deductions-review">
+                  <option value="unsure">Unsure</option>
+                  <option value="yes">Yes</option>
+                  <option value="no">No</option>
+                </select>
+              </div>
+
+              <div class="form-field">
+                <label for="tax-clearance"> Tax Clearance Required </label>
+                <select id="tax-clearance">
+                  <option value="unsure">Unsure</option>
+                  <option value="yes">Yes</option>
+                  <option value="no">No</option>
+                </select>
+              </div>
+
+              <div class="form-field">
+                <label for="special-circumstances">
+                  Special Termination Circumstances
+                </label>
+                <select id="special-circumstances">
+                  <option value="unsure">Unsure</option>
+                  <option value="yes">Yes</option>
+                  <option value="no">No</option>
+                </select>
+              </div>
+            </div>
+          </section>
+
+          <div class="form-actions">
+            <button type="button" id="calculate-payment" disabled>
+              Calculate Final Payment
+            </button>
+
+            <button type="button" id="reset-form" disabled>Reset Form</button>
+          </div>
+        </form>
+
+        <!-- 07. Worksheet-style Final Summary -->
+        <section class="form-section" id="final-summary">
+          <h2>Final Payment Worksheet</h2>
+
+          <h3>Employment Summary</h3>
+
+          <dl id="employment-summary">
+            <dt>Employment Start Date</dt>
+            <dd id="summary-start-date">—</dd>
+
+            <dt>Termination Date</dt>
+            <dd id="summary-termination-date">—</dd>
+
+            <dt>Length of Service</dt>
+            <dd id="summary-length-of-service">—</dd>
+
+            <dt>Termination Reason</dt>
+            <dd id="summary-termination-reason">—</dd>
+          </dl>
+
+          <h3>Payment Breakdown</h3>
+
+          <div class="table-container">
+            <table class="payment-worksheet">
+              <thead>
+                <tr>
+                  <th scope="col">Payment Item</th>
+                  <th scope="col">Calculation / Formula</th>
+                  <th scope="col">Amount (HKD)</th>
+                </tr>
+              </thead>
+
+              <tbody id="worksheet-items">
+                <tr>
+                  <td>Outstanding Salary</td>
+                  <td>Pending</td>
+                  <td>—</td>
+                </tr>
+                <tr>
+                  <td>Salary Proration</td>
+                  <td>Pending</td>
+                  <td>—</td>
+                </tr>
+                <tr>
+                  <td>Payment in Lieu of Notice</td>
+                  <td>Pending</td>
+                  <td>—</td>
+                </tr>
+                <tr>
+                  <td>Statutory Annual Leave</td>
+                  <td>Pending</td>
+                  <td>—</td>
+                </tr>
+                <tr>
+                  <td>Contractual Annual Leave</td>
+                  <td>Pending</td>
+                  <td>—</td>
+                </tr>
+                <tr>
+                  <td>Other Payments</td>
+                  <td>Pending</td>
+                  <td>—</td>
+                </tr>
+              </tbody>
+
+              <tfoot>
+                <tr>
+                  <th colspan="2" id="worksheet-total-label">Total</th>
+                  <td id="worksheet-total">—</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+
+          <button type="button" id="copy-summary" disabled>
+            Copy Payment Summary
+          </button>
+        </section>
+      </main>
+
+      <!-- Right-side Payment Summary -->
+      <aside class="summary-panel">
+        <section class="summary-card" aria-live="polite">
+          <h2>Payment Summary</h2>
+
+          <p id="total-type">Not Calculated</p>
+          <h3 id="gross-total">—</h3>
+          <p id="calculation-status">Awaiting Calculation</p>
+
+          <dl class="payment-breakdown">
+            <dt>Outstanding Salary</dt>
+            <dd id="result-outstanding-salary">Pending</dd>
+
+            <dt>Salary Proration</dt>
+            <dd id="result-prorated-salary">Pending</dd>
+
+            <dt>Payment in Lieu of Notice</dt>
+            <dd id="result-pilon">Pending</dd>
+
+            <dt>Annual Leave Payment</dt>
+            <dd id="result-annual-leave">Pending</dd>
+
+            <dt>Other Payments</dt>
+            <dd id="result-other-payments">Pending</dd>
+          </dl>
+        </section>
+
+        <section class="summary-card">
+          <h2>Calculation Details</h2>
+
+          <details>
+            <summary>Outstanding Salary</summary>
+            <p id="detail-outstanding-salary">Pending</p>
+          </details>
+
+          <details>
+            <summary>Salary Proration</summary>
+            <p id="detail-prorated-salary">Pending</p>
+          </details>
+
+          <details>
+            <summary>Payment in Lieu of Notice</summary>
+            <p id="detail-pilon">Pending</p>
+          </details>
+
+          <details>
+            <summary>Annual Leave Payment</summary>
+            <p id="detail-annual-leave">Pending</p>
+          </details>
+
+          <details>
+            <summary>Other Payments</summary>
+            <p id="detail-other-payments">Pending</p>
+          </details>
+        </section>
+
+        <section class="summary-card" aria-live="polite">
+          <h2>Review &amp; Warnings</h2>
+
+          <ul id="review-warnings">
+            <li>Calculation has not been completed.</li>
+          </ul>
+
+          <p>Gross amounts only. Net final payment is not calculated.</p>
+        </section>
+      </aside>
+    </div>
+
+    <!-- Application Footer -->
+    <footer class="app-footer">
+      <p>FinalPay HK — Development Version</p>
+      <p>
+        Educational and demonstration purposes only. Not intended for production
+        payroll processing.
+      </p>
+    </footer>
   </body>
 </html>

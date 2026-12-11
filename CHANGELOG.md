@@ -1,5 +1,44 @@
 # Changelog
 
+## [0.7.0] - 2026-12-11
+
+### Added
+- Hybrid Dashboard and Payroll Worksheet UI.
+- Responsive desktop, tablet and mobile layouts.
+- Centralised CSS design system.
+- Sidebar navigation and input retention.
+- Dynamic salary and PILON form controls.
+- Dynamic other payment items.
+- Verification progress tracking.
+- Automatic verification invalidation.
+- Dynamic form diagnostic test page.
+
+### Fixed
+- Missing CSS stylesheet reference.
+- Missing form controls module initialization.
+- Conditional field visibility issues.
+
+### Testing
+- Business Logic: 134/134 passed.
+- UI Layout: 10/10 passed.
+- Navigation: 10/10 passed.
+- Dynamic Forms: 13/13 passed.
+- Other Payments UI: 12/12 passed.
+- Verification Progress: 14/14 passed.
+- Cumulative latest results: 193/193 passed.
+
+### Milestone
+- Completed initial user interface development.
+
+### Known Limitations
+- Calculation engine integration is pending.
+- Complete input validation is pending.
+- Cross-module verification requires review.
+- Calculate, Reset and Copy Summary are inactive.
+- End-to-end testing is pending.
+- Legal and professional review is incomplete.
+- Not intended for production payroll processing.
+
 ## Unreleased — 2026-12-10
 
 - Stage 1: confirmed requirement baseline v1.0 (scope, inputs, outputs, 45 business rules, MVP, 18 acceptance criteria).

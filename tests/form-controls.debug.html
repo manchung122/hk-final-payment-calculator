@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Form Controls Debugging</title>
+</head>
+<body>
+    <h1>Dynamic Form Debugging</h1>
+    <pre id="results">Running tests...</pre>
+
+    <iframe id="app" width="100%" height="450"></iframe>
+
+    <script>
+        const frame = document.getElementById("app");
+        const results = document.getElementById("results");
+
+        frame.addEventListener("load", () => {
+            const doc = frame.contentDocument;
+            const win = frame.contentWindow;
+            const output = [];
+
+            try {
+                const period = doc.getElementById("payroll-period");
+
+                const fields = [
+                    "proration-method",
+                    "payable-days",
+                    "proration-divisor",
+                    "proration-verified"
+                ];
+
+                for (const value of ["full", "partial"]) {
+                    period.value = value;
+
+                    period.dispatchEvent(
+                        new win.Event("input", { bubbles: true })
+                    );
+
+                    period.dispatchEvent(
+                        new win.Event("change", { bubbles: true })
+                    );
+
+                    output.push("\nPayroll Period: " + value);
+
+                    for (const id of fields) {
+                        const field = doc.getElementById(id);
+
+                        const container = field.closest(
+                            ".form-field, .verification"
+                        );
+
+                        const display =
+                            win.getComputedStyle(container).display;
+
+                        const shouldHide = value === "full";
+
+                        const passed =
+                            container.hidden === shouldHide &&
+                            field.disabled === shouldHide &&
+                            (display === "none") === shouldHide;
+
+                        output.push(
+                            id + ": " + (passed ? "PASS" : "FAIL")
+                        );
+
+                        output.push(
+                            "  hidden=" + container.hidden +
+                            ", disabled=" + field.disabled +
+                            ", display=" + display
+                        );
+                    }
+                }
+            } catch (error) {
+                output.push(error.toString());
+            }
+
+            results.textContent = output.join("\n");
+        });
+
+        frame.src = "../index.html#salary";
+    </script>
+</body>
+</html>
