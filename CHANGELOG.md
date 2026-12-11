@@ -153,3 +153,37 @@
 - Additional monetary boundary tests are pending.
 - Legal and professional review is incomplete.
 - User interface integration is pending.
+
+## [0.5.0] - 2026-12-11
+
+### Added
+
+- Other payments calculation (F005).
+- Multiple custom payment items.
+- Individual payment descriptions and amounts.
+- Item-level monetary rounding.
+- Payment breakdown and total calculation.
+- Payment input validation.
+
+### Fixed
+
+- Sparse array validation error.
+- Missing payment items are no longer silently ignored.
+
+### Testing
+
+- Salary Module: 29/29 passed.
+- Notice Module: 19/19 passed.
+- Money Module: 20/20 passed.
+- Annual Leave Module: 20/20 passed.
+- Other Payments Module: 20/20 passed.
+- Total: 108/108 passed across latest module tests.
+
+### Known Limitations
+
+- Other payment eligibility requires manual verification.
+- Duplicate payments require manual verification.
+- Outstanding salary monetary handling requires alignment.
+- Additional monetary boundary tests are pending.
+- Legal and professional review is incomplete.
+- User interface integration is pending.
