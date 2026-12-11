@@ -120,3 +120,36 @@
 - Independent test utility testing is pending.
 - Legal and professional review is incomplete.
 - User interface integration is pending.
+
+## [0.4.0] - 2026-12-11
+
+### Added
+
+- Unused annual leave payment calculation (F004).
+- Accrued statutory annual leave support.
+- Pro-rata statutory annual leave support.
+- Additional contractual annual leave support.
+- Fractional annual leave day support.
+- Separate statutory and contractual payment breakdown.
+- Exact multiplication by a sum of decimal values.
+
+### Fixed
+
+- Missing multiplyMoneyBySum export error.
+
+### Testing
+
+- Salary Module: 29/29 passed.
+- Notice Module: 19/19 passed.
+- Money Module: 20/20 passed.
+- Annual Leave Module: 20/20 passed.
+- Total: 88/88 passed.
+
+### Known Limitations
+
+- Annual leave entitlement must be verified manually.
+- Average daily wages must be verified manually.
+- Contractual leave payment rules require verification.
+- Additional monetary boundary tests are pending.
+- Legal and professional review is incomplete.
+- User interface integration is pending.

@@ -82,3 +82,30 @@ export function prorateMoney(amount, multiplier, divisor) {
 export function multiplyMoney(amount, multiplier) {
   return prorateMoney(amount, multiplier, 1);
 }
+
+export function multiplyMoneyBySum(amount, multipliers) {
+  if (!Array.isArray(multipliers) || multipliers.length === 0) {
+    throw new TypeError("Multipliers must be a non-empty array.");
+  }
+
+  const rate = toDecimalFraction(amount);
+
+  let numerator = 0n;
+  let denominator = 1n;
+
+  for (const value of multipliers) {
+    const fraction = toDecimalFraction(value);
+
+    numerator =
+      numerator * fraction.denominator + fraction.numerator * denominator;
+
+    denominator *= fraction.denominator;
+  }
+
+  return fromCents(
+    roundFractionToCents(
+      rate.numerator * numerator,
+      rate.denominator * denominator,
+    ),
+  );
+}
