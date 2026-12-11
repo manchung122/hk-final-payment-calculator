@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Input Reader Tests</title>
+</head>
+<body>
+    <h1>Input Reader Tests</h1>
+    <pre id="results">Running tests...</pre>
+    <iframe id="app" hidden></iframe>
+
+    <script type="module">
+        import { readFormData } from "../ui/input-reader.js";
+
+        const frame = document.getElementById("app");
+        const results = document.getElementById("results");
+
+        frame.addEventListener("load", () => {
+            const doc = frame.contentDocument;
+            const win = frame.contentWindow;
+            const output = [];
+            let passed = 0;
+            let total = 0;
+
+            function test(id, condition) {
+                total++;
+
+                if (condition) {
+                    passed++;
+                }
+
+                output.push(
+                    `${id}: ${condition ? "PASS" : "FAIL"}`
+                );
+            }
+
+            function field(id) {
+                return doc.getElementById(id);
+            }
+
+            function setValue(id, value) {
+                field(id).value = value;
+
+                field(id).dispatchEvent(
+                    new win.Event("change", { bubbles: true })
+                );
+            }
+
+            try {
+                test("IR001 - Blank salary",
+                    readFormData(doc).salary.monthlyBasicSalary === null);
+
+                setValue("monthly-basic-salary", "20000");
+
+                test("IR002 - Numeric conversion",
+                    readFormData(doc).salary.monthlyBasicSalary === 20000);
+
+                setValue("previous-outstanding-wages", "0");
+
+                test("IR003 - Explicit zero",
+                    readFormData(doc).salary.previousOutstandingWages === 0);
+
+                setValue("payroll-period", "partial");
+                setValue("payable-days", "15");
+                setValue("proration-divisor", "30");
+
+                test("IR004 - Partial month",
+                    readFormData(doc).salary.payableDays === 15);
+
+                setValue("payroll-period", "full");
+
+                test("IR005 - Disabled fields",
+                    readFormData(doc).salary.payableDays === null &&
+                    readFormData(doc).salary.prorationDivisor === null);
+
+                field("salary-verified").checked = true;
+
+                test("IR006 - Checkbox conversion",
+                    readFormData(doc).salary.verified === true);
+
+                setValue("notice-paying-party", "employer");
+                setValue("notice-period-unit", "months");
+                setValue("average-monthly-wages", "21000");
+
+                test("IR007 - Notice wages",
+                    readFormData(doc).notice.averageMonthlyWages === 21000);
+
+                setValue("notice-paying-party", "none");
+
+                test("IR008 - Inactive notice wages",
+                    readFormData(doc).notice.averageMonthlyWages === null);
+
+                setValue("accrued-statutory-days", "2.5");
+
+                test("IR009 - Fractional leave days",
+                    readFormData(doc).annualLeave.accruedStatutoryDays === 2.5);
+
+                field("add-payment").click();
+
+                const row = doc.querySelector(".other-payment-row");
+
+                row.querySelector(".payment-name").value = "Commission";
+                row.querySelector(".payment-amount").value = "2000";
+
+                const payments = readFormData(doc).otherPayments.items;
+
+                test("IR010 - Dynamic payment item",
+                    payments.length === 1 &&
+                    payments[0].name === "Commission" &&
+                    payments[0].amount === 2000);
+
+                setValue("severance-review", "yes");
+
+                test("IR011 - Review status",
+                    readFormData(doc).review.severancePayment === "yes");
+
+                setValue("employment-start", "2024-01-01");
+
+                test("IR012 - Employment date",
+                    readFormData(doc).employment.startDate === "2024-01-01");
+
+            } catch (error) {
+                output.push(error.toString());
+            }
+
+            output.push(`\nTotal: ${passed}/${total} passed`);
+            results.textContent = output.join("\n");
+        });
+
+        frame.src = "../index.html";
+    </script>
+</body>
+</html>
