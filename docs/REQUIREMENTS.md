@@ -35,6 +35,12 @@ Date fields use date-only values; amounts HKD; all required fields conditional o
 | Other | Other Payments | Repeatable description and nonnegative verified amount |
 | Check | SP / LSP / outstanding end-of-year pay / other uncalculated entitlements / deductions | Each Yes / No / Unsure |
 
+Step 5.2.1 refines S001–S007 in the [validation contract](VALIDATION_CONTRACT.md). Calendar Days derives S005 from S002 when the divisor is left blank and checks any entered divisor. Other methods require the applicable divisor, and Custom also requires a basis and HR verification. Actual salary currency inputs accept at most two decimal places.
+
+Step 5.2.2 refines N001–N006 and A001–A005. An employer-payable notice with no notice given requires HR confirmation of the calculation basis. Days and Weeks both take normally payable days and ADW. Statutory and contractual leave have separate entitlement and rate verification, and verified zero days do not require an unused daily rate.
+
+Step 5.2.3 validates each Other Payments row and requires actual amounts with at most two decimal places. Matching descriptions and amounts require separate HR confirmation before the affected rows can qualify. Review Checklist answers are evaluated as entitlement, deduction or payment-release issues. Unanswered checks remain open.
+
 Approved gap-analysis additions: Continuous Contract Status; Notice Given (Yes/No); Full/Partial Payroll Month; Salary Proration Verified; Average Wages Verified; Annual Leave Entitlements Verified; Tax Clearance Required; Special Termination Circumstances. Verification fields are independent, not assumed true. Continuous contract and other eligibility checks may be uncertain. Employee-payable PILON not deducted automatically. No name/HKID/employee ID required.
 
 ## Outputs

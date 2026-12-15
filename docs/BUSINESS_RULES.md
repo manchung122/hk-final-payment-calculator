@@ -80,7 +80,7 @@ Required fields missing, impossible dates, negative amounts, invalid divisor or 
 | ERR003 | Invalid numeric input |
 | ERR004 | Invalid salary proration |
 
-Additional warnings for unverified proration, tax clearance, special termination and continuous contract require distinct IDs before implementation (open). A negative F002 must not be silently included or zeroed; display review and no misleading total (exact behaviour to confirm). 
+Additional warning IDs for unverified proration, tax clearance, special termination and continuous contract remain open. The Product Owner-approved [validation contract](VALIDATION_CONTRACT.md) refines the F002 software policy: round the period entitlement Half Up before subtracting the actual same-period amount paid. An overpayment puts F002 into Entitlement Review with a null amount. Independently verified items may still form a subtotal in the absence of blocking errors. This is a software control pending legal review.
 
 ## Official references and effective dates
 - [Employment Ordinance Cap. 57, Hong Kong e-Legislation](https://www.elegislation.gov.hk/hk/cap57) — section-level review pending.

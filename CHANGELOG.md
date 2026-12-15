@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased — Step 5.2.3
+
+- Added per-row Other Payments validation, exact input precision and separate row and list verification.
+- Added a same-name and same-amount duplicate warning within Other Payments with explicit HR confirmation. Payment edits clear relevant evidence. No payment entries are modified automatically.
+- Added separate entitlement, deduction and payment-release checklist validation, reusing employee-payable PILON evidence. Other Payments and checklist verification progress now follow validation results.
+
+## Unreleased — Step 5.2.2
+
+- Added PILON and independent statutory/contractual annual leave validation using the shared Entry and Calculate rules.
+- Added HR verification for a no-notice basis and applicable notice-date, quantity and wage checks. Employee-payable PILON generates a deduction review issue.
+- Accepted blank daily rates for known zero leave days, kept fractional days and high-precision rates, and connected notice and leave validation to verification progress. Result actions remain disabled.
+
+## Unreleased — Step 5.2.1
+
+- Added Employment and Salary entry and Calculate validation modes, Gregorian Calendar Days checks, and manual review for inconsistent payroll periods.
+- Added a conditional Custom proration basis field and exact salary input precision checks. F002 retains its rounding order and now exposes a distinct overpayment review signal.
+- Recorded approved result and PILON software policies for later integration. Calculate, Reset and Copy Summary remain disabled.
+
 ## [0.7.0] - 2026-12-11
 
 ### Added

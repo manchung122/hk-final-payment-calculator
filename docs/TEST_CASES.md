@@ -1,6 +1,6 @@
 # Test Cases — baseline v1.0
 
-All cases use synthetic data. Expected results only; none executed. Each case will receive actual result, pass/fail and evidence when implemented. Assume valid unrelated inputs unless specified. Dates and eligibility for full UAT must be confirmed independently.
+All cases use synthetic data. The baseline TC table lists expected results and retains its original execution status. Step-specific automated evidence appears below. Assume valid unrelated inputs unless specified. Dates and eligibility for full UAT must be confirmed independently.
 
 | ID | Scenario / input | Expected result | Status |
 |---|---|---|---|
@@ -39,3 +39,39 @@ Expected F001 1,000; F002 8,000; F003 21,000; F004 4,100; F005 3,500; F006 **HK$
 
 ## Further test design (pending)
 Blank vs explicit zero, leap February, 31-day month/fixed 30 incompatibility, fractional leave, half-cent rounding, partial-month notice review, unsupported entitlement and unanswered checks, reset, stale result/copy, duplicate payments, zero payment, browser/network privacy, and complete AC001–AC018 coverage. No live employee information.
+
+## Step 5.2.1 — Employment & Salary regression evidence
+
+Executed on 2026-12-15 using a local HTTP server and Chrome headless. All nine existing test pages passed, **207/207** assertions: Employment/Salary validation 45/45, salary arithmetic 34/34, input reader 17/17, form controls diagnostic 8/8, money 20/20, notice 19/19, annual leave 20/20, other payments 20/20, and aggregation 24/24. The seven JavaScript suites also passed 182/182 in Node.js, counted separately.
+
+| Validation contract criteria | Evidence and limits |
+|---|---|
+| VC02–VC04 | AV023–AV027 verify required blanks in Calculate mode, blank/invalid/zero separation, and inactive Full Month fields. IR013–IR017 cover browser input precision, Custom input, its verification invalidation, and unchanged average-wage precision. |
+| VC05, VC13–VC14 | AV028–AV038 cover month lengths and century leap years, Calendar Days mismatch or automatic divisor, verified methods and Custom basis, and payroll and employment-date inconsistencies. |
+| VC12 | AV039–AV045 and SAL032–SAL034 cover salary precision, conversion loss, verified zero, and the F002 cent boundary and overpayment review signal. The historical full-month fixture now runs through the last day of its payroll month. Existing Expected Results were retained, including the historical money-rounding tests. |
+
+The Calculate, Reset and Copy Summary workflow was not exercised end to end. PILON, Annual Leave and aggregation suites verified their existing behaviour only. The newly recorded PILON policies, cross-section verification and subtotal display remain future integration work.
+
+## Step 5.2.2 — PILON & Annual Leave regression evidence
+
+Executed on 2026-12-15 with synthetic inputs. Chrome headless passed **252/252** assertions across all ten test pages. Node.js passed **220/220** assertions across eight JavaScript suites, counted separately. Existing expected results were retained.
+
+| Suite | Checks |
+|---|---|
+| NV01–NV21 | Paying-party outcomes and review scopes, conditional invalid or missing dates, date order and the no-notice basis gate. Checks month/day/week mapping, zero and unsupported quantities, negative or invalid values, high-precision wages, and Entry versus Calculate. |
+| LV01–LV13 and AL021–AL024 | Independent statutory and contractual outcomes, separate fractional accrued and pro-rata days, zero days without rates, unknown days, positive days with unusable rates, and preservation of existing arithmetic. |
+| IR018–IR024 | Browser controls, ignored disabled fields, no-notice confirmation and invalidation, blank notice date not counted as verified, and statutory edits preserving contractual verification. |
+
+These checks do not exercise the end-to-end calculation or release workflow. Validation and calculation are called from test pages and the relevant validation gates are exercised through displayed verification progress.
+
+## Step 5.2.3 — Other Payments & Review regression evidence
+
+Executed on 2026-12-15 with synthetic inputs. Chrome headless passed **285/285** assertions across all eleven test pages. Node.js passed **243/243** assertions across nine JavaScript suites, counted separately. Existing expected results were retained.
+
+| Suite | Checks |
+|---|---|
+| OV01–OV16 | Empty list, required fields, zero and invalid amounts, exact currency precision, group and independent row evidence, staged duplicate matching and HR approval, and no automatic merge. Exercises the Other Payments part of VC03 and VC11. |
+| RV01–RV07 | All checklist values, unrecognised choices, the three review scopes, reference to employee-payable PILON without a second W006, and no tax deduction data. Exercises the validation part of VC07 and VC08. |
+| IR025–IR034 | Missing payment details block section confirmation, duplicate candidates block progress, approval preserves separate payment rows, edits and row changes clear confirmations, and the checklist uses PILON and tax release issues when counting progress. |
+
+Cross-module overlap verification in VC11 and the end-to-end result and invalidation flows remain pending. Existing calculator regression tests do not constitute verification of a new Result Builder.

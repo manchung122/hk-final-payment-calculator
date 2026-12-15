@@ -1,0 +1,218 @@
+# Validation & Result Contract
+
+**Product Owner-approved design policies — Legal review pending**
+
+FinalPay HK · Steps 5.2.0–5.2.3 · 2026-12-15
+
+This contract covers validation, payment eligibility for aggregation, and result visibility. It records the confirmed Step 5.2.0 design policies and maps Code Audit findings H01–H05 and M01–M06. The [requirements](REQUIREMENTS.md) and [business rules](BUSINESS_RULES.md) remain the baseline for comparison. §7 distinguishes unresolved legal questions and remaining Product Owner decisions from the confirmed design. All examples use synthetic data.
+
+## 1. Validation Severity
+
+| Outcome | During form entry | On Calculate |
+|---|---|---|
+| **Error** | Show contextual guidance for touched invalid fields. An untouched blank can remain visually neutral. An incomplete or invalid section cannot count as verified. | An applicable required input is missing, invalid, or contradictory under an approved rule. Show field-specific errors and suppress both gross and subtotal amounts. |
+| **Review** | Explain what needs confirmation, including unverified inputs, uncertain applicability, or an unsupported case. | Hold affected entitlements out of aggregation. Independently verified amounts may form a subtotal if there is no blocking Error. Deduction and Payment Release reviews follow §3 when gross entitlements are fully resolved. |
+| **Valid** | The applicable inputs pass validation and required verification is current. | The item may proceed to computation or confirmed non-applicability. A checkbox alone does not establish validity or legal eligibility. |
+
+Keep three concerns separate: whether a field applies, whether its value is valid, and whether the evidence was verified. Determine applicability before requiring a field. For example, an employer-payable notice case with “notice given” set to Yes requires a notice date. An inactive proration divisor on a confirmed full-month case is ignored. When applicability itself is unknown, record Review and leave dependent amounts unknown. Where applicability is known and a required amount is blank, record Error even if its verification checkbox is also unchecked. An unanswered eligibility check remains unknown.
+
+Preserve blank, invalid, and explicit zero as separate input states. A disabled inapplicable field cannot supply a value. A field in another navigation section can still apply. Issues carry a stable code, severity, field or item reference, and a plain-language message. Use baseline codes where applicable, such as ERR002 for a missing required field and ERR004 for an invalid Calendar Days divisor. Codes for new cases are subject to approval.
+
+Calculate validates a fresh snapshot. If both Error and Review are present, Error takes precedence for result visibility. A successful input check can still lead to a domain issue during computation. Handle expected domain issues explicitly, and suppress totals if a calculation cannot safely be completed because of a technical failure.
+
+## 2. Individual Payment Status
+
+| Payment status | Conditions | `amount` (HKD) | Message | Aggregation |
+|---|---|---|---|---|
+| **Calculated** | The entitlement applies, required inputs are valid, evidence is verified, and computation succeeds. | Finite non-negative number, including verified `0`. | Show the basis, inputs, steps and result. | Included once. A calculated zero counts as a calculated item. |
+| **Not Applicable** | Non-applicability has been explicitly confirmed for this item. | `0`. | Show the reason, e.g. employer-payable PILON does not apply. | Excluded. Does not count as a calculated item or as evidence that an unknown item is zero. |
+| **Review Required** | Applicability, entitlement, amount, or evidence is uncertain, unverified, or unsupported. | `null`, even if the form contains a tentative number. | Identify the decision or evidence needed. | Excluded until resolved. |
+| **Error** | An applicable required input is missing or invalid, inputs conflict under an approved rule, or a failure prevents a safe result. | `null`. | Show a specific error and where to correct it when known. | Excluded. The overall total is suppressed. |
+
+Track prior-period wages, final-period salary, and employer-payable PILON separately. Annual leave can have statutory and contractual calculation lines, and other payments can have one calculation line per entry. For a mixed group, evaluate each line independently where its evidence and amount can be verified independently. If uncertainty affects the whole group, hold the group’s lines for review. Group totals are presentation roll-ups. Each contributing amount is counted once. Additional known or suspected gross entitlements outside the calculation modules remain separate review issues with no numeric amount.
+
+## 3. Final Payment Result Contract
+
+Evaluate the following rows in order for the current input snapshot.
+
+| Condition | Result status | Total label and amount |
+|---|---|---|
+| Any blocking Error | `Error` | Label and amount are `null`. Show errors and suppress monetary totals in the summary and worksheet. |
+| One or more unresolved gross entitlements, with no Calculated lines | `Review Required` | Label and amount are `null`. Display “No amount can be calculated yet”. Confirmed non-applicable lines do not make a zero subtotal. |
+| One or more unresolved gross entitlements, with at least one Calculated line | `Review Required` | **Calculated Subtotal**, sum of Calculated lines. A subtotal of zero is possible when at least one line was actually calculated at zero. It remains an incomplete subtotal. |
+| Gross entitlements fully resolved, with at least one Calculated line, and only Deduction Review, Payment Release Review, or both remain | `Review Required` | **Gross Final Payment**, sum of Calculated lines, with each applicable warning. The displayed gross is before deductions and conveys no release authorisation. |
+| Gross entitlements fully resolved, with at least one Calculated line, and every review scope cleared | `Completed` | **Gross Final Payment**, sum of Calculated lines. If applicable items are all verified at zero, return `0`. |
+| All payment lines are explicitly Not Applicable and no Error is present | `Review Required` | Label and amount are `null`. Show the Not Applicable reasons and ask HR to re-verify applicability. |
+
+**Completed** means the calculation workflow finished with the applicable validation and review checks cleared. It is not a statement of legal compliance, a net payment figure, or approval to release funds.
+
+| Review scope | Trigger and effect |
+|---|---|
+| **Entitlement Review** (`entitlement`) | The amount, applicability or completeness of gross entitlements is uncertain. Examples include unverified wages, suspected duplicates and special circumstances that may affect entitlement. Hold affected lines. Use a subtotal only when an independently verified line can contribute. |
+| **Deduction Review** (`deduction`) | A potential deduction needs manual assessment. If gross entitlements are resolved, keep the gross label and show a warning. Employee-payable PILON is never deducted automatically. |
+| **Payment Release Review** (`paymentRelease`) | A release condition requires manual review, including tax clearance. If gross entitlements are resolved, keep the gross label and show a release warning. Do not deduct tax clearance amounts from gross or infer that payment can be released. |
+
+Issues can coexist. Classify each by its effect and retain all applicable warnings. The [IRD employer obligations guidance](https://www.ird.gov.hk/eng/tax/ere_obl.htm) describes IR56G and withholding in applicable departure cases, including the role of the IRD release letter. The app records a review concern only. HR must verify the case-specific filing, withholding and release obligations separately.
+
+Represent a current result separately from the input form. Any effective change to calculation, applicability, verification or review inputs invalidates the old result immediately. Clear its amounts, breakdown, final status, and Copy Summary eligibility across all views, and ask the user to recalculate. Employment changes invalidate all related confirmations. Salary or other changes that affect average-wage inputs or their basis invalidate related PILON, annual leave and other dependent confirmations. Navigation alone does not change the snapshot. Bind rendering and copying to the current input revision so an earlier result cannot reappear. Copyable gross or subtotal amounts must travel with their status, warnings, and reference-only disclaimer.
+
+### Proposed JavaScript data shape
+
+The following data snapshot illustrates the contract. Field names and status strings are implementation-facing examples.
+
+```js
+const exampleResult = {
+  inputRevision: 7,
+  currency: "HKD",
+  status: "reviewRequired", // "completed" | "reviewRequired" | "error"
+  total: { type: "calculatedSubtotal", amount: 8000 },
+  // type: "grossFinalPayment" | "calculatedSubtotal" | null
+  payments: [
+    { id: "priorWages", status: "calculated", amount: 0, issueCodes: [],
+      calculation: { formula: "Verified prior-period wages", inputs: { priorWages: 0 }, steps: ["0.00"] } },
+    { id: "finalSalary", status: "calculated", amount: 8000, issueCodes: [],
+      calculation: { formula: "Monthly basic salary − Amount already paid",
+        inputs: { monthlyBasicSalary: 20000, salaryAlreadyPaid: 12000 },
+        steps: ["20000.00 − 12000.00 = 8000.00"] } },
+    { id: "employerPilon", status: "notApplicable", amount: 0, issueCodes: [],
+      calculation: null, reason: "No employer-payable PILON confirmed" },
+    { id: "statutoryLeave", status: "reviewRequired", amount: null, issueCodes: ["W004"], calculation: null },
+    { id: "contractualLeave", status: "notApplicable", amount: 0, issueCodes: [],
+      calculation: null, reason: "Additional contractual leave does not apply" },
+    { id: "otherPayments", status: "notApplicable", amount: 0, issueCodes: [],
+      calculation: null, reason: "No other payments confirmed" },
+  ],
+  issues: [
+    { code: "W004", severity: "review", scope: "entitlement",
+      itemId: "statutoryLeave", field: "leave-entitlement-verified",
+      message: "Verify statutory annual leave entitlement." },
+  ],
+};
+// A stale or not-yet-calculated form has no current result.
+const exampleAfterEdit = { inputRevision: 8, result: null };
+```
+
+Each line uses one of `calculated`, `notApplicable`, `reviewRequired`, or `error`. An issue outside a line can have a null item reference. For all gross items resolved at HK$8,000 and a deduction or tax clearance review outstanding, the total is `{ type: "grossFinalPayment", amount: 8000 }` and status is `reviewRequired`. With every possible gross amount unknown, the total is `{ type: null, amount: null }` and status is `reviewRequired`. The same null total under a blocking Error has status `error`.
+
+### Salary proration and rounding — confirmed software policy
+
+| Proration method | Validation and evidence |
+|---|---|
+| **Calendar Days** | Derive the divisor from the confirmed payroll year and month. Apply Gregorian leap-year rules, including the century exception, and reject an entered divisor that differs from the derived value. |
+| **Fixed 30** | Require a divisor of 30 and confirmation that the company policy applies to the case. A divisor other than 30 is Error. An unconfirmed policy is Entitlement Review. |
+| **Working Days** | HR supplies and verifies the applicable working-day basis and counts. The app does not infer them from calendar dates or a work schedule. |
+| **Custom** | Require the calculation basis and manual verification. A missing required basis is Error on Calculate. A supplied but unverified basis is Entitlement Review. |
+
+For partial periods, a divisor must be positive, and payable days must be non-negative and no greater than the divisor. If payroll and termination months differ, require manual review of final salary. If Full Month conflicts with the actual employment dates and payroll period, require manual review of final salary. Do not substitute a month or method automatically. These are application and HR policy choices. Lawful applicability depends on the case, contract and policy.
+
+- Actual currency inputs such as monthly salary, arrears, salary already paid and other payments have at most two decimal places. Reject excess precision as a validation Error without silently truncating or rounding the entered amount. Preserve enough information at the input boundary to detect excess precision before converting formats.
+- ADW, AMW, and intermediate calculations retain the needed precision. The actual-currency limit does not apply to those average rates. Round each final payable line to two decimal places using Round Half Up. Add those rounded lines in cents.
+- For F002, calculate gross salary entitlement for the period and round it first. Subtract the actual same-period salary already paid, validated to two decimal places. If actual paid exceeds rounded entitlement, hold F002 for Entitlement Review with `amount: null`. Other independently verified items may form a subtotal if there is no Error. Equality yields Calculated at zero when all other requirements are satisfied. No automatic offset or recovery is applied.
+
+### PILON and duplicate controls — confirmed software policy
+
+| Employer-payable PILON input | Outcome |
+|---|---|
+| Negative or invalid notice quantity or applicable wage value | Error. |
+| Zero notice months | Error. |
+| Fractional notice months or a non-negative notice quantity outside the supported range | Review Required. |
+| Positive notice quantity with an applicable average wage of zero | Review Required. |
+| Verified zero normally payable days with all other applicable required data valid and verified | Calculated HK$0.00. |
+
+HR must verify affected duplicate candidates and clear the warning before they can contribute to a total. A warning never automatically deletes, merges or changes payment entries.
+
+These decisions are software controls. Step 5.2.2 implements the PILON input and review rules, and Step 5.2.3 implements matching within Other Payments. Cross-module duplicate verification remains for Step 5.2.4. Legal review and evidence details in §7 remain open.
+
+## 4. Audit Remediation
+
+| Finding | Proposed control |
+|---|---|
+| **H01 · Progress can show confirmed despite blank inputs** | Use the same applicability and validity checks for progress and Calculate. Count a section only when its applicable fields are valid, evidence is current, and checks required for confirmation are resolved. Recheck at Calculate even if all sections are confirmed. |
+| **H02 · Missing required data treated as Review** | Keep gentle entry-time prompts separate from Calculate. An applicable required blank produces Error at Calculate. A genuinely uncertain entitlement or eligibility answer produces Review. |
+| **H03 · Calendar Days divisor mismatch** | Derive actual days from the confirmed payroll month, validate the divisor and payable-day bounds, and apply the method-specific HR evidence in §3. A Calendar Days mismatch is ERR004. A payroll month mismatch or conflicting Full Month selection puts final salary into manual review. |
+| **H04 · Eligibility and amounts are disconnected** | Produce an explicit status per payment line from the same snapshot. Aggregate only Calculated lines, deriving gross completeness and global status from line outcomes and scoped issues. Reuse the monetary utility and avoid treating null as zero. Keep totals absent if no amount is calculable and gross is unresolved. |
+| **H05 · Duplicate-payment exposure** | Step 5.2.3 covers matches within Other Payments. A trimmed, English-case-insensitive name and identical valid amount in cents raise an entitlement warning and hold affected rows. HR can confirm legitimate separate payments or correct a confirmed overlap. The app retains the rows and values. Independently verified, unaffected rows retain eligibility. Explicit manual verification across F001/F002, accrued and pro-rata leave and other core payments is deferred to Step 5.2.4. Equal amounts alone are insufficient. |
+| **M01 · Salary rounding boundary** | Apply the confirmed precision rules. For F002, round entitlement before comparing with and subtracting actual paid. Hold overpayment for HR review. Aggregate rounded lines in cents. |
+| **M02 · PILON unit and zero ambiguity** | Step 5.2.2 maps monthly inputs to whole months and day/week notice inputs to normally payable days, and applies the confirmed zero, unsupported and invalid-quantity rules. The legal reference date remains pending under §7. Employee-payable PILON issues a deduction warning only. |
+| **M03 · Zero leave with blank rates** | Require a daily rate only when the corresponding verified category has payable days. Verified zero days can produce a zero payment without fabricating an input rate. Unknown days remain subject to validation or Entitlement Review according to their applicability. |
+| **M04 · Incomplete cross-section invalidation** | Clear related confirmations after employment edits. Clear dependent PILON, annual leave and other confirmations when their wage basis changes. Invalidate the entire result for every calculation-affecting change. |
+| **M05 · Duplicated rules across layers** | Define shared applicability, validation and dependency rules in the application layer. Keep DOM reads, controls and rendering in the UI. Test submitted precision and applicability as well as visual field state. |
+| **M06 · Missing end-to-end result workflow** | Use one versioned result for worksheet, summary and Copy Summary. Map errors and review scopes before enabling Calculate. Verify invalidation, Reset and Copy Summary in a browser before enabling the flow. |
+
+## 5. Acceptance Criteria
+
+These criteria specify future tests. Use synthetic inputs and assume all unrelated required fields are valid and independently verified. Do not encode outcomes for open cases in §7 until confirmed.
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| VC01 | Complete verified core inputs for the UAT001 numeric fixture using an approved fixed-30 policy, with gross and deduction checks clear. | F001–F005 yield HK$1,000, HK$8,000, HK$21,000, HK$4,100 and HK$3,500. Overall Completed, Gross Final Payment HK$37,600. Both leave lines are represented, without counting their roll-up again. |
+| VC02 | Check all confirmation boxes with the employment start date or monthly salary blank. | Relevant sections are unconfirmed while editing. On Calculate, ERR002 and Error with no total or copyable payment summary. A selected Yes for employer notice given with the notice date missing behaves the same way. |
+| VC03 | Compare a blank applicable amount, a malformed amount, a negative amount, and explicit verified zero. | Missing/invalid cases produce the appropriate Error. Verified zero is Calculated at 0. A verified inapplicable amount is Not Applicable at 0 and does not contribute. |
+| VC04 | Confirm full-month salary with a previously entered divisor left in the disabled proration field. | The inactive divisor cannot affect calculation or block verification. Data hidden solely by navigation remains available to the relevant rules. |
+| VC05 | Calendar Days with confirmed months 2026-02, 2028-02, 2026-04 and 2026-01. Include calendar-helper checks for 1900-02 and 2000-02. | Expected divisors are 28, 29, 30, 31, 28 and 29 respectively. A 31 divisor in February, a zero divisor, or payable days above the actual divisor gives ERR004 and no total. |
+| VC06 | Valid final salary HK$8,000, with statutory leave unresolved and a tentative leave figure in the form. | Leave stays Review Required with `amount: null`. Subtotal is HK$8,000 and warning identifies leave. With only a verified zero line and unresolved leave, show a qualified zero subtotal. With only unresolved and inapplicable lines, show no amount. |
+| VC07 | Applicable lines all verified and calculated at zero, with all three review scopes clear. Then leave one gross eligibility answer unanswered. | First result shows Completed and gross zero. In the second, the unanswered check cannot count as No and prevents Completed. A confirmed inapplicable line keeps its distinct status in both cases. |
+| VC08 | Gross confirmed at HK$8,000. Test only a deduction issue, only tax clearance, and both. Then add an unresolved entitlement with HK$8,000 still independently verified. | Each of the first three cases shows gross HK$8,000 and Review Required, with the applicable warnings, no deduction, and no release approval. The last case shows Calculated Subtotal and retains all applicable warnings. |
+| VC09 | Invalid date order or an invalid divisor alongside at least one verified amount and a separate Review issue. | Error takes precedence. No subtotal or gross appears in any result view and no copyable payment summary remains. |
+| VC10 | After calculation, edit employment dates. Separately edit salary or another input used in the average-wage basis. Also change a verification or review answer. Compare with navigation alone. | Employment edits clear all related confirmations. Wage-basis edits clear dependent PILON, annual leave and other confirmations. All calculation-affecting edits clear the current result, detail amounts and copy eligibility. Navigation preserves the revision. An earlier result cannot reappear. |
+| VC11 | Enter two other payments with the same name and amount. Separately flag F001/F002 overlap and accrued/pro-rata overlap in HR review. | Preserve the inputs and hold affected lines. Verified unaffected lines remain in the subtotal. An HR-cleared legitimate split can contribute after revalidation. A corrected confirmed overlap contributes once. No automatic row deletion. |
+| VC12 | In a synthetic, HR-verified Custom proration fixture, prorate HK$20.15 by 1/2, then use HK$10.07, HK$10.08 or HK$10.09 as actual paid. Separately enter an actual currency value of HK$10.001 and a higher-precision ADW/AMW. | Entitlement is rounded Half Up to HK$10.08. F002 is HK$0.01, verified zero, or Review Required with null, respectively. Reject HK$10.001 as an actual currency input without truncating it. Preserve average-rate precision and reconcile the total to rounded lines. |
+| VC13 | Select Fixed 30 with divisors 30 and 31, and repeat divisor 30 without policy confirmation. Test verified Working Days, unverified Working Days, Custom with no basis, and Custom with an unverified basis. | Fixed 30 requires divisor 30 and verified applicable policy. Wrong divisor is Error, unverified policy is Review. Verified Working Days can proceed with valid counts. Unverified Working Days or Custom evidence gives Review. Missing required Custom basis gives Error. |
+| VC14 | Select a payroll month different from the termination month, or Full Month where the employment dates do not cover the asserted payroll period. | Final salary is held for manual review. No automatic date or method change. Unaffected, verified lines may contribute if there is no Error. |
+| VC15 | Verified zero annual leave days and a blank rate. Repeat with positive days and a missing applicable rate. Use a weekly-notice case with 5 normally payable days at HK$700. | Zero leave days do not require a rate. A missing required rate is Error. The weekly-notice fixture uses five payable days and yields HK$3,500 when otherwise eligible and verified. |
+| VC16 | Copy a current subtotal with warnings, then edit a contributing input. Reset from a separate completed fixture. | First copy includes the subtotal label, Review Required, warnings and reference-only disclaimer. After editing or Reset, no previous result remains available to copy. |
+
+## 6. Compatibility Review
+
+| Source | Alignment | Conflict or work required |
+|---|---|---|
+| [BUSINESS_RULES.md](BUSINESS_RULES.md) | BR001–002, BR023 and BR033 support verified, nonduplicated amounts. BR005–010 support method verification, same-period paid amounts, divisor controls and manual overpayment review. BR034–045 support gross/subtotal separation, blocking errors, cent-level calculation, and manual review. | BR036 does not describe the no-amount exception when there are no Calculated lines. The shorthand F002 formula and BR038–039 do not spell out rounding entitlement before subtracting actual paid. BR008 and the open negative-F002 note do not settle whether a qualified subtotal may be shown in that precise case. The baseline **Validation and status** section describes deduction-only gross, while this contract also specifies release-only review. |
+| [REQUIREMENTS.md](REQUIREMENTS.md) | S001–S007 and AC002–003 support verified proration and same-period deduction from salary entitlement. AC007 and AC009–016 support rounded line reconciliation, error and review handling, gross/subtotal labels, warnings, and stale-result controls. | Requirements list tax clearance as an input but do not specify Payment Release Review in O007. They leave per-line states, no calculable amount, precision and detailed cross-field invalidation unspecified. Record these as approved design refinements, with unresolved edge cases in §7. |
+| [application/input-validation.js](../application/input-validation.js) | Step 5.2.1 implements entry and Calculate modes for Employment and Salary, including applicable blanks, method-specific evidence, Calendar Days, currency precision, and F002 review. | The app has not yet connected these modes to verification progress or result display. Additional payment modules and cross-section dependencies remain separate steps. |
+| [modules/final-payment.js](../modules/final-payment.js) | Tracks explicit null items and sums rounded cents. A deduction-only review can retain the gross label. | Accepts numeric amounts and caller-supplied flags without per-line eligibility. Returns zero subtotal when all payment keys are null. Introduce a result builder or adapter above the existing arithmetic, with caller compatibility and explicit Error/no-total handling before changing any public module interface. |
+| [ui/verification.js](../ui/verification.js) | Notice, annual leave, other payments and checklist progress use their validators. Changes to one leave category clear only that category’s verification. Other payment edits clear affected evidence. | Employment/salary progress and wage-basis dependencies still require integration with the full result workflow. |
+
+## 7. Outstanding Reviews and Decisions
+
+### Legal and professional review pending
+
+- Confirm statutory sections, eligibility and applicable definitions for notice and leave, including the no-notice reference date (BR014), average-wage reference periods, exclusions and short-service cases, and continuous-contract and probation applicability. The app continues to depend on HR-verified rates and entitlement.
+- Confirm the lawfulness of company proration and monetary policies in relevant cases. The confirmed precision and rounding rules in §3 are software policies.
+- Verify case-specific termination-payment deadlines, exceptions, SP/LSP and MPF offsetting or transitional treatment where relevant. Keep unsupported entitlements in manual review.
+- Verify case-specific IR56F/IR56G filing, withholding and release obligations. The confirmed software classification is Payment Release Review. Filing or clearance status is not inferred by the app.
+
+### Product Owner decisions still open
+
+| Topic | Decision needed and implementation boundary |
+|---|---|
+| Evidence and audit details | Confirm field wording and acceptable evidence for clearing mismatched payroll periods, Custom bases, and cross-module overlaps. Define any future matching beyond the approved trimmed, English-case-insensitive name and equal-amount check. Confirm outstanding warning IDs and the wage-basis dependency catalogue. Do not infer a valid company exception from a checkbox alone. |
+
+## 8. Step 5.2.1 Implementation Plan
+
+1. **Establish baseline and test fixtures.** Inspect Git status and rerun affected validation, money, salary, and aggregation suites. Map VC02–VC05 and VC10–VC15 to synthetic regression cases. Separate approved behaviour from §7 cases, preserving existing tests where their behaviour is still valid.
+2. **Implement formal validation first.** In [application/input-validation.js](../application/input-validation.js), add explicit entry and Calculate modes on one normalized snapshot. Derive Calendar Days from the payroll year and month, check method and date consistency, and emit scoped issues. In [ui/input-reader.js](../ui/input-reader.js), preserve blank, invalid and zero plus needed precision and evidence. Verify positive, leap-year, invalid, and conflicting inputs before proceeding.
+3. **Connect progress and invalidation to the validator.** In [ui/verification.js](../ui/verification.js) and affected event handlers, use the same applicability and validation rules, clear affected evidence, and expose one revision change signal. Verify blank fields cannot count as confirmed, wage and employment edits clear dependent checks, and navigation does not invalidate.
+4. **Build and verify domain results without enabling Calculate in the UI.** Reuse `modules/money.js`, check [modules/salary.js](../modules/salary.js) against the confirmed F002 boundary, and preserve compatible callers of [modules/final-payment.js](../modules/final-payment.js) through an application-layer adapter. Add per-line statuses, scoped reviews, duplicate holds and result precedence. Verify null versus zero, rounded line reconciliation, and the no-amount and release-review cases.
+5. **Integration and acceptance gate.** After validation and result contracts pass and relevant §7 blockers are resolved, wire [app.js](../app.js), [index.html](../index.html) and affected UI modules to the current snapshot. Exercise VC01 and VC06–VC16 in a browser, including errors, subtotal, stale results, Reset and Copy Summary. Record actual results in [TEST_CASES.md](TEST_CASES.md) and update affected baseline documents and [CHANGELOG.md](../CHANGELOG.md) only during authorised implementation. Keep unresolved branches behind manual review and submit the step for Product Owner acceptance.
+
+### Step 5.2.1 delivery boundary
+
+- Call `validateEmploymentAndSalary(data, { mode: "calculate" })` for the formal issues. Entry is the backward-compatible default. Both modes use the same rules. Blank required fields are entry prompts or Calculate Errors (ERR002), while invalid values remain errors. Salary input values are numeric or null/NaN, with original currency text provided separately by the browser reader for precision checks.
+- In Calendar Days mode the effective divisor is derived if the field is blank. An entered divisor must match. The application exports `getCalendarDays(payrollMonth)` for reuse in future salary orchestration. Fixed 30 and Working Days reuse the proration confirmation with method-specific evidence. Custom has a dedicated input that is active only for partial months and is cleared from the input snapshot when inactive.
+- A positive F002 overpayment emits an issue with `item: "proratedSalary"`, `severity: "review"`, `scope: "entitlement"` and `reason: "salaryOverpayment"`. A future result builder will use that signal to hold F002 at null. The amount is not built by this validator.
+- H02 and H03 are addressed in the validator, and M01 is addressed for the salary input boundary and overpayment classification. Historical calculation helpers retain their internal rounding behaviour. Progress integration, other-payment input precision, the future PILON decisions, aggregation, and end-to-end result controls remain outside this delivery.
+
+## 9. Step 5.2.2 Delivery Boundary
+
+- [validateNotice](../application/notice-validation.js) accepts the existing input snapshot and the same `{ mode: "entry" | "calculate" }` option as Employment and Salary. An unanswered or uncertain paying party is Entitlement Review. An explicitly verified non-employer case gives the employer payment a `notApplicable` status. Employee Pays also emits the separate deduction issue W006. An unverified paying party keeps the entitlement under review.
+- Applicable notices require the termination date and use a valid notice date when notice was given. No-notice cases require independent HR confirmation of the calculation basis before becoming valid. The validator does not derive a BR014 reference date or determine legal eligibility. Evidence content and the legal date rule still require review.
+- Monthly notices map to submitted months and AMW. Daily and weekly notices map to submitted normally payable days and ADW. Fractional quantities outside the current calculator's supported integer range go to review. A confirmed zero payable day count uses the applicable, verified daily wage data and can yield zero. The original average wage precision is carried into calculation.
+- [validateAnnualLeave](../application/annual-leave-validation.js) returns independent `statutoryLeave` and `contractualLeave` results. Each result carries a validation `status`, `issues` and `calculationInput`. The statutory line preserves accrued and pro-rata quantities as separate inputs. Both must be known. A rate is applicable when a line has positive days, and required verification is specific to the line. When days are known to be zero, any unused rate is omitted from calculation as `null`. The calculation functions accept that null without inventing a wage rate.
+- Both validators return `valid` to mean that inputs can be handed to a calculation module. An Error or unresolved entitlement has no calculation input. They emit no payment amounts and do not calculate deductions or aggregate results. Other Payments Validation, Final Payment Aggregation, Calculate, Reset and Copy Summary remain outside this step.
+
+## 10. Step 5.2.3 Delivery Boundary
+
+- [validateOtherPayments](../application/other-payments-validation.js) returns a section status, issues, per-row statuses and candidate groups indexed to the current snapshot. Each valid row has a `calculationInput` with its name and exact amount. Both modes distinguish null, invalid and zero. In Calculate mode a missing name or amount is ERR002. Currency keeps the original input text for validation and rejects excess precision as ERR003. A verified empty list is `notApplicable`.
+- Group verification and HR duplicate confirmation both apply to the current list and are invalidated on any name or amount edit, addition or removal. A data edit also invalidates that row's independent verification. A row with an unresolved match cannot contribute, even with row verification. Group-only evidence does not qualify any row while the list has an unresolved match or incomplete/invalid row. Independently verified and unaffected rows retain eligibility, subject to the later Result Builder's overall Error gate. Confirming that matching rows are separate payments does not automatically verify their entitlement or amount.
+- [validateReviewChecklist](../application/review-validation.js) classifies Yes, Unsure or unanswered responses by scope. No closes that check and unsupported answers are Error. `issues` contains checklist-owned issues only. `employeePilonIssue` is an optional reference to the existing W006 in the supplied notice validation result and affects checklist readiness. Result composition must collect W006 from notice once. Tax clearance produces only a payment-release warning and supplies no deduction amount.
+- Step 5.2.4 is the boundary for explicit HR cross-checks of prior-period wages versus final-period salary, accrued versus pro-rata leave, and Other Payments versus other core payments. Integrate cross-module dependency/invalidation and the Result Builder separately. There are no totals, legal eligibility decisions or newly enabled result actions in Step 5.2.3.
