@@ -386,11 +386,11 @@
             field("final-summary").textContent.includes("Reference only"),
         );
 
-        // CR16: Reset and Copy Summary remain disabled while Calculate is enabled
+        // CR16: Calculate and Reset are enabled while Copy Summary remains disabled
         test(
-          "CR16 - Calculate is enabled while Reset and Copy Summary remain disabled",
+          "CR16 - Calculate and Reset are enabled while Copy Summary remains disabled",
           !field("calculate-payment").disabled &&
-            field("reset-form").disabled &&
+            !field("reset-form").disabled &&
             field("copy-summary").disabled,
         );
       } catch (error) {

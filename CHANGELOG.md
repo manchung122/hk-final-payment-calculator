@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Step 5.4.2
+
+- Enabled `Reset Form` in `app.js` with confirmation when entered data or displayed results exist; cancelling Reset leaves all form data, verifications, `inputRevision` and results untouched.
+- Added `renderInitialResultState()` in `ui/result-renderer.js`, `syncFormControls()` in `ui/form-controls.js`, `clearOtherPayments()` in `ui/other-payments.js` and `resetVerificationState()` in `ui/verification.js` to restore inputs, conditional fields, dynamic rows, all 15 checkboxes, all 7 Review Checks (`unsure`), Verification Progress (`0 of 6`) and clean initial results (retaining `W005` and disclaimer) without re-binding listeners.
+- Guaranteed monotonic `inputRevision` progression across Reset so pre-reset results cannot be re-attached or rendered, and verified complete invalidation on verification, review and Other Payments row changes while keeping navigation non-invalidating.
+- Kept `Copy Payment Summary` disabled pending Step 5.4.3.
+
 ## Unreleased — Step 5.4.1
 
 - Enabled `Calculate Final Payment` in `app.js`, wiring `readFormData()` → `buildFinalPaymentResult()` → `ui/result-renderer.js` with the shared `inputRevision` tracker.

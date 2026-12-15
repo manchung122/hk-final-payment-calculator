@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Reset and Result Invalidation Tests</title>
+</head>
+<body>
+  <h1>Reset and Result Invalidation Tests</h1>
+  <pre id="results">Running tests...</pre>
+  <iframe id="app" hidden></iframe>
+
+  <script type="module">
+    import {
+      ALL_REVIEW_SELECT_IDS,
+      ALL_VERIFICATION_CHECKBOX_IDS,
+      createInputRevisionTracker,
+    } from "../application/data-dependencies.js";
+    import { renderCalculationResult } from "../ui/result-renderer.js";
+
+    const frame = document.getElementById("app");
+    const results = document.getElementById("results");
+
+    frame.addEventListener("load", () => {
+      const doc = frame.contentDocument;
+      const win = frame.contentWindow;
+      const output = [];
+      let passed = 0;
+      let total = 0;
+
+      let confirmResult = true;
+      let confirmCalls = 0;
+      win.confirm = () => {
+        confirmCalls++;
+        return confirmResult;
+      };
+
+      function test(id, condition) {
+        total++;
+        if (condition) {
+          passed++;
+        }
+        output.push(`${id}: ${condition ? "PASS" : "FAIL"}`);
+      }
+
+      function field(id) {
+        return doc.getElementById(id);
+      }
+
+      function setValue(id, value) {
+        const el = field(id);
+        el.value = value;
+        el.dispatchEvent(new win.Event("change", { bubbles: true }));
+      }
+
+      function setChecked(id, checked) {
+        const el = field(id);
+        el.checked = checked;
+        el.dispatchEvent(new win.Event("change", { bubbles: true }));
+      }
+
+      function setPaymentField(row, selector, value) {
+        const input = row.querySelector(selector);
+        input.value = value;
+        input.dispatchEvent(new win.Event("change", { bubbles: true }));
+      }
+
+      function getRev() {
+        return Number(field("final-payment-form").dataset.inputRevision);
+      }
+
+      function fillUat001() {
+        setValue("employment-start", "2024-01-01");
+        setValue("termination-date", "2026-12-15");
+        setValue("termination-reason", "termination");
+        setValue("probation-status", "no");
+        setValue("continuous-contract", "yes");
+        setChecked("employment-verified", true);
+
+        setValue("monthly-basic-salary", "20000");
+        setValue("final-payroll-month", "2026-12");
+        setValue("payroll-period", "partial");
+        setValue("proration-method", "fixed-30");
+        setValue("payable-days", "15");
+        setValue("proration-divisor", "30");
+        setValue("salary-already-paid", "2000");
+        setValue("previous-outstanding-wages", "1000");
+        setChecked("proration-verified", true);
+        setChecked("salary-verified", true);
+        setChecked("salary-overlap-verified", true);
+
+        setValue("notice-paying-party", "employer");
+        setValue("notice-given", "yes");
+        setValue("notice-date", "2026-12-01");
+        setValue("notice-period-unit", "months");
+        setValue("outstanding-notice-months", "1");
+        setValue("average-monthly-wages", "21000");
+        setChecked("notice-verified", true);
+        setChecked("notice-wages-verified", true);
+
+        setValue("accrued-statutory-days", "3");
+        setValue("pro-rata-statutory-days", "2");
+        setValue("leave-average-daily-wages", "690");
+        setChecked("leave-entitlement-verified", true);
+        setChecked("leave-wages-verified", true);
+        setChecked("leave-overlap-verified", true);
+        setValue("contractual-leave-days", "1");
+        setValue("contractual-daily-rate", "650");
+        setChecked("contractual-leave-verified", true);
+        setChecked("contractual-rate-verified", true);
+
+        field("add-payment").click();
+        field("add-payment").click();
+        const [row1, row2] = doc.querySelectorAll(".other-payment-row");
+        setPaymentField(row1, ".payment-name", "Commission");
+        setPaymentField(row1, ".payment-amount", "1500");
+        setPaymentField(row2, ".payment-name", "Bonus");
+        setPaymentField(row2, ".payment-amount", "2000");
+        row1.querySelector(".payment-verified").click();
+        row2.querySelector(".payment-verified").click();
+        setChecked("other-payments-verified", true);
+        setChecked("other-payments-overlap-verified", true);
+        setChecked("notice-wages-verified", true);
+        setChecked("leave-wages-verified", true);
+
+        for (const id of ALL_REVIEW_SELECT_IDS) {
+          setValue(id, "no");
+        }
+      }
+
+      const conditionalIds = [
+        "proration-method",
+        "payable-days",
+        "proration-divisor",
+        "proration-basis",
+        "proration-verified",
+        "salary-overlap-verified",
+        "notice-given",
+        "notice-date",
+        "notice-basis-verified",
+        "notice-period-unit",
+        "outstanding-notice-months",
+        "normally-payable-days",
+        "average-monthly-wages",
+        "notice-average-daily-wages",
+        "notice-wages-verified",
+        "leave-average-daily-wages",
+        "leave-wages-verified",
+        "leave-overlap-verified",
+        "contractual-daily-rate",
+        "contractual-rate-verified",
+        "other-payments-duplicates-verified",
+        "other-payments-overlap-verified",
+      ];
+
+      try {
+        // RI01: Blank form Reset (no confirmation prompt required)
+        const rev0 = getRev();
+        confirmCalls = 0;
+        field("reset-form").click();
+        test(
+          "RI01 - Blank form Reset succeeds without confirmation and increments revision",
+          confirmCalls === 0 &&
+            getRev() === rev0 + 1 &&
+            field("verification-progress").value === 0 &&
+            field("total-type").textContent === "Not Calculated" &&
+            field("gross-total").textContent === "—" &&
+            field("review-warnings").textContent.includes("W005") &&
+            !field("employment").hidden,
+        );
+
+        // RI02: Partially filled form Reset
+        setValue("employment-start", "2025-01-01");
+        setValue("payroll-period", "partial");
+        setValue("proration-method", "custom");
+        setValue("proration-basis", "Custom basis");
+        setValue("previous-outstanding-wages", "500");
+        setChecked("salary-verified", true);
+        setValue("severance-review", "no");
+        field("add-payment").click();
+        confirmCalls = 0;
+        confirmResult = true;
+        field("reset-form").click();
+        test(
+          "RI02 - Partially filled form Reset asks confirmation and clears all data",
+          confirmCalls === 1 &&
+            field("employment-start").value === "" &&
+            field("payroll-period").value === "" &&
+            field("proration-basis").value === "" &&
+            field("severance-review").value === "unsure" &&
+            !field("salary-verified").checked &&
+            doc.querySelectorAll(".other-payment-row").length === 0 &&
+            field("verification-progress").value === 0,
+        );
+
+        // RI03: Completed Result Reset (from Final Summary tab)
+        fillUat001();
+        field("calculate-payment").click();
+        const completedBeforeReset = field("gross-total").textContent;
+        const preResetRevision = getRev();
+        win.location.hash = "#final-summary";
+        win.dispatchEvent(new win.HashChangeEvent("hashchange"));
+        confirmCalls = 0;
+        confirmResult = true;
+        field("reset-form").click();
+        test(
+          "RI03 - Completed result Reset clears totals, worksheet, warnings and returns to Employment",
+          completedBeforeReset === "HK$37,600.00" &&
+            confirmCalls === 1 &&
+            field("total-type").textContent === "Not Calculated" &&
+            field("gross-total").textContent === "—" &&
+            field("calculation-status").textContent === "Awaiting Calculation" &&
+            field("worksheet-total").textContent === "—" &&
+            field("summary-start-date").textContent === "—" &&
+            field("final-summary").dataset.renderedRevision === undefined &&
+            field("review-warnings").textContent.includes("W005") &&
+            field("review-warnings").textContent.includes("Reference only") &&
+            !field("review-warnings").textContent.includes("Completed") &&
+            !field("employment").hidden &&
+            field("final-summary").hidden &&
+            getRev() > preResetRevision,
+        );
+
+        // RI04: Calculated Subtotal Reset
+        fillUat001();
+        setChecked("leave-entitlement-verified", false);
+        field("calculate-payment").click();
+        const hadSubtotal =
+          field("total-type").textContent === "Calculated Subtotal" &&
+          field("gross-total").textContent === "HK$34,150.00";
+        confirmResult = true;
+        field("reset-form").click();
+        test(
+          "RI04 - Calculated Subtotal Reset clears subtotal and case-specific W004 warning",
+          hadSubtotal &&
+            field("total-type").textContent === "Not Calculated" &&
+            field("gross-total").textContent === "—" &&
+            !field("review-warnings").textContent.includes("W004"),
+        );
+
+        // RI05: Error Result Reset
+        fillUat001();
+        setValue("proration-divisor", "31");
+        field("calculate-payment").click();
+        const hadError =
+          field("calculation-status").textContent === "Error" &&
+          field("review-warnings").textContent.includes("ERR004");
+        confirmResult = true;
+        field("reset-form").click();
+        test(
+          "RI05 - Error result Reset clears ERR004 and restores initial state",
+          hadError &&
+            field("calculation-status").textContent === "Awaiting Calculation" &&
+            !field("review-warnings").textContent.includes("ERR004") &&
+            field("worksheet-total-label").textContent === "Total",
+        );
+
+        // RI06: Cancel Reset leaves everything untouched
+        fillUat001();
+        field("calculate-payment").click();
+        win.location.hash = "#salary";
+        win.dispatchEvent(new win.HashChangeEvent("hashchange"));
+        const revBeforeCancel = getRev();
+        const renderedRevBeforeCancel = field("final-summary").dataset.renderedRevision;
+        confirmCalls = 0;
+        confirmResult = false;
+        field("reset-form").click();
+        test(
+          "RI06 - Cancelling Reset preserves all inputs, verifications, revision, section and result",
+          confirmCalls === 1 &&
+            field("monthly-basic-salary").value === "20000" &&
+            field("employment-verified").checked &&
+            field("severance-review").value === "no" &&
+            doc.querySelectorAll(".other-payment-row").length === 2 &&
+            getRev() === revBeforeCancel &&
+            field("final-summary").dataset.renderedRevision === renderedRevBeforeCancel &&
+            field("gross-total").textContent === "HK$37,600.00" &&
+            !field("salary").hidden,
+        );
+
+        // RI07: Confirm Reset restores all 15 checkboxes to false and all 7 Review Checks to unsure
+        confirmResult = true;
+        field("reset-form").click();
+        test(
+          "RI07 - Reset clears all 15 verification checkboxes and resets all 7 Review Checks to unsure",
+          ALL_VERIFICATION_CHECKBOX_IDS.every((id) => !field(id).checked) &&
+            ALL_REVIEW_SELECT_IDS.every((id) => field(id).value === "unsure") &&
+            field("verification-progress").value === 0 &&
+            field("progress-text").textContent === "0 of 6 sections confirmed",
+        );
+
+        // RI08: Dynamic Other Payments rows, duplicate review & overlap controls fully cleared
+        field("add-payment").click();
+        field("add-payment").click();
+        const [d1, d2] = doc.querySelectorAll(".other-payment-row");
+        setPaymentField(d1, ".payment-name", "Bonus");
+        setPaymentField(d1, ".payment-amount", "1000");
+        setPaymentField(d2, ".payment-name", "bonus");
+        setPaymentField(d2, ".payment-amount", "1000");
+        confirmResult = true;
+        field("reset-form").click();
+        test(
+          "RI08 - Reset removes dynamic rows and clears duplicate & core-overlap controls",
+          doc.querySelectorAll(".other-payment-row").length === 0 &&
+            field("other-payments-duplicate-message").textContent === "" &&
+            field("other-payments-duplicate-review").hidden &&
+            field("other-payments-duplicates-verified").disabled &&
+            field("other-payments-overlap-review").hidden &&
+            field("other-payments-overlap-verified").disabled,
+        );
+
+        // RI09: All conditional fields restored to initial hidden & disabled state
+        test(
+          "RI09 - All conditional fields are hidden and disabled after Reset",
+          conditionalIds.every((id) => {
+            const el = field(id);
+            const container = el.closest(".form-field, .verification");
+            return el.disabled && container.hidden;
+          }),
+        );
+
+        // RI10: Pre-reset revision result rejected after Reset
+        const revAfterReset = getRev();
+        const tracker = createInputRevisionTracker(revAfterReset);
+        const staleRendered = renderCalculationResult(
+          {
+            inputRevision: revAfterReset - 1,
+            isStale: false,
+            status: "completed",
+            total: { type: "grossFinalPayment", label: "Gross Final Payment", amount: 37600 },
+            payments: [],
+            issues: [],
+            notices: [],
+          },
+          null,
+          { root: doc, revisionTracker: tracker },
+        );
+        test(
+          "RI10 - Pre-reset revision is strictly lower and rejected from rendering",
+          revAfterReset > 0 &&
+            staleRendered === false &&
+            field("gross-total").textContent === "—" &&
+            field("final-summary").dataset.renderedRevision === undefined,
+        );
+
+        // RI11: Fresh calculation of a completely different case after Reset (HK$22,200.00)
+        confirmResult = true;
+        field("reset-form").click();
+        setValue("employment-start", "2025-01-01");
+        setValue("termination-date", "2026-12-31");
+        setValue("termination-reason", "resignation");
+        setValue("probation-status", "no");
+        setValue("continuous-contract", "yes");
+        setChecked("employment-verified", true);
+        setValue("monthly-basic-salary", "18000");
+        setValue("final-payroll-month", "2026-12");
+        setValue("payroll-period", "full");
+        setValue("salary-already-paid", "0");
+        setValue("previous-outstanding-wages", "0");
+        setChecked("salary-verified", true);
+        setValue("notice-paying-party", "employer");
+        setValue("notice-given", "yes");
+        setValue("notice-date", "2026-12-24");
+        setValue("notice-period-unit", "weeks");
+        setValue("normally-payable-days", "7");
+        setValue("notice-average-daily-wages", "600");
+        setChecked("notice-verified", true);
+        setChecked("notice-wages-verified", true);
+        setValue("accrued-statutory-days", "0");
+        setValue("pro-rata-statutory-days", "0");
+        setChecked("leave-entitlement-verified", true);
+        setValue("contractual-leave-days", "0");
+        setChecked("contractual-leave-verified", true);
+        setChecked("other-payments-verified", true);
+        for (const id of ALL_REVIEW_SELECT_IDS) {
+          setValue(id, "no");
+        }
+        field("calculate-payment").click();
+        test(
+          "RI11 - Recalculating a new case after Reset produces HK$22,200.00 with zero leakage",
+          field("calculation-status").textContent === "Completed" &&
+            field("gross-total").textContent === "HK$22,200.00" &&
+            field("worksheet-total").textContent === "HK$22,200.00" &&
+            field("result-prorated-salary").textContent === "HK$18,000.00" &&
+            field("result-pilon").textContent === "HK$4,200.00" &&
+            field("result-other-payments").textContent === "Not Applicable",
+        );
+
+        // RI12: Repeated Reset does not duplicate event listeners or trigger calculation
+        confirmResult = true;
+        field("reset-form").click();
+        field("reset-form").click();
+        field("reset-form").click();
+        const revAfterTripleReset = getRev();
+        field("add-payment").click();
+        test(
+          "RI12 - Repeated Reset does not duplicate listeners or trigger calculation",
+          doc.querySelectorAll(".other-payment-row").length === 1 &&
+            getRev() === revAfterTripleReset + 1 &&
+            field("gross-total").textContent === "—",
+        );
+
+        // RI13: Verification checkbox & Review Answer changes invalidate displayed result
+        confirmResult = true;
+        field("reset-form").click();
+        fillUat001();
+        field("calculate-payment").click();
+        setChecked("salary-verified", false);
+        const invalidatedByCheck = field("calculation-status").textContent === "Recalculation Required" &&
+          field("gross-total").textContent === "—";
+        setChecked("salary-verified", true);
+        field("calculate-payment").click();
+        setValue("tax-clearance", "yes");
+        const invalidatedByReview = field("calculation-status").textContent === "Recalculation Required" &&
+          field("gross-total").textContent === "—";
+        test(
+          "RI13 - Verification and review edits immediately invalidate displayed results",
+          invalidatedByCheck && invalidatedByReview,
+        );
+
+        // RI14: Adding and removing an Other Payments row invalidates displayed result
+        setValue("tax-clearance", "no");
+        field("calculate-payment").click();
+        field("add-payment").click();
+        const invalidatedByAdd = field("calculation-status").textContent === "Recalculation Required" &&
+          field("gross-total").textContent === "—";
+        const lastRow = [...doc.querySelectorAll(".other-payment-row")].pop();
+        lastRow.querySelector(".remove-payment").click();
+        setChecked("other-payments-verified", true);
+        setChecked("other-payments-overlap-verified", true);
+        setChecked("notice-wages-verified", true);
+        setChecked("leave-wages-verified", true);
+        field("calculate-payment").click();
+        doc.querySelector(".remove-payment").click();
+        const invalidatedByRemove = field("calculation-status").textContent === "Recalculation Required" &&
+          field("gross-total").textContent === "—";
+        test(
+          "RI14 - Adding and removing Other Payments rows invalidate displayed results",
+          invalidatedByAdd && invalidatedByRemove,
+        );
+
+        // RI15: Navigation preserves valid result and revision
+        confirmResult = true;
+        field("reset-form").click();
+        fillUat001();
+        field("calculate-payment").click();
+        const navRev = getRev();
+        for (const hash of ["#salary", "#notice", "#final-summary", "#employment"]) {
+          win.location.hash = hash;
+          win.dispatchEvent(new win.HashChangeEvent("hashchange"));
+        }
+        test(
+          "RI15 - Navigation preserves valid result and revision",
+          getRev() === navRev &&
+            field("gross-total").textContent === "HK$37,600.00" &&
+            field("calculation-status").textContent === "Completed",
+        );
+
+        // RI16: Button states after Reset (Calculate & Reset enabled; Copy Summary disabled)
+        confirmResult = true;
+        field("reset-form").click();
+        test(
+          "RI16 - Calculate and Reset stay enabled while Copy Summary remains disabled",
+          !field("calculate-payment").disabled &&
+            !field("reset-form").disabled &&
+            field("copy-summary").disabled,
+        );
+      } catch (error) {
+        output.push(`ERROR: ${error}`);
+      }
+
+      output.push(`\nTotal: ${passed}/${total} passed`);
+      results.textContent = output.join("\n");
+    });
+
+    frame.src = "../index.html";
+  </script>
+</body>
+</html>

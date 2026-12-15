@@ -398,6 +398,19 @@ const cases = [
       ws.payments.otherPayments.status === "reviewRequired" &&
       !ws.sections.otherPayments.confirmed;
   }],
+  ["VD25", () => {
+    const tracker = createInputRevisionTracker(0);
+    const beforeResetResult = { inputRevision: 0, status: "completed", total: { amount: 37600 } };
+    const attachedBefore = tracker.attachResult(beforeResetResult);
+    const resetEvent = tracker.markInputChanged({ source: "reset", fieldId: "reset-form" });
+    const reattachRejected = tracker.attachResult(beforeResetResult);
+    const secondReset = tracker.markInputChanged({ source: "reset", fieldId: "reset-form" });
+    return attachedBefore &&
+      resetEvent.revision === 1 && resetEvent.invalidated === true && resetEvent.source === "reset" &&
+      tracker.getCurrentResult() === null &&
+      !reattachRejected &&
+      secondReset.revision === 2 && secondReset.invalidated === false;
+  }],
 ];
 
 runTests(cases.map(([id, calculate]) => ({ id, calculate, expected: true })));

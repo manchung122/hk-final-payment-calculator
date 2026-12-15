@@ -1,15 +1,23 @@
+import {
+  ALL_REVIEW_SELECT_IDS,
+} from "./application/data-dependencies.js";
 import { buildFinalPaymentResult } from "./application/result-builder.js";
-import { initializeFormControls } from "./ui/form-controls.js";
+import { initializeFormControls, syncFormControls } from "./ui/form-controls.js";
 import { readFormData } from "./ui/input-reader.js";
-import { initializeOtherPayments } from "./ui/other-payments.js";
+import {
+  clearOtherPayments,
+  initializeOtherPayments,
+} from "./ui/other-payments.js";
 import {
   renderCalculationFailure,
   renderCalculationResult,
+  renderInitialResultState,
   renderStaleResult,
 } from "./ui/result-renderer.js";
 import {
   getInputRevisionTracker,
   initializeVerificationProgress,
+  resetVerificationState,
 } from "./ui/verification.js";
 
 // ========================================
@@ -26,9 +34,13 @@ const paymentForm = document.getElementById("final-payment-form");
 
 const calculateButton = document.getElementById("calculate-payment");
 
+const resetButton = document.getElementById("reset-form");
+
 const defaultSection = "employment";
 
 const validSectionIds = new Set(workspaceSections.map((section) => section.id));
+
+const reviewSelectIdSet = new Set(ALL_REVIEW_SELECT_IDS);
 
 // ========================================
 // Display Selected Section
@@ -76,10 +88,44 @@ function getCurrentSection() {
 }
 
 // ========================================
-// Calculate & Stale Result Control
+// Calculate, Reset & Stale Result Control
 // ========================================
 
 let hasDisplayedResult = false;
+
+function hasEnteredData() {
+  if (
+    document
+      .getElementById("other-payment-items")
+      .querySelectorAll(".other-payment-row").length > 0
+  ) {
+    return true;
+  }
+
+  const controls = paymentForm.querySelectorAll("input, select");
+  for (const control of controls) {
+    if (control.type === "checkbox") {
+      if (control.checked) {
+        return true;
+      }
+      continue;
+    }
+
+    if (control.tagName === "SELECT") {
+      const defaultValue = reviewSelectIdSet.has(control.id) ? "unsure" : "";
+      if (control.value !== defaultValue) {
+        return true;
+      }
+      continue;
+    }
+
+    if (control.value !== "" || control.validity?.badInput) {
+      return true;
+    }
+  }
+
+  return hasDisplayedResult || getInputRevisionTracker().getCurrentResult() !== null;
+}
 
 function handleCalculate() {
   const revisionTracker = getInputRevisionTracker();
@@ -103,6 +149,28 @@ function handleCalculate() {
   }
 }
 
+function handleReset() {
+  if (
+    hasEnteredData() &&
+    !window.confirm(
+      "Reset the form and clear all entered data, verifications and calculation results?",
+    )
+  ) {
+    return;
+  }
+
+  paymentForm.reset();
+  clearOtherPayments();
+  syncFormControls();
+  resetVerificationState();
+
+  if (window.location.hash && window.location.hash !== `#${defaultSection}`) {
+    window.location.hash = `#${defaultSection}`;
+  }
+  showSection(defaultSection);
+  window.scrollTo(0, 0);
+}
+
 // ========================================
 // Initialise Application
 // ========================================
@@ -115,7 +183,12 @@ function initializeApp() {
   initializeVerificationProgress();
 
   const revisionTracker = getInputRevisionTracker();
-  revisionTracker.subscribe(({ invalidated }) => {
+  revisionTracker.subscribe(({ invalidated, source }) => {
+    if (source === "reset") {
+      hasDisplayedResult = false;
+      renderInitialResultState();
+      return;
+    }
     if (invalidated || hasDisplayedResult) {
       hasDisplayedResult = false;
       renderStaleResult();
@@ -124,6 +197,9 @@ function initializeApp() {
 
   calculateButton.addEventListener("click", handleCalculate);
   calculateButton.disabled = false;
+
+  resetButton.addEventListener("click", handleReset);
+  resetButton.disabled = false;
 
   window.addEventListener("hashchange", () => {
     showSection(getCurrentSection());

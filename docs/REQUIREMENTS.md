@@ -47,6 +47,8 @@ Step 5.3 introduces the pure application-layer Final Payment Result Builder (`ap
 
 Step 5.4.1 enables `#calculate-payment`, renders the unified Result Object across Payment Summary, Calculation Details, Final Payment Worksheet, Calculation Status and Review & Warnings via `ui/result-renderer.js` using safe DOM APIs, and clears stale rendered results immediately upon input changes while preserving results across navigation. Reset and Copy Summary remain disabled for Step 5.4.2.
 
+Step 5.4.2 enables `#reset-form` with confirmation when data exists, restores all inputs, conditional fields, dynamic rows, verification checkboxes, Review Checks (`unsure`) and initial result display (retaining `W005` and reference-only disclaimer), monotonically increments `inputRevision` to reject pre-reset results, and returns to Employment. Copy Summary remains disabled for Step 5.4.3.
+
 Approved gap-analysis additions: Continuous Contract Status; Notice Given (Yes/No); Full/Partial Payroll Month; Salary Proration Verified; Average Wages Verified; Annual Leave Entitlements Verified; Tax Clearance Required; Special Termination Circumstances. Verification fields are independent, not assumed true. Continuous contract and other eligibility checks may be uncertain. Employee-payable PILON not deducted automatically. No name/HKID/employee ID required.
 
 ## Outputs

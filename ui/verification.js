@@ -1,4 +1,6 @@
 import {
+  ALL_REVIEW_SELECT_IDS,
+  ALL_VERIFICATION_CHECKBOX_IDS,
   createInputRevisionTracker,
   getInvalidationTargets,
 } from "../application/data-dependencies.js";
@@ -139,6 +141,29 @@ function handleOtherPaymentsListClick(event) {
   revisionTracker.markInputChanged({
     source: "otherPayments",
     fieldId: button.id || "remove-payment",
+  });
+
+  updateVerificationProgress();
+}
+
+export function resetVerificationState() {
+  ALL_VERIFICATION_CHECKBOX_IDS.forEach((id) => {
+    const checkbox = getField(id);
+    if (checkbox) {
+      checkbox.checked = false;
+    }
+  });
+
+  ALL_REVIEW_SELECT_IDS.forEach((id) => {
+    const select = getField(id);
+    if (select) {
+      select.value = "unsure";
+    }
+  });
+
+  revisionTracker.markInputChanged({
+    source: "reset",
+    fieldId: "reset-form",
   });
 
   updateVerificationProgress();

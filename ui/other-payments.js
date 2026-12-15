@@ -33,6 +33,13 @@ export function updateOtherPaymentsControls() {
   }
 }
 
+export function clearOtherPayments() {
+  const container = document.getElementById("other-payment-items");
+  container.replaceChildren();
+  updateOtherPaymentsControls();
+  renderOtherPaymentsDuplicateReview({ duplicateGroups: [] });
+}
+
 export function initializeOtherPayments() {
   const container = document.getElementById("other-payment-items");
 

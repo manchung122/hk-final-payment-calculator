@@ -126,6 +126,12 @@ function bindSectionVisibility(sectionId, updateFields) {
   });
 }
 
+export function syncFormControls() {
+  updateSalaryFields();
+  updateNoticeFields();
+  updateAnnualLeaveFields();
+}
+
 // ========================================
 // Initialisation
 // ========================================
@@ -136,9 +142,7 @@ export function initializeFormControls() {
   bindSectionVisibility("statutory-leave", updateAnnualLeaveFields);
   bindSectionVisibility("contractual-leave", updateAnnualLeaveFields);
 
-  updateSalaryFields();
-  updateNoticeFields();
-  updateAnnualLeaveFields();
+  syncFormControls();
 
   console.log("Dynamic Form Controls initialized successfully.");
 }

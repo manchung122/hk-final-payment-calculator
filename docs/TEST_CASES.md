@@ -108,3 +108,15 @@ Executed on 2026-12-15 with synthetic inputs. Chrome headless passed **367/367**
 | IR046 (aligned to Step 5.4.1) | Confirms `#calculate-payment` is enabled while `#reset-form` and `#copy-summary` remain disabled. |
 
 Reset and Copy Summary end-to-end flows (AC014, AC015, VC16) remain pending for Step 5.4.2.
+
+## Step 5.4.2 — Result Invalidation & Reset regression evidence
+
+Executed on 2026-12-15 with synthetic inputs. Chrome headless passed **384/384** assertions across all fifteen test pages. Node.js passed **298/298** assertions across eleven JavaScript suites, counted separately.
+
+| Suite | Checks |
+|---|---|
+| RI01–RI16 | Blank form Reset (no confirm prompt), partially filled Reset, Completed/Subtotal/Error Result Reset, Cancel Reset leaving all state untouched, all 15 verification checkboxes cleared and all 7 Review Checks restored to `unsure`, dynamic rows and duplicate/core-overlap controls cleared, all 22 conditional fields restored to hidden/disabled, monotonic `inputRevision` rejecting pre-reset results, recalculating a new HK$22,200.00 case after Reset with zero leakage, repeated Reset without listener duplication, verification/review/row-add/row-remove result invalidation (VC10, AC016), navigation preservation, and button states (`Calculate` + `Reset` enabled, `Copy Summary` disabled). |
+| VD25 | `createInputRevisionTracker` reset event clears `currentResult`, monotonically increments revision, and rejects re-attaching pre-reset results. |
+| IR046, CR16 (aligned to Step 5.4.2) | Confirms `#calculate-payment` and `#reset-form` are enabled while `#copy-summary` remains disabled. |
+
+Copy Summary end-to-end flows (AC015, copy portion of VC16) remain pending for Step 5.4.3.

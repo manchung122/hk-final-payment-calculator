@@ -496,8 +496,8 @@
                 test("IR045 - Navigation preserves inputRevision while verification edit increments it",
                     revBeforeNav === revAfterNav && Number(revAfterCheck) > Number(revAfterNav));
 
-                test("IR046 - Calculate is enabled while Reset and Copy Summary remain disabled",
-                    !field("calculate-payment").disabled && field("reset-form").disabled &&
+                test("IR046 - Calculate and Reset are enabled while Copy Summary remains disabled",
+                    !field("calculate-payment").disabled && !field("reset-form").disabled &&
                     field("copy-summary").disabled);
 
             } catch (error) {

@@ -1,3 +1,5 @@
+import { MPF_SCOPE_NOTICE } from "../application/result-builder.js";
+
 const hkdFormatter = new Intl.NumberFormat("en-HK", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
@@ -327,6 +329,100 @@ function clearEmploymentSummary(root) {
   ]) {
     const el = getEl(root, id);
     if (el) el.textContent = "—";
+  }
+}
+
+const INITIAL_WORKSHEET_ITEMS = Object.freeze([
+  "Prior Wages",
+  "Final Salary",
+  "Employer PILON",
+  "Statutory Annual Leave",
+  "Contractual Annual Leave",
+  "Other Payments",
+]);
+
+export function renderInitialResultState({ root = document } = {}) {
+  const doc = root.ownerDocument ?? root;
+
+  getEl(root, "total-type").textContent = "Not Calculated";
+  getEl(root, "gross-total").textContent = "—";
+  const statusEl = getEl(root, "calculation-status");
+  statusEl.textContent = "Awaiting Calculation";
+  statusEl.classList.remove("status-completed", "status-review", "status-error", "status-neutral");
+
+  for (const id of [
+    "result-outstanding-salary",
+    "result-prorated-salary",
+    "result-pilon",
+    "result-statutory-leave",
+    "result-contractual-leave",
+    "result-annual-leave",
+    "result-other-payments",
+  ]) {
+    const el = getEl(root, id);
+    if (el) el.textContent = "Pending";
+  }
+
+  for (const id of [
+    "detail-outstanding-salary",
+    "detail-prorated-salary",
+    "detail-pilon",
+    "detail-statutory-leave",
+    "detail-contractual-leave",
+    "detail-annual-leave",
+    "detail-other-payments",
+  ]) {
+    const el = getEl(root, id);
+    if (el) {
+      el.replaceChildren(createTextElement(doc, "p", "Pending"));
+    }
+  }
+
+  clearEmploymentSummary(root);
+
+  const worksheetRows = INITIAL_WORKSHEET_ITEMS.map((label) => {
+    const tr = doc.createElement("tr");
+    tr.append(
+      createTextElement(doc, "td", label),
+      createTextElement(doc, "td", "Pending"),
+      createTextElement(doc, "td", "Awaiting calculation"),
+      createTextElement(doc, "td", "—"),
+    );
+    return tr;
+  });
+  getEl(root, "worksheet-items").replaceChildren(...worksheetRows);
+
+  getEl(root, "worksheet-total-label").textContent = "Total";
+  getEl(root, "worksheet-total").textContent = "—";
+
+  const worksheetStatusEl = getEl(root, "worksheet-status");
+  if (worksheetStatusEl) {
+    worksheetStatusEl.textContent = "Awaiting Calculation";
+    worksheetStatusEl.classList.remove(
+      "status-completed",
+      "status-review",
+      "status-error",
+      "status-neutral",
+    );
+  }
+
+  getEl(root, "review-warnings").replaceChildren(
+    createTextElement(doc, "li", "Calculation has not been completed."),
+    createTextElement(
+      doc,
+      "li",
+      `${formatIssuePrefix(MPF_SCOPE_NOTICE)}${MPF_SCOPE_NOTICE.message}`,
+    ),
+    createTextElement(
+      doc,
+      "li",
+      "Reference only — gross amounts before applicable deductions. Verify statutory entitlements and payment deadlines independently.",
+    ),
+  );
+
+  const summarySection = getEl(root, "final-summary");
+  if (summarySection) {
+    delete summarySection.dataset.renderedRevision;
   }
 }
 
