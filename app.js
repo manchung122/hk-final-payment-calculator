@@ -1,7 +1,10 @@
-import {
-  ALL_REVIEW_SELECT_IDS,
-} from "./application/data-dependencies.js";
+import { ALL_REVIEW_SELECT_IDS } from "./application/data-dependencies.js";
 import { buildFinalPaymentResult } from "./application/result-builder.js";
+import {
+  clearCopyFeedback,
+  copyPaymentSummary,
+  syncCopyAvailability,
+} from "./ui/copy-summary.js";
 import { initializeFormControls, syncFormControls } from "./ui/form-controls.js";
 import { readFormData } from "./ui/input-reader.js";
 import {
@@ -35,6 +38,12 @@ const paymentForm = document.getElementById("final-payment-form");
 const calculateButton = document.getElementById("calculate-payment");
 
 const resetButton = document.getElementById("reset-form");
+
+const copySummaryButton = document.getElementById("copy-summary");
+
+const versionLabel =
+  document.querySelector(".app-header .version")?.textContent.trim() ||
+  "v0.7.0 Development";
 
 const defaultSection = "employment";
 
@@ -88,10 +97,11 @@ function getCurrentSection() {
 }
 
 // ========================================
-// Calculate, Reset & Stale Result Control
+// Calculate, Reset, Copy & Stale Control
 // ========================================
 
 let hasDisplayedResult = false;
+let latestSnapshot = null;
 
 function hasEnteredData() {
   if (
@@ -138,9 +148,13 @@ function handleCalculate() {
       revisionTracker,
     });
     hasDisplayedResult = true;
-    renderCalculationResult(result, snapshot, { revisionTracker });
+    latestSnapshot = snapshot;
+    const rendered = renderCalculationResult(result, snapshot, { revisionTracker });
+    syncCopyAvailability(rendered ? result : null, { revisionTracker });
   } catch (error) {
     hasDisplayedResult = true;
+    latestSnapshot = null;
+    clearCopyFeedback();
     renderCalculationFailure(
       error instanceof Error
         ? error.message
@@ -171,6 +185,17 @@ function handleReset() {
   window.scrollTo(0, 0);
 }
 
+async function handleCopySummary() {
+  const revisionTracker = getInputRevisionTracker();
+  const currentResult = revisionTracker.getCurrentResult();
+  await copyPaymentSummary({
+    result: currentResult,
+    snapshot: latestSnapshot,
+    revisionTracker,
+    version: versionLabel,
+  });
+}
+
 // ========================================
 // Initialise Application
 // ========================================
@@ -184,6 +209,8 @@ function initializeApp() {
 
   const revisionTracker = getInputRevisionTracker();
   revisionTracker.subscribe(({ invalidated, source }) => {
+    latestSnapshot = null;
+    clearCopyFeedback();
     if (source === "reset") {
       hasDisplayedResult = false;
       renderInitialResultState();
@@ -200,6 +227,9 @@ function initializeApp() {
 
   resetButton.addEventListener("click", handleReset);
   resetButton.disabled = false;
+
+  copySummaryButton.addEventListener("click", handleCopySummary);
+  clearCopyFeedback();
 
   window.addEventListener("hashchange", () => {
     showSection(getCurrentSection());

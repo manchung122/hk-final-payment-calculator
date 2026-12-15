@@ -485,6 +485,38 @@ button:disabled {
   margin-bottom: 12px;
 }
 
+.copy-status {
+  margin-top: 10px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.copy-status:empty {
+  display: none;
+}
+
+.manual-copy-container {
+  margin-top: 12px;
+}
+
+.manual-copy-container label {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.manual-copy-container textarea {
+  width: 100%;
+  padding: 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  background: #f8fafc;
+  color: var(--color-text);
+  resize: vertical;
+}
+
 .payment-breakdown,
 #employment-summary {
   display: grid;

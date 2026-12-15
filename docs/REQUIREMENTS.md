@@ -49,6 +49,8 @@ Step 5.4.1 enables `#calculate-payment`, renders the unified Result Object acros
 
 Step 5.4.2 enables `#reset-form` with confirmation when data exists, restores all inputs, conditional fields, dynamic rows, verification checkboxes, Review Checks (`unsure`) and initial result display (retaining `W005` and reference-only disclaimer), monotonically increments `inputRevision` to reject pre-reset results, and returns to Employment. Copy Summary remains disabled for Step 5.4.3.
 
+Step 5.4.3 enables `#copy-summary` for current eligible `completed` or `reviewRequired` results with a valid non-negative Gross or Subtotal amount via DOM-decoupled `application/summary-formatter.js` and `ui/copy-summary.js` (including manual copy fallback and async stale-revision protection, without external transmission or `localStorage` storage).
+
 Approved gap-analysis additions: Continuous Contract Status; Notice Given (Yes/No); Full/Partial Payroll Month; Salary Proration Verified; Average Wages Verified; Annual Leave Entitlements Verified; Tax Clearance Required; Special Termination Circumstances. Verification fields are independent, not assumed true. Continuous contract and other eligibility checks may be uncertain. Employee-payable PILON not deducted automatically. No name/HKID/employee ID required.
 
 ## Outputs

@@ -120,3 +120,15 @@ Executed on 2026-12-15 with synthetic inputs. Chrome headless passed **384/384**
 | IR046, CR16 (aligned to Step 5.4.2) | Confirms `#calculate-payment` and `#reset-form` are enabled while `#copy-summary` remains disabled. |
 
 Copy Summary end-to-end flows (AC015, copy portion of VC16) remain pending for Step 5.4.3.
+
+## Step 5.4.3 — Copy Payment Summary regression evidence
+
+Executed on 2026-12-15 with synthetic inputs (using a **simulated** Clipboard API in browser tests; real OS clipboard verification remains manual). Chrome headless passed **416/416** assertions across all seventeen test pages. Node.js passed **314/314** assertions across twelve JavaScript suites, counted separately.
+
+| Suite | Checks |
+|---|---|
+| SF01–SF16 | Completed Gross summary (UAT001), Calculated Subtotal with incomplete note, Deduction-only (`W006`/`W008`), Payment Release-only (`W010`), multi-scope reviews, verified zero (`HK$0.00`) vs Not Applicable, unknown amount shown as `—` (never `HK$0.00`), Blocking Error / no-total / stale-revision / technical-error rejection, non-recalculation with display-only roll-ups, unchecked Other Payments completeness (`W013`), `W005` scope notice, plain-text safety, and negative/`NaN` amount guards. |
+| CS01–CS16 (simulated Clipboard API) | Disabled uncalculated state and forced-click rejection, Completed UAT001 copy, Calculated Subtotal copy (VC16), Deduction & Payment Release review copy, verified zero copy, Blocking Error and no-calculable-amount copy blocking, immediate copy revocation and feedback clearing on edit/Reset (AC016, VC16), navigation preserving copy eligibility, recalculation copying updated result, permission denied (`NotAllowedError`), generic clipboard failure and unavailable Clipboard API manual fallback bound to `inputRevision`, async stale-revision race protection, and zero `localStorage` usage. |
+| CR16 (aligned to Step 5.4.3) | Confirms `#calculate-payment`, `#reset-form` and `#copy-summary` are all enabled when a valid Calculated Subtotal is displayed (`IR046` and `RI16` continue verifying `#copy-summary` is disabled when uncalculated or reset). |
+
+Real OS system clipboard paste verification and full manual UAT remain pending Product Owner execution.

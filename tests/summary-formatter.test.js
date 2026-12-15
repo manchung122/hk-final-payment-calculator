@@ -1,0 +1,295 @@
+import { createInputRevisionTracker } from "../application/data-dependencies.js";
+import { buildFinalPaymentResult } from "../application/result-builder.js";
+import {
+  formatPaymentSummary,
+  isCopyEligible,
+} from "../application/summary-formatter.js";
+import { runTests } from "./test-utils.js";
+
+function makeUat001(overrides = {}) {
+  return {
+    employment: {
+      startDate: "2024-01-01",
+      terminationDate: "2026-12-15",
+      terminationReason: "termination",
+      probationStatus: "no",
+      continuousContractStatus: "yes",
+      verified: true,
+      ...overrides.employment,
+    },
+    salary: {
+      monthlyBasicSalary: 20000,
+      finalPayrollMonth: "2026-12",
+      payrollPeriod: "partial",
+      prorationMethod: "fixed-30",
+      prorationBasis: null,
+      payableDays: 15,
+      prorationDivisor: 30,
+      salaryAlreadyPaid: 2000,
+      previousOutstandingWages: 1000,
+      currencyInputText: {
+        monthlyBasicSalary: "20000",
+        salaryAlreadyPaid: "2000",
+        previousOutstandingWages: "1000",
+      },
+      prorationVerified: true,
+      verified: true,
+      noOverlapVerified: true,
+      ...overrides.salary,
+    },
+    notice: {
+      payingParty: "employer",
+      noticeGiven: "yes",
+      noticeDate: "2026-12-01",
+      noticePeriodUnit: "months",
+      outstandingNoticeMonths: 1,
+      normallyPayableDays: null,
+      averageMonthlyWages: 21000,
+      averageDailyWages: null,
+      verified: true,
+      wagesVerified: true,
+      basisVerified: false,
+      ...overrides.notice,
+    },
+    annualLeave: {
+      accruedStatutoryDays: 3,
+      proRataStatutoryDays: 2,
+      statutoryDailyRate: 690,
+      contractualLeaveDays: 1,
+      contractualDailyRate: 650,
+      entitlementVerified: true,
+      wagesVerified: true,
+      noOverlapVerified: true,
+      contractualEntitlementVerified: true,
+      contractualRateVerified: true,
+      ...overrides.annualLeave,
+    },
+    otherPayments: {
+      items: [
+        { name: "Commission", amount: 1500, amountText: "1500", verified: true },
+        { name: "Bonus", amount: 2000, amountText: "2000", verified: true },
+      ],
+      verified: true,
+      duplicatesVerified: false,
+      noCoreOverlapVerified: true,
+      ...overrides.otherPayments,
+    },
+    review: {
+      severancePayment: "no",
+      longServicePayment: "no",
+      endOfYearPayment: "no",
+      otherEntitlements: "no",
+      deductions: "no",
+      taxClearance: "no",
+      specialCircumstances: "no",
+      ...overrides.review,
+    },
+  };
+}
+
+function makeSimple(overrides = {}) {
+  return makeUat001({
+    employment: { terminationDate: "2026-12-31", terminationReason: "resignation", ...overrides.employment },
+    salary: {
+      monthlyBasicSalary: 20000,
+      payrollPeriod: "full",
+      prorationMethod: null,
+      payableDays: null,
+      prorationDivisor: null,
+      salaryAlreadyPaid: 12000,
+      previousOutstandingWages: 0,
+      currencyInputText: { monthlyBasicSalary: "20000", salaryAlreadyPaid: "12000", previousOutstandingWages: "0" },
+      prorationVerified: false,
+      noOverlapVerified: false,
+      ...overrides.salary,
+    },
+    notice: { payingParty: "none", verified: true, ...overrides.notice },
+    annualLeave: {
+      accruedStatutoryDays: 0,
+      proRataStatutoryDays: 0,
+      statutoryDailyRate: null,
+      contractualLeaveDays: 0,
+      contractualDailyRate: null,
+      entitlementVerified: true,
+      wagesVerified: false,
+      noOverlapVerified: false,
+      contractualEntitlementVerified: true,
+      contractualRateVerified: false,
+      ...overrides.annualLeave,
+    },
+    otherPayments: { items: [], verified: true, noCoreOverlapVerified: false, ...overrides.otherPayments },
+    review: overrides.review,
+  });
+}
+
+const cases = [
+  ["SF01", () => {
+    const snap = makeUat001();
+    const res = buildFinalPaymentResult(snap, { inputRevision: 3 });
+    const out = formatPaymentSummary(res, snap, { currentRevision: 3, version: "v0.7.0 Development" });
+    return out.ok &&
+      out.text.includes("FinalPay HK") &&
+      out.text.includes("v0.7.0 Development") &&
+      out.text.includes("2024-01-01") &&
+      out.text.includes("Calculation Status: Completed") &&
+      out.text.includes("Gross Final Payment: HK$37,600.00") &&
+      out.text.includes("not Net Payment") &&
+      out.text.includes("Prior Wages: HK$1,000.00 [Calculated]") &&
+      out.text.includes("Final Salary: HK$8,000.00 [Calculated]") &&
+      out.text.includes("Employer PILON: HK$21,000.00 [Calculated]") &&
+      out.text.includes("Statutory Annual Leave: HK$3,450.00 [Calculated]") &&
+      out.text.includes("Contractual Annual Leave: HK$650.00 [Calculated]") &&
+      out.text.includes("Commission: HK$1,500.00 [Calculated]") &&
+      out.text.includes("Bonus: HK$2,000.00 [Calculated]") &&
+      out.text.includes("not added again to total") &&
+      out.text.includes("W005") &&
+      out.text.includes("Payment Deadline Reminder") &&
+      out.text.includes("Reference Only Disclaimer");
+  }],
+  ["SF02", () => {
+    const snap = makeUat001({ annualLeave: { entitlementVerified: false } });
+    const res = buildFinalPaymentResult(snap);
+    const out = formatPaymentSummary(res, snap);
+    return out.ok &&
+      out.text.includes("Calculation Status: Review Required") &&
+      out.text.includes("Calculated Subtotal: HK$34,150.00") &&
+      out.text.includes("Entitlements are not fully confirmed") &&
+      out.text.includes("Statutory Annual Leave: — [Review Required]") &&
+      !out.text.includes("Statutory Annual Leave: HK$0.00") &&
+      out.text.includes("W004");
+  }],
+  ["SF03", () => {
+    const snap = makeSimple({
+      notice: { payingParty: "employee", verified: true },
+      review: { deductions: "yes" },
+    });
+    const res = buildFinalPaymentResult(snap);
+    const out = formatPaymentSummary(res, snap);
+    return out.ok &&
+      out.text.includes("Calculation Status: Review Required") &&
+      out.text.includes("Gross Final Payment: HK$8,000.00") &&
+      out.text.includes("Employer PILON: Not Applicable") &&
+      out.text.includes("W006") &&
+      out.text.includes("W008");
+  }],
+  ["SF04", () => {
+    const snap = makeSimple({ review: { taxClearance: "yes" } });
+    const res = buildFinalPaymentResult(snap);
+    const out = formatPaymentSummary(res, snap);
+    return out.ok &&
+      out.text.includes("Calculation Status: Review Required") &&
+      out.text.includes("Gross Final Payment: HK$8,000.00") &&
+      out.text.includes("Payment Release Review · W010");
+  }],
+  ["SF05", () => {
+    const snap = makeSimple({
+      notice: { payingParty: "employee", verified: true },
+      review: { severancePayment: "yes", deductions: "yes", taxClearance: "yes" },
+    });
+    const res = buildFinalPaymentResult(snap);
+    const out = formatPaymentSummary(res, snap);
+    return out.ok &&
+      out.text.includes("Calculated Subtotal: HK$8,000.00") &&
+      out.text.includes("W001") &&
+      out.text.includes("W006") &&
+      out.text.includes("W008") &&
+      out.text.includes("W010");
+  }],
+  ["SF06", () => {
+    const snap = makeSimple({
+      salary: { monthlyBasicSalary: 0, salaryAlreadyPaid: 0, previousOutstandingWages: 0, currencyInputText: { monthlyBasicSalary: "0", salaryAlreadyPaid: "0", previousOutstandingWages: "0" } },
+    });
+    const res = buildFinalPaymentResult(snap);
+    const out = formatPaymentSummary(res, snap);
+    return isCopyEligible(res).eligible &&
+      out.ok &&
+      out.text.includes("Calculation Status: Completed") &&
+      out.text.includes("Gross Final Payment: HK$0.00") &&
+      out.text.includes("Final Salary: HK$0.00 [Calculated]") &&
+      out.text.includes("Employer PILON: Not Applicable");
+  }],
+  ["SF07", () => {
+    const snap = makeSimple({ salary: { verified: false } });
+    const res = buildFinalPaymentResult(snap);
+    const out = formatPaymentSummary(res, snap);
+    return out.ok &&
+      out.text.includes("Final Salary: — [Review Required]") &&
+      !out.text.includes("Final Salary: HK$0.00");
+  }],
+  ["SF08", () => {
+    const snap = makeUat001({ salary: { prorationDivisor: 31 } });
+    const res = buildFinalPaymentResult(snap);
+    const out = formatPaymentSummary(res, snap);
+    return res.status === "error" && !isCopyEligible(res).eligible && !out.ok && out.text === null;
+  }],
+  ["SF09", () => {
+    const snap = makeSimple({
+      salary: { verified: false },
+      annualLeave: { entitlementVerified: false, contractualEntitlementVerified: false },
+    });
+    const res = buildFinalPaymentResult(snap);
+    const out = formatPaymentSummary(res, snap);
+    return res.total.amount === null && !isCopyEligible(res).eligible && !out.ok && out.text === null;
+  }],
+  ["SF10", () => {
+    const tracker = createInputRevisionTracker(2);
+    const snap = makeUat001();
+    const res = buildFinalPaymentResult(snap, { inputRevision: 2, revisionTracker: tracker });
+    tracker.markInputChanged({ source: "salary" });
+    return !isCopyEligible(res, { revisionTracker: tracker }).eligible &&
+      !formatPaymentSummary(res, snap, { revisionTracker: tracker }).ok &&
+      !isCopyEligible(res, { currentRevision: 99 }).eligible &&
+      !isCopyEligible({ ...res, isStale: true }).eligible;
+  }],
+  ["SF11", () => {
+    const snap = makeUat001();
+    const res = buildFinalPaymentResult(snap);
+    return !isCopyEligible(null).eligible &&
+      !isCopyEligible({ ...res, hasTechnicalError: true }).eligible;
+  }],
+  ["SF12", () => {
+    // Formatter reuses Result Object without recalculating and keeps roll-ups display-only
+    const snap = makeUat001();
+    const res = buildFinalPaymentResult(snap);
+    const out = formatPaymentSummary(res, snap);
+    return out.ok &&
+      out.text.includes("Gross Final Payment: HK$37,600.00") &&
+      out.text.includes("Annual Leave (Display roll-up, not added again to total): HK$4,100.00") &&
+      out.text.includes("Other Payments (Display roll-up, not added again to total): HK$3,500.00");
+  }],
+  ["SF13", () => {
+    const snap = makeUat001({ otherPayments: { verified: false, noCoreOverlapVerified: true } });
+    const res = buildFinalPaymentResult(snap);
+    const out = formatPaymentSummary(res, snap);
+    return out.ok &&
+      out.text.includes("Calculated Subtotal: HK$37,600.00") &&
+      out.text.includes("W013");
+  }],
+  ["SF14", () => {
+    const snap = makeSimple();
+    const res = { ...buildFinalPaymentResult(snap), notices: [] };
+    const out = formatPaymentSummary(res, snap);
+    return out.ok && out.text.includes("W005") && out.text.includes("Calculation Status: Completed");
+  }],
+  ["SF15", () => {
+    const payload = '<img src=x onerror="x">';
+    const snap = makeSimple({
+      otherPayments: {
+        items: [{ name: payload, amount: 100, amountText: "100", verified: true }],
+        verified: true,
+        noCoreOverlapVerified: true,
+      },
+    });
+    const res = buildFinalPaymentResult(snap);
+    const out = formatPaymentSummary(res, snap);
+    return out.ok && out.text.includes(`${payload}: HK$100.00 [Calculated]`);
+  }],
+  ["SF16", () => {
+    const snap = makeSimple();
+    const res = buildFinalPaymentResult(snap);
+    return !isCopyEligible({ ...res, total: { type: "grossFinalPayment", amount: -1 } }).eligible &&
+      !isCopyEligible({ ...res, total: { type: "grossFinalPayment", amount: NaN } }).eligible;
+  }],
+];
+
+runTests(cases.map(([id, calculate]) => ({ id, calculate, expected: true })));

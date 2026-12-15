@@ -684,6 +684,15 @@
           <button type="button" id="copy-summary" disabled>
             Copy Payment Summary
           </button>
+
+          <p id="copy-status" class="copy-status" aria-live="polite"></p>
+
+          <div id="manual-copy-container" class="manual-copy-container" hidden>
+            <label for="manual-copy-text">
+              Manual copy fallback (bound to current calculation revision):
+            </label>
+            <textarea id="manual-copy-text" rows="10" readonly></textarea>
+          </div>
         </section>
       </main>
 

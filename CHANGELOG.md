@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Step 5.4.3
+
+- Added DOM-decoupled plain-text summary formatter (`application/summary-formatter.js`) with `isCopyEligible()` and `formatPaymentSummary()`, reusing the Result Object without recalculating amounts and including version, Employment Summary, status, Gross/Subtotal qualification, leaf breakdown, display-only roll-ups, Warning IDs, `W005`, payment-deadline reminder and Reference Only Disclaimer.
+- Added clipboard integration and revision-bound manual copy fallback (`ui/copy-summary.js`, `#copy-status`, `#manual-copy-container`), preferring `navigator.clipboard.writeText`, re-checking eligibility on every copy click, guarding against stale async clipboard completion, and writing zero data to `localStorage` or external servers.
+- Wired `Copy Payment Summary` in `app.js` so input edits and Reset immediately revoke copy eligibility and clear manual copy text, while navigation preserves valid copy eligibility.
+
 ## Unreleased — Step 5.4.2
 
 - Enabled `Reset Form` in `app.js` with confirmation when entered data or displayed results exist; cancelling Reset leaves all form data, verifications, `inputRevision` and results untouched.

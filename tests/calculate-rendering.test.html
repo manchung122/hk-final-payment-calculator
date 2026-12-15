@@ -386,12 +386,12 @@
             field("final-summary").textContent.includes("Reference only"),
         );
 
-        // CR16: Calculate and Reset are enabled while Copy Summary remains disabled
+        // CR16: Calculate, Reset and Copy Summary are enabled for a valid Calculated Subtotal
         test(
-          "CR16 - Calculate and Reset are enabled while Copy Summary remains disabled",
+          "CR16 - Calculate, Reset and Copy Summary are enabled when a valid subtotal is displayed",
           !field("calculate-payment").disabled &&
             !field("reset-form").disabled &&
-            field("copy-summary").disabled,
+            !field("copy-summary").disabled,
         );
       } catch (error) {
         output.push(`ERROR: ${error}`);

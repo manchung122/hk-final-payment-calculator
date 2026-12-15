@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Copy Payment Summary Integration Tests (Simulated Clipboard)</title>
+</head>
+<body>
+  <h1>Copy Payment Summary Integration Tests (Simulated Clipboard)</h1>
+  <pre id="results">Running tests...</pre>
+  <iframe id="app" hidden></iframe>
+
+  <script type="module">
+    import {
+      ALL_REVIEW_SELECT_IDS,
+      createInputRevisionTracker,
+    } from "../application/data-dependencies.js";
+    import { buildFinalPaymentResult } from "../application/result-builder.js";
+    import { copyPaymentSummary } from "../ui/copy-summary.js";
+    import { readFormData } from "../ui/input-reader.js";
+
+    const frame = document.getElementById("app");
+    const results = document.getElementById("results");
+
+    frame.addEventListener("load", async () => {
+      const doc = frame.contentDocument;
+      const win = frame.contentWindow;
+      const output = [];
+      let passed = 0;
+      let total = 0;
+
+      win.confirm = () => true;
+
+      let clipboardBehavior = "resolve";
+      let writtenTexts = [];
+      let pendingResolvers = [];
+
+      const simulatedClipboard = {
+        writeText(text) {
+          if (clipboardBehavior === "resolve") {
+            writtenTexts.push(text);
+            return Promise.resolve();
+          }
+          if (clipboardBehavior === "denied") {
+            const err = new Error("Permission denied");
+            err.name = "NotAllowedError";
+            return Promise.reject(err);
+          }
+          if (clipboardBehavior === "error") {
+            return Promise.reject(new Error("Simulated clipboard failure"));
+          }
+          if (clipboardBehavior === "deferred") {
+            return new Promise((resolve) => {
+              pendingResolvers.push(() => {
+                writtenTexts.push(text);
+                resolve();
+              });
+            });
+          }
+          return Promise.resolve();
+        },
+      };
+
+      Object.defineProperty(win.navigator, "clipboard", {
+        configurable: true,
+        get: () => simulatedClipboard,
+      });
+
+      function test(id, condition) {
+        total++;
+        if (condition) {
+          passed++;
+        }
+        output.push(`${id}: ${condition ? "PASS" : "FAIL"}`);
+      }
+
+      function field(id) {
+        return doc.getElementById(id);
+      }
+
+      function setValue(id, value) {
+        const el = field(id);
+        el.value = value;
+        el.dispatchEvent(new win.Event("change", { bubbles: true }));
+      }
+
+      function setChecked(id, checked) {
+        const el = field(id);
+        el.checked = checked;
+        el.dispatchEvent(new win.Event("change", { bubbles: true }));
+      }
+
+      function setPaymentField(row, selector, value) {
+        const input = row.querySelector(selector);
+        input.value = value;
+        input.dispatchEvent(new win.Event("change", { bubbles: true }));
+      }
+
+      function flushMicrotasks() {
+        return new Promise((resolve) => setTimeout(resolve, 0));
+      }
+
+      function fillUat001() {
+        field("reset-form").click();
+        setValue("employment-start", "2024-01-01");
+        setValue("termination-date", "2026-12-15");
+        setValue("termination-reason", "termination");
+        setValue("probation-status", "no");
+        setValue("continuous-contract", "yes");
+        setChecked("employment-verified", true);
+
+        setValue("monthly-basic-salary", "20000");
+        setValue("final-payroll-month", "2026-12");
+        setValue("payroll-period", "partial");
+        setValue("proration-method", "fixed-30");
+        setValue("payable-days", "15");
+        setValue("proration-divisor", "30");
+        setValue("salary-already-paid", "2000");
+        setValue("previous-outstanding-wages", "1000");
+        setChecked("proration-verified", true);
+        setChecked("salary-verified", true);
+        setChecked("salary-overlap-verified", true);
+
+        setValue("notice-paying-party", "employer");
+        setValue("notice-given", "yes");
+        setValue("notice-date", "2026-12-01");
+        setValue("notice-period-unit", "months");
+        setValue("outstanding-notice-months", "1");
+        setValue("average-monthly-wages", "21000");
+        setChecked("notice-verified", true);
+        setChecked("notice-wages-verified", true);
+
+        setValue("accrued-statutory-days", "3");
+        setValue("pro-rata-statutory-days", "2");
+        setValue("leave-average-daily-wages", "690");
+        setChecked("leave-entitlement-verified", true);
+        setChecked("leave-wages-verified", true);
+        setChecked("leave-overlap-verified", true);
+        setValue("contractual-leave-days", "1");
+        setValue("contractual-daily-rate", "650");
+        setChecked("contractual-leave-verified", true);
+        setChecked("contractual-rate-verified", true);
+
+        field("add-payment").click();
+        field("add-payment").click();
+        const [row1, row2] = doc.querySelectorAll(".other-payment-row");
+        setPaymentField(row1, ".payment-name", "Commission");
+        setPaymentField(row1, ".payment-amount", "1500");
+        setPaymentField(row2, ".payment-name", "Bonus");
+        setPaymentField(row2, ".payment-amount", "2000");
+        row1.querySelector(".payment-verified").click();
+        row2.querySelector(".payment-verified").click();
+        setChecked("other-payments-verified", true);
+        setChecked("other-payments-overlap-verified", true);
+        setChecked("notice-wages-verified", true);
+        setChecked("leave-wages-verified", true);
+
+        for (const id of ALL_REVIEW_SELECT_IDS) {
+          setValue(id, "no");
+        }
+      }
+
+      try {
+        // CS01: Initial uncalculated state disables copy & rejects forced click
+        const initiallyDisabled = field("copy-summary").disabled;
+        field("copy-summary").disabled = false;
+        field("copy-summary").click();
+        await flushMicrotasks();
+        test(
+          "CS01 - Initial uncalculated state disables Copy Summary and rejects forced click",
+          initiallyDisabled && writtenTexts.length === 0 && field("copy-summary").disabled,
+        );
+
+        // CS02: Completed UAT001 copies full formatted summary via simulated clipboard
+        fillUat001();
+        field("calculate-payment").click();
+        clipboardBehavior = "resolve";
+        writtenTexts = [];
+        const enabledAfterCalc = !field("copy-summary").disabled;
+        field("copy-summary").click();
+        await flushMicrotasks();
+        const copiedText = writtenTexts[0] ?? "";
+        test(
+          "CS02 - Completed UAT001 copies Gross Final Payment HK$37,600.00 with W005 and disclaimers",
+          enabledAfterCalc &&
+            writtenTexts.length === 1 &&
+            copiedText.includes("FinalPay HK") &&
+            copiedText.includes("v0.7.0 Development") &&
+            copiedText.includes("Calculation Status: Completed") &&
+            copiedText.includes("Gross Final Payment: HK$37,600.00") &&
+            copiedText.includes("W005") &&
+            copiedText.includes("Reference Only Disclaimer") &&
+            field("copy-status").textContent === "Payment summary copied to clipboard." &&
+            field("manual-copy-container").hidden,
+        );
+
+        // CS03: Calculated Subtotal copies subtotal label, W004 and incomplete warning (VC16)
+        setChecked("leave-entitlement-verified", false);
+        field("calculate-payment").click();
+        writtenTexts = [];
+        field("copy-summary").click();
+        await flushMicrotasks();
+        const subtotalText = writtenTexts[0] ?? "";
+        test(
+          "CS03 - Calculated Subtotal copies subtotal HK$34,150.00, W004 and incomplete notice",
+          writtenTexts.length === 1 &&
+            subtotalText.includes("Calculated Subtotal: HK$34,150.00") &&
+            subtotalText.includes("Review Required") &&
+            subtotalText.includes("W004") &&
+            subtotalText.includes("Statutory Annual Leave: — [Review Required]"),
+        );
+
+        // CS04: Deduction-only & Payment Release-only copy Gross Final Payment with warnings
+        setChecked("leave-entitlement-verified", true);
+        setValue("deductions-review", "yes");
+        setValue("tax-clearance", "yes");
+        field("calculate-payment").click();
+        writtenTexts = [];
+        field("copy-summary").click();
+        await flushMicrotasks();
+        const reviewText = writtenTexts[0] ?? "";
+        test(
+          "CS04 - Deduction and Payment Release reviews copy Gross Final Payment with W008 and W010",
+          writtenTexts.length === 1 &&
+            reviewText.includes("Gross Final Payment: HK$37,600.00") &&
+            reviewText.includes("W008") &&
+            reviewText.includes("W010"),
+        );
+
+        // CS05: Verified zero is copyable and distinguishes Not Applicable
+        field("reset-form").click();
+        setValue("employment-start", "2024-01-01");
+        setValue("termination-date", "2026-12-31");
+        setValue("termination-reason", "resignation");
+        setValue("probation-status", "no");
+        setValue("continuous-contract", "yes");
+        setChecked("employment-verified", true);
+        setValue("monthly-basic-salary", "0");
+        setValue("final-payroll-month", "2026-12");
+        setValue("payroll-period", "full");
+        setValue("salary-already-paid", "0");
+        setValue("previous-outstanding-wages", "0");
+        setChecked("salary-verified", true);
+        setValue("notice-paying-party", "none");
+        setChecked("notice-verified", true);
+        setValue("accrued-statutory-days", "0");
+        setValue("pro-rata-statutory-days", "0");
+        setChecked("leave-entitlement-verified", true);
+        setValue("contractual-leave-days", "0");
+        setChecked("contractual-leave-verified", true);
+        setChecked("other-payments-verified", true);
+        for (const id of ALL_REVIEW_SELECT_IDS) setValue(id, "no");
+        field("calculate-payment").click();
+        writtenTexts = [];
+        field("copy-summary").click();
+        await flushMicrotasks();
+        test(
+          "CS05 - Verified zero gross HK$0.00 is copyable and distinct from Not Applicable",
+          writtenTexts.length === 1 &&
+            writtenTexts[0].includes("Gross Final Payment: HK$0.00") &&
+            writtenTexts[0].includes("Employer PILON: Not Applicable"),
+        );
+
+        // CS06: Blocking Error disables copy and rejects forced click
+        fillUat001();
+        setValue("proration-divisor", "31");
+        field("calculate-payment").click();
+        const disabledOnError = field("copy-summary").disabled;
+        writtenTexts = [];
+        field("copy-summary").disabled = false;
+        field("copy-summary").click();
+        await flushMicrotasks();
+        test(
+          "CS06 - Blocking Error disables Copy Summary and blocks forced copy execution",
+          disabledOnError && writtenTexts.length === 0 && field("copy-summary").disabled,
+        );
+
+        // CS07: No calculable amount disables copy
+        field("reset-form").click();
+        setValue("employment-start", "2024-01-01");
+        setValue("termination-date", "2026-12-31");
+        setValue("termination-reason", "resignation");
+        setValue("probation-status", "no");
+        setValue("continuous-contract", "yes");
+        setValue("monthly-basic-salary", "20000");
+        setValue("final-payroll-month", "2026-12");
+        setValue("payroll-period", "full");
+        setValue("salary-already-paid", "0");
+        setValue("previous-outstanding-wages", "0");
+        setValue("accrued-statutory-days", "0");
+        setValue("pro-rata-statutory-days", "0");
+        setValue("contractual-leave-days", "0");
+        field("calculate-payment").click();
+        test(
+          "CS07 - No calculable amount disables Copy Summary",
+          field("gross-total").textContent === "—" && field("copy-summary").disabled,
+        );
+
+        // CS08: Editing input revokes copy eligibility and clears copy status (AC016 / VC16)
+        fillUat001();
+        field("calculate-payment").click();
+        field("copy-summary").click();
+        await flushMicrotasks();
+        setValue("monthly-basic-salary", "21000");
+        test(
+          "CS08 - Editing an input immediately revokes copy eligibility and clears copy status",
+          field("copy-summary").disabled &&
+            field("copy-status").textContent === "" &&
+            field("manual-copy-container").hidden,
+        );
+
+        // CS09: Reset revokes copy eligibility and clears feedback (VC16)
+        fillUat001();
+        field("calculate-payment").click();
+        field("copy-summary").click();
+        await flushMicrotasks();
+        field("reset-form").click();
+        test(
+          "CS09 - Reset revokes copy eligibility and clears copy status",
+          field("copy-summary").disabled &&
+            field("copy-status").textContent === "" &&
+            field("manual-copy-container").hidden,
+        );
+
+        // CS10: Navigation preserves copy eligibility
+        fillUat001();
+        field("calculate-payment").click();
+        for (const hash of ["#final-summary", "#salary", "#notice", "#final-summary"]) {
+          win.location.hash = hash;
+          win.dispatchEvent(new win.HashChangeEvent("hashchange"));
+        }
+        writtenTexts = [];
+        field("copy-summary").click();
+        await flushMicrotasks();
+        test(
+          "CS10 - Navigation preserves copy eligibility for a valid calculated result",
+          !field("copy-summary").disabled &&
+            writtenTexts.length === 1 &&
+            writtenTexts[0].includes("HK$37,600.00"),
+        );
+
+        // CS11: Recalculating after edit copies the latest updated result
+        setValue("previous-outstanding-wages", "2500");
+        setChecked("salary-verified", true);
+        setChecked("proration-verified", true);
+        setChecked("salary-overlap-verified", true);
+        setChecked("notice-wages-verified", true);
+        setChecked("leave-wages-verified", true);
+        setChecked("contractual-rate-verified", true);
+        setChecked("other-payments-overlap-verified", true);
+        for (const id of ["end-of-year-review", "additional-entitlements-review", "deductions-review"]) {
+          setValue(id, "no");
+        }
+        field("calculate-payment").click();
+        writtenTexts = [];
+        field("copy-summary").click();
+        await flushMicrotasks();
+        test(
+          "CS11 - Recalculating after editing copies updated HK$39,100.00 summary",
+          writtenTexts.length === 1 && writtenTexts[0].includes("Gross Final Payment: HK$39,100.00"),
+        );
+
+        // CS12: Simulated permission denied shows fallback without claiming copied
+        clipboardBehavior = "denied";
+        field("copy-summary").click();
+        await flushMicrotasks();
+        test(
+          "CS12 - Permission denied opens manual copy fallback and never shows copied confirmation",
+          !field("copy-status").textContent.includes("copied to clipboard") &&
+            field("copy-status").textContent.includes("permission denied") &&
+            !field("manual-copy-container").hidden &&
+            field("manual-copy-text").value.includes("HK$39,100.00"),
+        );
+
+        // CS13: Simulated generic clipboard error opens fallback, cleared immediately on edit
+        clipboardBehavior = "error";
+        field("copy-summary").click();
+        await flushMicrotasks();
+        const fallbackShown = !field("manual-copy-container").hidden &&
+          field("manual-copy-text").value.includes("HK$39,100.00");
+        setValue("monthly-basic-salary", "22000");
+        test(
+          "CS13 - Clipboard failure opens revision-bound manual copy box cleared immediately on edit",
+          fallbackShown &&
+            field("manual-copy-container").hidden &&
+            field("manual-copy-text").value === "" &&
+            field("copy-summary").disabled,
+        );
+
+        // CS14: Unavailable Clipboard API falls back to manual copy and clears on Reset
+        fillUat001();
+        field("calculate-payment").click();
+        const snap = readFormData(doc);
+        const tracker = createInputRevisionTracker(10);
+        const built = buildFinalPaymentResult(snap, { inputRevision: 10, revisionTracker: tracker });
+        const fallbackRes = await copyPaymentSummary({
+          result: built,
+          snapshot: snap,
+          revisionTracker: tracker,
+          clipboard: null,
+          root: doc,
+        });
+        const fallbackRevMatches = field("manual-copy-container").dataset.copyRevision === "10";
+        field("reset-form").click();
+        test(
+          "CS14 - Unavailable Clipboard API opens revision-bound manual copy cleared on Reset",
+          fallbackRes.fallback === true &&
+            fallbackRes.copied === false &&
+            fallbackRevMatches &&
+            field("manual-copy-container").hidden &&
+            field("manual-copy-text").value === "",
+        );
+
+        // CS15: Async clipboard completion after input change/new case does not show stale Copied
+        fillUat001();
+        field("calculate-payment").click();
+        clipboardBehavior = "deferred";
+        pendingResolvers = [];
+        field("copy-summary").click();
+        // While Case A clipboard write is still pending, edit input & recalculate
+        setValue("previous-outstanding-wages", "2000");
+        setChecked("salary-verified", true);
+        setChecked("proration-verified", true);
+        setChecked("salary-overlap-verified", true);
+        setChecked("notice-wages-verified", true);
+        setChecked("leave-wages-verified", true);
+        setChecked("contractual-rate-verified", true);
+        setChecked("other-payments-overlap-verified", true);
+        for (const id of ["end-of-year-review", "additional-entitlements-review", "deductions-review"]) {
+          setValue(id, "no");
+        }
+        field("calculate-payment").click();
+        // Now resolve the stale Case A clipboard promise
+        pendingResolvers.forEach((fn) => fn());
+        await flushMicrotasks();
+        test(
+          "CS15 - Stale async clipboard completion does not display Copied on the newer case",
+          field("gross-total").textContent === "HK$38,600.00" &&
+            field("copy-status").textContent === "",
+        );
+
+        // CS16: Privacy check — no employee data written to localStorage
+        test(
+          "CS16 - No employee data is stored in localStorage",
+          win.localStorage.length === 0,
+        );
+      } catch (error) {
+        output.push(`ERROR: ${error}`);
+      }
+
+      output.push(`\nTotal: ${passed}/${total} passed`);
+      results.textContent = output.join("\n");
+    });
+
+    frame.src = "../index.html";
+  </script>
+</body>
+</html>
