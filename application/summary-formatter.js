@@ -1,3 +1,4 @@
+import { formatInformationalLengthOfService } from "../modules/date-utils.js";
 import { MPF_SCOPE_NOTICE } from "./result-builder.js";
 
 const hkdFormatter = new Intl.NumberFormat("en-HK", {
@@ -37,47 +38,6 @@ function formatHkd(amount) {
     return "—";
   }
   return `HK$${hkdFormatter.format(amount)}`;
-}
-
-function computeInformationalLengthOfService(startDate, terminationDate) {
-  if (
-    typeof startDate !== "string" ||
-    typeof terminationDate !== "string" ||
-    !/^\d{4}-\d{2}-\d{2}$/.test(startDate) ||
-    !/^\d{4}-\d{2}-\d{2}$/.test(terminationDate) ||
-    terminationDate < startDate
-  ) {
-    return "—";
-  }
-
-  const start = new Date(`${startDate}T00:00:00Z`);
-  const end = new Date(`${terminationDate}T00:00:00Z`);
-  if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime())) {
-    return "—";
-  }
-
-  const inclusiveEnd = new Date(end.getTime() + 86400000);
-  let years = inclusiveEnd.getUTCFullYear() - start.getUTCFullYear();
-  let months = inclusiveEnd.getUTCMonth() - start.getUTCMonth();
-  let days = inclusiveEnd.getUTCDate() - start.getUTCDate();
-
-  if (days < 0) {
-    months -= 1;
-    const prevMonthEnd = new Date(
-      Date.UTC(inclusiveEnd.getUTCFullYear(), inclusiveEnd.getUTCMonth(), 0),
-    );
-    days += prevMonthEnd.getUTCDate();
-  }
-  if (months < 0) {
-    years -= 1;
-    months += 12;
-  }
-
-  const parts = [];
-  if (years > 0) parts.push(`${years} ${years === 1 ? "year" : "years"}`);
-  if (months > 0) parts.push(`${months} ${months === 1 ? "month" : "months"}`);
-  if (days > 0 || parts.length === 0) parts.push(`${days} ${days === 1 ? "day" : "days"}`);
-  return `${parts.join(" ")} (informational only)`;
 }
 
 function formatIssueLabel(issue) {
@@ -171,7 +131,7 @@ export function formatPaymentSummary(
     "Employment Summary",
     `- Employment Start Date: ${emp.startDate ?? "—"}`,
     `- Termination Date: ${emp.terminationDate ?? "—"}`,
-    `- Length of Service: ${computeInformationalLengthOfService(emp.startDate, emp.terminationDate)}`,
+    `- Length of Service: ${formatInformationalLengthOfService(emp.startDate, emp.terminationDate)}`,
     `- Termination Reason: ${emp.terminationReason ? (TERMINATION_REASON_LABELS[emp.terminationReason] ?? emp.terminationReason) : "—"}`,
     `- Probation Status: ${emp.probationStatus ? (PROBATION_STATUS_LABELS[emp.probationStatus] ?? emp.probationStatus) : "—"}`,
     `- Monthly Basic Salary: ${typeof sal.monthlyBasicSalary === "number" && Number.isFinite(sal.monthlyBasicSalary) ? formatHkd(sal.monthlyBasicSalary) : "—"}`,

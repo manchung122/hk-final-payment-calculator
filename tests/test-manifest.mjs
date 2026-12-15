@@ -12,12 +12,12 @@ const sharedSuites = [
   ["annual-leave", ids("AL", 24, 3)],
   ["other-payments", ids("OP", 20, 3)],
   ["final-payment", ids("FP", 24, 3)],
-  ["input-validation", ids("AV", 52, 3)],
+  ["input-validation", ids("AV", 53, 3)],
   ["notice-leave-validation", [...ids("NV", 26), ...ids("LV", 16)]],
   ["other-review-validation", [...ids("OV", 21), ...ids("RV", 7)]],
   ["verification-dependencies", ids("VD", 27)],
-  ["result-builder", ids("RB", 36)],
-  ["summary-formatter", ids("SF", 17)],
+  ["result-builder", ids("RB", 37)],
+  ["summary-formatter", ids("SF", 19)],
 ];
 
 const formControlIds = ["full", "partial"].flatMap(period =>
@@ -36,7 +36,7 @@ export const browserSuites = [
     expectedIds,
   })),
   { file: "tests/input-reader.test.html", expectedIds: ids("IR", 46, 3) },
-  { file: "tests/calculate-rendering.test.html", expectedIds: ids("CR", 24) },
+  { file: "tests/calculate-rendering.test.html", expectedIds: ids("CR", 27) },
   { file: "tests/reset-invalidation.test.html", expectedIds: ids("RI", 16) },
   { file: "tests/copy-summary.test.html", expectedIds: ids("CS", 19) },
   { file: "tests/form-controls.debug.html", expectedIds: formControlIds },

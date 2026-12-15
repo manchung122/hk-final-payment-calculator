@@ -1,3 +1,7 @@
+import {
+  formatInformationalLengthOfService,
+  getInclusiveCalendarDays,
+} from "../modules/date-utils.js";
 import { createInputRevisionTracker } from "../application/data-dependencies.js";
 import { buildFinalPaymentResult } from "../application/result-builder.js";
 import {
@@ -300,6 +304,25 @@ const cases = [
       !out.ok &&
       out.text === null;
   })],
+  ["SF18", () =>
+    getInclusiveCalendarDays("2026-12-15", "2026-12-15") === 1 &&
+    getInclusiveCalendarDays("2026-01-31", "2026-02-28") === 29 &&
+    getInclusiveCalendarDays("2025-12-31", "2026-01-01") === 2 &&
+    getInclusiveCalendarDays("2024-01-01", "2024-12-31") === 366 &&
+    getInclusiveCalendarDays("2026-01-01", "2026-12-31") === 365 &&
+    getInclusiveCalendarDays("2000-02-01", "2000-02-29") === 29 &&
+    getInclusiveCalendarDays("1900-02-01", "1900-02-29") === null &&
+    getInclusiveCalendarDays("2026-12-31", "2026-01-01") === null &&
+    formatInformationalLengthOfService("2026-12-15", "2026-12-15") ===
+      "1 calendar day (informational only; not a statutory service determination)" &&
+    formatInformationalLengthOfService("2026-02-30", "2026-12-15") === "—"],
+  ["SF19", () => {
+    const snap = makeUat001();
+    const res = buildFinalPaymentResult(snap);
+    const out = formatPaymentSummary(res, snap);
+    return out.ok &&
+      out.text.includes("Length of Service: 1,080 calendar days (informational only; not a statutory service determination)");
+  }],
 ];
 
 runTests(cases.map(([id, calculate]) => ({ id, calculate, expected: true })));

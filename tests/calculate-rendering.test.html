@@ -606,6 +606,86 @@
             field("copy-summary").disabled &&
             field("manual-copy-container").hidden,
         );
+
+        // CR25 (S6-L01): Verified Custom Basis displayed safely as plain text in Details & Worksheet
+        fillUat001();
+        const basisPayload = '<img src=x onerror="window.__xssBasis=1"> Contract Clause 4.2';
+        setValue("proration-method", "custom");
+        setValue("proration-divisor", "30");
+        setValue("payable-days", "15");
+        setValue("proration-basis", basisPayload);
+        setChecked("proration-verified", true);
+        setChecked("salary-verified", true);
+        setChecked("salary-overlap-verified", true);
+        setChecked("notice-wages-verified", true);
+        setChecked("leave-wages-verified", true);
+        setChecked("contractual-rate-verified", true);
+        setChecked("other-payments-overlap-verified", true);
+        for (const id of ["end-of-year-review", "additional-entitlements-review", "deductions-review"]) {
+          setValue(id, "no");
+        }
+        field("calculate-payment").click();
+        test(
+          "CR25 - Custom proration basis displays safely in Calculation Details and Worksheet without HTML injection",
+          field("calculation-status").textContent === "Completed" &&
+            field("gross-total").textContent === "HK$37,600.00" &&
+            field("detail-prorated-salary").textContent.includes(basisPayload) &&
+            field("worksheet-items").textContent.includes(basisPayload) &&
+            doc.querySelectorAll("#detail-prorated-salary img, #worksheet-items img").length === 0 &&
+            win.__xssBasis === undefined,
+        );
+
+        // CR26 (S6-L02): Inclusive calendar-day Length of Service display (UAT001 & same-day)
+        const uatLosText = field("summary-length-of-service").textContent;
+        setValue("employment-start", "2026-12-15");
+        setValue("termination-date", "2026-12-15");
+        setChecked("employment-verified", true);
+        field("calculate-payment").click();
+        const sameDayLosText = field("summary-length-of-service").textContent;
+        test(
+          "CR26 - Length of Service displays inclusive calendar days labelled informational only",
+          uatLosText === "1,080 calendar days (informational only; not a statutory service determination)" &&
+            sameDayLosText === "1 calendar day (informational only; not a statutory service determination)",
+        );
+
+        // CR27 (S6-L03): Payroll month format hint and text-fallback validation (Firefox compatibility)
+        const monthField = field("final-payroll-month");
+        const hasMonthHint =
+          monthField.getAttribute("placeholder") === "YYYY-MM" &&
+          field("final-payroll-month-help").textContent.includes("YYYY-MM");
+        fillUat001();
+        // Simulate non-native text fallback browser by switching type to text temporarily
+        monthField.type = "text";
+        setValue("final-payroll-month", "12/2026");
+        field("calculate-payment").click();
+        const invalidFormatErr =
+          field("calculation-status").textContent === "Error" &&
+          field("review-warnings").textContent.includes("YYYY-MM");
+        setValue("final-payroll-month", "2026-13");
+        field("calculate-payment").click();
+        const invalidMonthErr =
+          field("calculation-status").textContent === "Error" &&
+          field("review-warnings").textContent.includes("YYYY-MM");
+        setValue("final-payroll-month", "2026-12");
+        setChecked("proration-verified", true);
+        setChecked("salary-verified", true);
+        setChecked("salary-overlap-verified", true);
+        setChecked("notice-wages-verified", true);
+        setChecked("leave-wages-verified", true);
+        setChecked("contractual-rate-verified", true);
+        setChecked("other-payments-overlap-verified", true);
+        for (const id of ["end-of-year-review", "additional-entitlements-review", "deductions-review"]) {
+          setValue(id, "no");
+        }
+        field("calculate-payment").click();
+        const validTextMonthOk =
+          field("calculation-status").textContent === "Completed" &&
+          field("gross-total").textContent === "HK$37,600.00";
+        monthField.type = "month";
+        test(
+          "CR27 - Payroll month exposes YYYY-MM hint and validates text-fallback inputs cleanly",
+          hasMonthHint && invalidFormatErr && invalidMonthErr && validTextMonthOk,
+        );
       } catch (error) {
         finish(error);
         return;

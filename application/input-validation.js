@@ -189,7 +189,7 @@ export function validateEmploymentAndSalary(data, options) {
       "proratedSalary",
       "final-payroll-month",
       "error",
-      "Invalid payroll month.",
+      "Invalid payroll month. Use YYYY-MM format (e.g. 2026-12).",
     );
   } else if (
     isValidDate(employment.terminationDate) &&

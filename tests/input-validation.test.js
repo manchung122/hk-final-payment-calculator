@@ -393,6 +393,22 @@ const cases = [
         });
         return hasIssue(overflow, "previous-outstanding-wages", "error") &&
             hasCalculateIssue(overflow, "previous-outstanding-wages", "error", "ERR003");
+    }],
+    ["AV053", () => {
+        const validOk =
+            getCalendarDays("2026-12") === 31 &&
+            getCalendarDays("2028-02") === 29 &&
+            calculateIssues(makeData({}, { finalPayrollMonth: "2026-12" })).length === 0;
+        const badValues = ["12/2026", "2026-2", "2026/12", "abc", "2026-00", "2026-13", "0000-01"];
+        const invalidRejected = badValues.every(finalPayrollMonth => {
+            const issues = calculateIssues(makeData({}, { finalPayrollMonth }));
+            return getCalendarDays(finalPayrollMonth) === null &&
+                issues.some(i =>
+                    i.field === "final-payroll-month" &&
+                    i.severity === "error" &&
+                    i.message.includes("YYYY-MM"));
+        });
+        return validOk && invalidRejected;
     }]
 ];
 

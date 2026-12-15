@@ -128,7 +128,16 @@
 
               <div class="form-field">
                 <label for="final-payroll-month"> Final Payroll Month </label>
-                <input type="month" id="final-payroll-month" />
+                <input
+                  type="month"
+                  id="final-payroll-month"
+                  placeholder="YYYY-MM"
+                  pattern="\d{4}-(0[1-9]|1[0-2])"
+                  aria-describedby="final-payroll-month-help"
+                />
+                <small id="final-payroll-month-help">
+                  Format: YYYY-MM (e.g. 2026-12) for browsers without a native month picker.
+                </small>
               </div>
 
               <div class="form-field">

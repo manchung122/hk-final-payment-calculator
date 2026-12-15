@@ -26,7 +26,7 @@ Strict separation of concerns using native browser ES Modules:
 - [app.js](app.js) — Application entry point, section navigation, Calculate, Reset and Copy orchestration.
 - `ui/` — DOM input reading (`input-reader.js`), conditional field visibility (`form-controls.js`), dynamic Other Payments rows (`other-payments.js`), verification progress & dependency invalidation (`verification.js`), XSS-safe result rendering (`result-renderer.js`), and clipboard/manual-copy handling (`copy-summary.js`).
 - `application/` — DOM-decoupled validation (`validation-helpers.js`, `input-validation.js`, `notice-validation.js`, `annual-leave-validation.js`, `other-payments-validation.js`, `review-validation.js`, `cross-module-validation.js`), centralized dependency rules & `inputRevision` tracker (`data-dependencies.js`), workspace coordinator (`validation-coordinator.js`), Result Builder (`result-builder.js`), and plain-text summary formatter (`summary-formatter.js`).
-- `modules/` — Independent pure calculation and exact BigInt cent-precision monetary utilities (`money.js`, `validation.js`, `salary.js`, `notice.js`, `annual-leave.js`, `other-payments.js`, `final-payment.js`).
+- `modules/` — Independent pure calculation, exact BigInt cent-precision monetary utilities and shared date-only utilities (`money.js`, `date-utils.js`, `validation.js`, `salary.js`, `notice.js`, `annual-leave.js`, `other-payments.js`, `final-payment.js`).
 - `tests/` — Unit, application-layer and browser integration test suites plus portable regression runners.
 - `docs/` — Requirements, Business Rules, Validation Contract and Test Cases.
 
@@ -40,7 +40,7 @@ Browser ES Modules require serving over local HTTP (do not open `index.html` dir
 python3 -m http.server 8000
 ```
 
-Then open `http://127.0.0.1:8000/index.html` in a modern desktop or mobile browser. All calculations run locally in the browser with no external network requests and no `localStorage` writes.
+Then open `http://127.0.0.1:8000/index.html` in a modern desktop or mobile browser (browsers without a native month picker, such as Desktop Firefox, accept `YYYY-MM` input with inline format guidance). All calculations run locally in the browser with no external network requests and no `localStorage` writes.
 
 ## Running Automated Regression Tests
 
@@ -67,7 +67,7 @@ Both regression runners require an explicit completion signal and validate each 
 - `FINALPAY_TEST_TIMEOUT_MS` sets the wall-clock timeout per Node suite or Chrome page (default `30000`).
 - `FINALPAY_CHROME_VIRTUAL_TIME_MS` sets Chrome's virtual-time budget per page (default `5000`). A page that reaches this budget without publishing a complete result fails.
 
-Browser Copy Summary tests (`tests/copy-summary.test.html`) use a simulated Clipboard API. Real OS system clipboard verification and full end-to-end manual UAT (`TC001–TC015`, `UAT001`) remain pending Stage 6.
+Browser Copy Summary tests (`tests/copy-summary.test.html`) use a simulated Clipboard API. Real OS system clipboard verification, full end-to-end manual UAT (`TC001–TC015`, `UAT001`), and independent Hong Kong legal review remain pending Stage 6. Note that the Web Clipboard API provides no cancellation mechanism once a native write is initiated (documented as S6-M04 Residual Risk in [VALIDATION_CONTRACT.md](docs/VALIDATION_CONTRACT.md)).
 
 ## Project Documents
 

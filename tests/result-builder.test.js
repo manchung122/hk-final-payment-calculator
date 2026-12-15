@@ -724,6 +724,27 @@ const cases = [
       otherOverflow.status === "error" && otherOverflow.total.amount === null &&
       otherOverflow.issues.some((i) => i.code === "ERR003");
   }],
+  ["RB37", () => {
+    // S6-L01: Verified Custom Basis is preserved in Result Object inputs without changing formula
+    const customRes = buildFinalPaymentResult(
+      makeUat001({
+        salary: {
+          prorationMethod: "custom",
+          prorationBasis: "  Contract clause 4.2 custom basis  ",
+          prorationDivisor: 30,
+          payableDays: 15,
+        },
+      }),
+    );
+    const fixedRes = buildFinalPaymentResult(makeUat001());
+    const customLine = findLine(customRes, "finalSalary");
+    const fixedLine = findLine(fixedRes, "finalSalary");
+    return customLine.status === "calculated" &&
+      customLine.amount === 8000 &&
+      customLine.calculation.inputs.prorationBasis === "Contract clause 4.2 custom basis" &&
+      customLine.calculation.formula === fixedLine.calculation.formula &&
+      !("prorationBasis" in fixedLine.calculation.inputs);
+  }],
 ];
 
 runTests(cases.map(([id, calculate]) => ({ id, calculate, expected: true })));

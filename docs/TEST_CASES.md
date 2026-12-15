@@ -206,3 +206,24 @@ Executed on 2026-12-15 with synthetic inputs via the manifest-verified runners (
 | `AV051–AV052`, `NV25–NV26`, `LV14–LV16`, `OV21`, `VD26–VD27`, `RB35–RB36` | Entry & Calculate rejection (`ERR003` / `ERR004`) of precision loss, day underflow `1e-325`, and cent overflow across Salary (`F001 + F002`), PILON, Statutory/Contractual Leave and Other Payments; overflowing sections cannot show Confirmed; `clearCurrentResult()` unit coverage. |
 | `CR21–CR24` | Browser precision loss & underflow rejection, overflowing PILON blocking progress & totals, safe rendering of `groups: null` without throwing, and Audit Report read-form failure clearing prior result, Copy eligibility and manual fallback. |
 | `CS15` (updated for S6-M04 timeout-then-late-settle), `CS17–CS19` | Copy in-flight lock blocking duplicate writes/Reset/Calculate/edits and restoring exact previously-enabled controls, timeout unlocking UI with manual fallback and cancellation-limitation notice, and exact simulated clipboard payload verification across two cases. |
+
+## Step 6.1.4 — Calculation Details, Compatibility & Documentation (S6-L01, S6-L02, S6-L03, S6-L04)
+
+Executed on 2026-12-15 with synthetic inputs via the manifest-verified runners (`tests/test-manifest.mjs` updated alongside new assertions), plus a real Firefox 149 Headless compatibility check for `S6-L03`.
+
+| Check | Observed result |
+|---|---|
+| Node.js regression (`node tests/run-node-tests.mjs`) | **351/351** across 12 suites, exit 0 |
+| Chrome Headless regression (`node tests/run-chrome-tests.mjs`) | **467/467** across 17 suites, exit 0 (Clipboard API simulated) |
+| Runner protocol tests (`node --test tests/runner-protocol.test.mjs`) | **8/8**, exit 0 |
+| Firefox 149 Headless compatibility check (payroll month `YYYY-MM` + Calendar Days) | **4/4**, exit 0 (macOS Gecko/149.0; valid `2026-12`, invalid format `12/2026`, invalid month `2026-13`, placeholder/help hint) |
+
+### Added test coverage
+
+| Suite | Checks |
+|---|---|
+| `RB37`, `CR25` | `S6-L01` verified Custom Proration Basis preserved in `finalSalary.calculation.inputs` and rendered safely as plain text in both Calculation Details and Final Payment Worksheet without HTML injection or formula changes. |
+| `SF18–SF19`, `CR26` | `S6-L02` shared `modules/date-utils.js` inclusive calendar-day counts across same-day (`1`), month-end (`29`), cross-year (`2`), leap year (`366` / `29`), non-leap year (`365`), UAT001 (`1,080`) and invalid/reversed dates (`—`), labelled informational only. |
+| `AV053`, `CR27`, Firefox check | `S6-L03` `YYYY-MM` placeholder, help hint, and text-fallback validation rejecting malformed formats (`12/2026`, `2026-2`, `abc`) and invalid months (`2026-00`, `2026-13`) while preserving valid `YYYY-MM` Calendar Days rules. |
+
+Pending manual Stage 6 verification remains unchanged: real OS system clipboard paste testing, manual `TC001–TC015` / `UAT001` walkthroughs, multi-viewport visual checks, and independent Hong Kong legal review.

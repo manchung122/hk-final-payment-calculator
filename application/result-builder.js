@@ -341,6 +341,10 @@ function buildFinalSalaryPayment(lineValidation, salary, employmentGate, employm
         input.payableDays,
         input.prorationDivisor,
       );
+      const customBasis =
+        salary.prorationMethod === "custom" && typeof salary.prorationBasis === "string"
+          ? salary.prorationBasis.trim()
+          : null;
       return {
         amount,
         calculation: {
@@ -350,6 +354,7 @@ function buildFinalSalaryPayment(lineValidation, salary, employmentGate, employm
             monthlyBasicSalary: input.monthlyBasicSalary,
             isFullMonth: false,
             prorationMethod: salary.prorationMethod,
+            ...(customBasis ? { prorationBasis: customBasis } : {}),
             payableDays: input.payableDays,
             prorationDivisor: input.prorationDivisor,
             salaryAlreadyPaid: input.salaryAlreadyPaid,
