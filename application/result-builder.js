@@ -1,0 +1,1007 @@
+import {
+  calculateContractualLeavePayment,
+  calculateStatutoryLeavePayment,
+} from "../modules/annual-leave.js";
+import { fromCents, prorateMoney, toRoundedCents } from "../modules/money.js";
+import { calculatePaymentInLieuOfNotice } from "../modules/notice.js";
+import { calculateOtherPayments } from "../modules/other-payments.js";
+import {
+  calculateOutstandingSalary,
+  calculateProratedSalary,
+  SalaryOverpaymentError,
+} from "../modules/salary.js";
+import { validateWorkspace } from "./validation-coordinator.js";
+
+const DEFAULT_CALCULATORS = Object.freeze({
+  calculateOutstandingSalary,
+  calculateProratedSalary,
+  calculatePaymentInLieuOfNotice,
+  calculateStatutoryLeavePayment,
+  calculateContractualLeavePayment,
+  calculateOtherPayments,
+  prorateMoney,
+});
+
+// General scope notice (W005): informational only, distinct from unresolved Deduction Review.
+export const MPF_SCOPE_NOTICE = Object.freeze({
+  code: "W005",
+  severity: "info",
+  scope: "informational",
+  itemId: null,
+  field: null,
+  message:
+    "MPF contributions are not calculated automatically. Verify applicable MPF obligations separately before net payment.",
+});
+
+const PAYMENT_DEADLINE_NOTICE = Object.freeze({
+  code: null,
+  severity: "info",
+  scope: "informational",
+  itemId: null,
+  field: null,
+  message:
+    "Gross amounts only (before deductions). Verify applicable statutory payment deadlines and legal eligibility independently.",
+});
+
+function formatAmount(amount) {
+  return Number(amount).toFixed(2);
+}
+
+function getIssueCodes(issues) {
+  return [...new Set(issues.map((issue) => issue.code).filter(Boolean))];
+}
+
+function classifyEmploymentGate(employmentIssues) {
+  const hasError = employmentIssues.some((issue) => issue.severity === "error");
+  const hasFundamentalReview = employmentIssues.some(
+    (issue) =>
+      issue.severity === "review" &&
+      (issue.field === "employment-verified" ||
+        issue.field === "termination-reason" ||
+        issue.field === "employment-start" ||
+        issue.field === "termination-date"),
+  );
+  const hasStatutoryStatusReview = employmentIssues.some(
+    (issue) =>
+      issue.severity === "review" &&
+      (issue.field === "probation-status" || issue.field === "continuous-contract"),
+  );
+
+  return {
+    hasError,
+    hasFundamentalReview,
+    hasStatutoryStatusReview,
+    blocksCoreEntitlements: hasError || hasFundamentalReview || hasStatutoryStatusReview,
+    blocksOtherPayments: hasError || hasFundamentalReview,
+  };
+}
+
+function buildErrorOrReviewLine({
+  id,
+  itemId,
+  group,
+  label,
+  rowIndex = null,
+  status,
+  issues,
+  reason = null,
+}) {
+  return {
+    id,
+    itemId,
+    group,
+    label,
+    ...(rowIndex !== null ? { rowIndex } : {}),
+    status,
+    amount: null,
+    issueCodes: getIssueCodes(issues),
+    issues,
+    calculation: null,
+    ...(reason ? { reason } : {}),
+  };
+}
+
+function buildNotApplicableLine({ id, itemId, group, label, issues = [], reason }) {
+  return {
+    id,
+    itemId,
+    group,
+    label,
+    status: "notApplicable",
+    amount: 0,
+    issueCodes: getIssueCodes(issues),
+    issues,
+    calculation: null,
+    reason,
+  };
+}
+
+function runCalculatorSafely({ id, itemId, group, label, rowIndex = null, compute }) {
+  try {
+    const { amount, calculation } = compute();
+    const rounded = fromCents(toRoundedCents(amount));
+    return {
+      line: {
+        id,
+        itemId,
+        group,
+        label,
+        ...(rowIndex !== null ? { rowIndex } : {}),
+        status: "calculated",
+        amount: rounded,
+        issueCodes: [],
+        issues: [],
+        calculation,
+      },
+      extraIssues: [],
+      technicalError: false,
+    };
+  } catch (error) {
+    if (error instanceof SalaryOverpaymentError) {
+      const issue = {
+        item: "proratedSalary",
+        itemId: "finalSalary",
+        field: "salary-already-paid",
+        severity: "review",
+        scope: "entitlement",
+        code: "W018",
+        reason: "salaryOverpayment",
+        errorCategory: "domain",
+        message: error.message,
+      };
+      return {
+        line: buildErrorOrReviewLine({
+          id,
+          itemId,
+          group,
+          label,
+          rowIndex,
+          status: "reviewRequired",
+          issues: [issue],
+          reason: "Final salary overpayment requires manual review; no automatic recovery.",
+        }),
+        extraIssues: [issue],
+        technicalError: false,
+      };
+    }
+
+    if (error instanceof RangeError) {
+      const issue = {
+        item: itemId,
+        itemId,
+        field: null,
+        severity: "error",
+        code: "ERR003",
+        reason: "domainCalculationError",
+        errorCategory: "domain",
+        message: error.message,
+      };
+      return {
+        line: buildErrorOrReviewLine({
+          id,
+          itemId,
+          group,
+          label,
+          rowIndex,
+          status: "error",
+          issues: [issue],
+        }),
+        extraIssues: [issue],
+        technicalError: false,
+      };
+    }
+
+    const issue = {
+      item: itemId,
+      itemId,
+      field: null,
+      severity: "error",
+      code: "ERR_TECHNICAL",
+      reason: "technicalCalculationError",
+      errorCategory: "technical",
+      message: `Unexpected technical error while calculating ${label}.`,
+    };
+    return {
+      line: buildErrorOrReviewLine({
+        id,
+        itemId,
+        group,
+        label,
+        rowIndex,
+        status: "error",
+        issues: [issue],
+      }),
+      extraIssues: [issue],
+      technicalError: true,
+    };
+  }
+}
+
+function buildPriorWagesPayment(lineValidation, employmentGate, employmentIssues, calc) {
+  const meta = { id: "priorWages", itemId: "priorWages", group: "priorWages", label: "Prior Wages" };
+  if (!lineValidation.calculationEligible) {
+    const issues = employmentGate.blocksCoreEntitlements
+      ? [...lineValidation.issues, ...employmentIssues]
+      : lineValidation.issues;
+    return {
+      line: buildErrorOrReviewLine({
+        ...meta,
+        status: lineValidation.status === "error" ? "error" : "reviewRequired",
+        issues,
+      }),
+      extraIssues: [],
+      technicalError: false,
+    };
+  }
+
+  const { previousOutstandingWages } = lineValidation.calculationInput;
+  return runCalculatorSafely({
+    ...meta,
+    compute() {
+      const amount = calc.calculateOutstandingSalary(previousOutstandingWages);
+      return {
+        amount,
+        calculation: {
+          formula: "Verified prior-period outstanding wages",
+          inputs: { previousOutstandingWages },
+          steps: [`${formatAmount(previousOutstandingWages)} = ${formatAmount(amount)}`],
+        },
+      };
+    },
+  });
+}
+
+function buildFinalSalaryPayment(lineValidation, salary, employmentGate, employmentIssues, calc) {
+  const meta = { id: "finalSalary", itemId: "finalSalary", group: "finalSalary", label: "Final Salary" };
+  if (!lineValidation.calculationEligible) {
+    const issues = employmentGate.blocksCoreEntitlements
+      ? [...lineValidation.issues, ...employmentIssues]
+      : lineValidation.issues;
+    return {
+      line: buildErrorOrReviewLine({
+        ...meta,
+        status: lineValidation.status === "error" ? "error" : "reviewRequired",
+        issues,
+      }),
+      extraIssues: [],
+      technicalError: false,
+    };
+  }
+
+  const input = lineValidation.calculationInput;
+  return runCalculatorSafely({
+    ...meta,
+    compute() {
+      const amount = calc.calculateProratedSalary(input);
+      if (input.isFullMonth) {
+        return {
+          amount,
+          calculation: {
+            formula: "Monthly basic salary − Salary already paid",
+            inputs: {
+              monthlyBasicSalary: input.monthlyBasicSalary,
+              isFullMonth: true,
+              salaryAlreadyPaid: input.salaryAlreadyPaid,
+            },
+            steps: [
+              `${formatAmount(input.monthlyBasicSalary)} − ${formatAmount(input.salaryAlreadyPaid)} = ${formatAmount(amount)}`,
+            ],
+          },
+        };
+      }
+
+      const entitlement = calc.prorateMoney(
+        input.monthlyBasicSalary,
+        input.payableDays,
+        input.prorationDivisor,
+      );
+      return {
+        amount,
+        calculation: {
+          formula:
+            "RoundHalfUp(Monthly basic salary × Payable days ÷ Proration divisor) − Salary already paid",
+          inputs: {
+            monthlyBasicSalary: input.monthlyBasicSalary,
+            isFullMonth: false,
+            prorationMethod: salary.prorationMethod,
+            payableDays: input.payableDays,
+            prorationDivisor: input.prorationDivisor,
+            salaryAlreadyPaid: input.salaryAlreadyPaid,
+          },
+          steps: [
+            `RoundHalfUp(${formatAmount(input.monthlyBasicSalary)} × ${input.payableDays} ÷ ${input.prorationDivisor}) = ${formatAmount(entitlement)}`,
+            `${formatAmount(entitlement)} − ${formatAmount(input.salaryAlreadyPaid)} = ${formatAmount(amount)}`,
+          ],
+        },
+      };
+    },
+  });
+}
+
+function buildEmployerPilonPayment(lineValidation, notice, employmentGate, employmentIssues, calc) {
+  const meta = { id: "employerPilon", itemId: "employerPilon", group: "employerPilon", label: "Employer PILON" };
+  if (lineValidation.status === "error") {
+    return {
+      line: buildErrorOrReviewLine({ ...meta, status: "error", issues: lineValidation.issues }),
+      extraIssues: [],
+      technicalError: false,
+    };
+  }
+
+  if (employmentGate.blocksCoreEntitlements) {
+    const status = employmentGate.hasError ? "error" : "reviewRequired";
+    return {
+      line: buildErrorOrReviewLine({
+        ...meta,
+        status,
+        issues: [...lineValidation.issues, ...employmentIssues],
+        reason: "Employment qualification or verification must be resolved before PILON can be finalized.",
+      }),
+      extraIssues: [],
+      technicalError: false,
+    };
+  }
+
+  if (lineValidation.status === "notApplicable") {
+    const reason =
+      notice.payingParty === "employee"
+        ? "Employee-payable PILON is flagged for deduction review and is not automatically deducted."
+        : "No employer-payable PILON confirmed.";
+    return {
+      line: buildNotApplicableLine({ ...meta, issues: lineValidation.issues, reason }),
+      extraIssues: [],
+      technicalError: false,
+    };
+  }
+
+  if (!lineValidation.calculationEligible) {
+    return {
+      line: buildErrorOrReviewLine({
+        ...meta,
+        status: "reviewRequired",
+        issues: lineValidation.issues,
+      }),
+      extraIssues: [],
+      technicalError: false,
+    };
+  }
+
+  const input = lineValidation.calculationInput;
+  return runCalculatorSafely({
+    ...meta,
+    compute() {
+      const amount = calc.calculatePaymentInLieuOfNotice(input);
+      const isMonthly = input.noticePeriodUnit === "months";
+      return {
+        amount,
+        calculation: {
+          formula: isMonthly
+            ? "Average monthly wages × Outstanding notice months"
+            : "Average daily wages × Normally payable days",
+          inputs: { ...input },
+          steps: [
+            `${input.averageWages} × ${input.outstandingNoticePeriod} = ${formatAmount(amount)}`,
+          ],
+        },
+      };
+    },
+  });
+}
+
+function buildStatutoryLeavePayment(lineValidation, employmentGate, employmentIssues, calc) {
+  const meta = {
+    id: "statutoryLeave",
+    itemId: "statutoryLeave",
+    group: "annualLeave",
+    label: "Statutory Annual Leave",
+  };
+  if (lineValidation.status === "error") {
+    return {
+      line: buildErrorOrReviewLine({ ...meta, status: "error", issues: lineValidation.issues }),
+      extraIssues: [],
+      technicalError: false,
+    };
+  }
+
+  if (employmentGate.blocksCoreEntitlements) {
+    const status = employmentGate.hasError ? "error" : "reviewRequired";
+    return {
+      line: buildErrorOrReviewLine({
+        ...meta,
+        status,
+        issues: [...lineValidation.issues, ...employmentIssues],
+        reason: "Employment qualification or verification must be resolved before statutory annual leave can be finalized.",
+      }),
+      extraIssues: [],
+      technicalError: false,
+    };
+  }
+
+  if (!lineValidation.calculationEligible) {
+    return {
+      line: buildErrorOrReviewLine({
+        ...meta,
+        status: "reviewRequired",
+        issues: lineValidation.issues,
+      }),
+      extraIssues: [],
+      technicalError: false,
+    };
+  }
+
+  const input = lineValidation.calculationInput;
+  return runCalculatorSafely({
+    ...meta,
+    compute() {
+      const amount = calc.calculateStatutoryLeavePayment(input);
+      const isZeroDays =
+        input.accruedStatutoryDays === 0 && input.proRataStatutoryDays === 0;
+      return {
+        amount,
+        calculation: {
+          formula: "(Accrued statutory days + Pro-rata statutory days) × Average daily wages",
+          inputs: { ...input },
+          steps: isZeroDays
+            ? ["(0 + 0) days = 0.00 (daily rate not required for verified zero days)"]
+            : [
+                `(${input.accruedStatutoryDays} + ${input.proRataStatutoryDays}) × ${input.statutoryDailyRate} = ${formatAmount(amount)}`,
+              ],
+        },
+      };
+    },
+  });
+}
+
+function buildContractualLeavePayment(lineValidation, employmentGate, employmentIssues, calc) {
+  const meta = {
+    id: "contractualLeave",
+    itemId: "contractualLeave",
+    group: "annualLeave",
+    label: "Contractual Annual Leave",
+  };
+  if (lineValidation.status === "error") {
+    return {
+      line: buildErrorOrReviewLine({ ...meta, status: "error", issues: lineValidation.issues }),
+      extraIssues: [],
+      technicalError: false,
+    };
+  }
+
+  if (employmentGate.blocksCoreEntitlements) {
+    const status = employmentGate.hasError ? "error" : "reviewRequired";
+    return {
+      line: buildErrorOrReviewLine({
+        ...meta,
+        status,
+        issues: [...lineValidation.issues, ...employmentIssues],
+        reason: "Employment qualification or verification must be resolved before contractual annual leave can be finalized.",
+      }),
+      extraIssues: [],
+      technicalError: false,
+    };
+  }
+
+  if (!lineValidation.calculationEligible) {
+    return {
+      line: buildErrorOrReviewLine({
+        ...meta,
+        status: "reviewRequired",
+        issues: lineValidation.issues,
+      }),
+      extraIssues: [],
+      technicalError: false,
+    };
+  }
+
+  const input = lineValidation.calculationInput;
+  return runCalculatorSafely({
+    ...meta,
+    compute() {
+      const amount = calc.calculateContractualLeavePayment(input);
+      const isZeroDays = input.contractualLeaveDays === 0;
+      return {
+        amount,
+        calculation: {
+          formula: "Additional contractual leave days × Contractual daily rate",
+          inputs: { ...input },
+          steps: isZeroDays
+            ? ["0 days = 0.00 (daily rate not required for verified zero days)"]
+            : [
+                `${input.contractualLeaveDays} × ${input.contractualDailyRate} = ${formatAmount(amount)}`,
+              ],
+        },
+      };
+    },
+  });
+}
+
+function buildOtherPaymentLines(otherValidation, rawItems, employmentGate, employmentIssues, calc) {
+  if (otherValidation.status === "error" && otherValidation.rows.length === 0) {
+    return {
+      lines: [
+        buildErrorOrReviewLine({
+          id: "otherPayments",
+          itemId: "otherPayments",
+          group: "otherPayments",
+          label: "Other Payments",
+          status: "error",
+          issues: otherValidation.issues,
+        }),
+      ],
+      extraIssues: [],
+      technicalError: false,
+    };
+  }
+
+  if (otherValidation.rows.length === 0) {
+    if (otherValidation.status === "notApplicable" && !employmentGate.blocksOtherPayments) {
+      return {
+        lines: [
+          buildNotApplicableLine({
+            id: "otherPayments",
+            itemId: "otherPayments",
+            group: "otherPayments",
+            label: "Other Payments",
+            reason: "No other payments confirmed.",
+          }),
+        ],
+        extraIssues: [],
+        technicalError: false,
+      };
+    }
+
+    return {
+      lines: [
+        buildErrorOrReviewLine({
+          id: "otherPayments",
+          itemId: "otherPayments",
+          group: "otherPayments",
+          label: "Other Payments",
+          status: employmentGate.hasError ? "error" : "reviewRequired",
+          issues: employmentGate.blocksOtherPayments
+            ? [...otherValidation.issues, ...employmentIssues]
+            : otherValidation.issues,
+        }),
+      ],
+      extraIssues: [],
+      technicalError: false,
+    };
+  }
+
+  const lines = [];
+  const extraIssues = [];
+  let technicalError = false;
+
+  for (const row of otherValidation.rows) {
+    const rawRow = Array.isArray(rawItems) ? rawItems[row.rowIndex] : null;
+    const rawName = typeof rawRow?.name === "string" ? rawRow.name.trim() : "";
+    const meta = {
+      id: `otherPayment:${row.rowIndex}`,
+      itemId: "otherPayments",
+      group: "otherPayments",
+      rowIndex: row.rowIndex,
+      label: rawName || `Other Payment #${row.rowIndex + 1}`,
+    };
+
+    if (row.status === "error") {
+      lines.push(buildErrorOrReviewLine({ ...meta, status: "error", issues: row.issues }));
+      continue;
+    }
+
+    if (employmentGate.blocksOtherPayments) {
+      lines.push(
+        buildErrorOrReviewLine({
+          ...meta,
+          status: employmentGate.hasError ? "error" : "reviewRequired",
+          issues: [...row.issues, ...employmentIssues],
+          reason: "Employment verification or scope must be resolved before including other payments.",
+        }),
+      );
+      continue;
+    }
+
+    if (!row.calculationEligible) {
+      lines.push(
+        buildErrorOrReviewLine({ ...meta, status: "reviewRequired", issues: row.issues }),
+      );
+      continue;
+    }
+
+    const input = row.calculationInput;
+    const computed = runCalculatorSafely({
+      ...meta,
+      compute() {
+        const result = calc.calculateOtherPayments([input]);
+        const amount = result.totalOtherPayments;
+        return {
+          amount,
+          calculation: {
+            formula: "Verified individual other payment amount",
+            inputs: { name: input.name, amount: input.amount },
+            steps: [`${input.name}: ${formatAmount(input.amount)} = ${formatAmount(amount)}`],
+          },
+        };
+      },
+    });
+    lines.push(computed.line);
+    extraIssues.push(...computed.extraIssues);
+    technicalError = technicalError || computed.technicalError;
+  }
+
+  return { lines, extraIssues, technicalError };
+}
+
+function sumCalculatedLinesInCents(lines) {
+  let totalCents = 0;
+  for (const line of lines) {
+    if (line.status !== "calculated") {
+      continue;
+    }
+    const lineCents = toRoundedCents(line.amount);
+    totalCents += lineCents;
+    if (!Number.isSafeInteger(totalCents)) {
+      throw new RangeError("Total payment exceeds the supported range.");
+    }
+  }
+  return totalCents;
+}
+
+function buildPresentationGroups(payments, otherValidation) {
+  const leaveLines = payments.filter((line) => line.group === "annualLeave");
+  const calculatedLeave = leaveLines.filter((line) => line.status === "calculated");
+  const annualLeaveAmount =
+    calculatedLeave.length > 0
+      ? fromCents(sumCalculatedLinesInCents(calculatedLeave))
+      : null;
+
+  const otherLines = payments.filter((line) => line.group === "otherPayments");
+  const calculatedOther = otherLines.filter((line) => line.status === "calculated");
+  const otherNotApplicable =
+    otherLines.length === 1 && otherLines[0].status === "notApplicable";
+  const otherAmount = otherNotApplicable
+    ? 0
+    : calculatedOther.length > 0
+      ? fromCents(sumCalculatedLinesInCents(calculatedOther))
+      : null;
+
+  return {
+    annualLeave: {
+      presentationOnly: true,
+      lineIds: leaveLines.map((line) => line.id),
+      calculatedCount: calculatedLeave.length,
+      totalCount: leaveLines.length,
+      isComplete: leaveLines.length > 0 && calculatedLeave.length === leaveLines.length,
+      amount: annualLeaveAmount,
+    },
+    otherPayments: {
+      presentationOnly: true,
+      lineIds: otherLines.map((line) => line.id),
+      calculatedCount: calculatedOther.length,
+      totalCount: otherLines.length,
+      completenessVerified: otherValidation?.completenessVerified === true,
+      isComplete:
+        otherNotApplicable ||
+        (otherValidation?.completenessVerified === true &&
+          otherLines.length > 0 &&
+          calculatedOther.length === otherLines.length),
+      amount: otherAmount,
+    },
+  };
+}
+
+// Pure contract aggregator: sums only leaf Calculated lines (never group roll-ups).
+export function aggregatePaymentResult({
+  inputRevision,
+  payments,
+  issues,
+  notices = [MPF_SCOPE_NOTICE, PAYMENT_DEADLINE_NOTICE],
+  otherValidation = null,
+  technicalError = false,
+}) {
+  const allIssues = [...issues];
+  const calculatedLines = payments.filter((line) => line.status === "calculated");
+  const allNotApplicable =
+    payments.length > 0 && payments.every((line) => line.status === "notApplicable");
+
+  let summedAmount = null;
+  let overflowError = false;
+  if (calculatedLines.length > 0) {
+    try {
+      summedAmount = fromCents(sumCalculatedLinesInCents(calculatedLines));
+    } catch (error) {
+      overflowError = true;
+      allIssues.push({
+        item: "finalPayment",
+        itemId: null,
+        field: null,
+        severity: "error",
+        code: "ERR003",
+        reason: "aggregationOverflow",
+        errorCategory: error instanceof RangeError ? "domain" : "technical",
+        message: error.message,
+      });
+    }
+  }
+
+  const hasBlockingError =
+    technicalError ||
+    overflowError ||
+    allIssues.some((issue) => issue.severity === "error") ||
+    payments.some((line) => line.status === "error");
+
+  const hasEntitlementReview =
+    allIssues.some(
+      (issue) => issue.severity === "review" && issue.scope === "entitlement",
+    ) || payments.some((line) => line.status === "reviewRequired");
+
+  const hasDeductionReview = allIssues.some(
+    (issue) => issue.severity === "review" && issue.scope === "deduction",
+  );
+  const hasPaymentReleaseReview = allIssues.some(
+    (issue) => issue.severity === "review" && issue.scope === "paymentRelease",
+  );
+
+  let status;
+  let total;
+  let message;
+
+  if (hasBlockingError) {
+    status = "error";
+    total = { type: null, label: null, amount: null };
+    message = "Resolve validation or calculation errors before a payment total can be shown.";
+  } else if (allNotApplicable) {
+    status = "reviewRequired";
+    total = { type: null, label: null, amount: null };
+    message = "All payment items are Not Applicable. Re-verify applicability before completing.";
+  } else if (hasEntitlementReview && calculatedLines.length === 0) {
+    status = "reviewRequired";
+    total = { type: null, label: null, amount: null };
+    message = "No amount can be calculated yet.";
+  } else if (hasEntitlementReview && calculatedLines.length > 0) {
+    status = "reviewRequired";
+    total = {
+      type: "calculatedSubtotal",
+      label: "Calculated Subtotal",
+      amount: summedAmount,
+    };
+    message =
+      "Calculated Subtotal includes independently verified items only. Resolve remaining entitlement reviews for a complete Gross Final Payment.";
+  } else if (calculatedLines.length > 0 && (hasDeductionReview || hasPaymentReleaseReview)) {
+    status = "reviewRequired";
+    total = {
+      type: "grossFinalPayment",
+      label: "Gross Final Payment",
+      amount: summedAmount,
+    };
+    message =
+      "Gross Final Payment before deductions. Complete deduction or payment release reviews before releasing funds.";
+  } else if (calculatedLines.length > 0) {
+    status = "completed";
+    total = {
+      type: "grossFinalPayment",
+      label: "Gross Final Payment",
+      amount: summedAmount,
+    };
+    message =
+      "Gross Final Payment before applicable deductions. Verify statutory rules and payment deadlines independently.";
+  } else {
+    status = "reviewRequired";
+    total = { type: null, label: null, amount: null };
+    message = "No amount can be calculated yet.";
+  }
+
+  let groups = null;
+  if (!hasBlockingError) {
+    try {
+      groups = buildPresentationGroups(payments, otherValidation);
+    } catch {
+      groups = null;
+    }
+  }
+
+  return {
+    inputRevision,
+    isStale: false,
+    hasTechnicalError: technicalError,
+    currency: "HKD",
+    status,
+    message,
+    total,
+    reviewScopes: {
+      entitlement: hasEntitlementReview,
+      deduction: hasDeductionReview,
+      paymentRelease: hasPaymentReleaseReview,
+    },
+    payments,
+    groups,
+    issues: allIssues,
+    notices,
+  };
+}
+
+export function buildFinalPaymentResult(
+  data,
+  { inputRevision, revisionTracker = null, calculators = null } = {},
+) {
+  const effectiveRevision =
+    inputRevision !== undefined
+      ? inputRevision
+      : revisionTracker
+        ? revisionTracker.getRevision()
+        : 0;
+
+  if (!Number.isSafeInteger(effectiveRevision) || effectiveRevision < 0) {
+    return {
+      inputRevision: null,
+      isStale: false,
+      hasTechnicalError: true,
+      currency: "HKD",
+      status: "error",
+      message: "Invalid input revision.",
+      total: { type: null, label: null, amount: null },
+      reviewScopes: { entitlement: false, deduction: false, paymentRelease: false },
+      payments: [],
+      groups: null,
+      issues: [
+        {
+          item: null,
+          itemId: null,
+          field: null,
+          severity: "error",
+          code: "ERR_TECHNICAL",
+          reason: "invalidInputRevision",
+          errorCategory: "technical",
+          message: "Input revision must be a non-negative safe integer.",
+        },
+      ],
+      notices: [MPF_SCOPE_NOTICE, PAYMENT_DEADLINE_NOTICE],
+    };
+  }
+
+  if (revisionTracker && !revisionTracker.isResultCurrent({ inputRevision: effectiveRevision })) {
+    return {
+      inputRevision: effectiveRevision,
+      isStale: true,
+      hasTechnicalError: false,
+      currency: "HKD",
+      status: "error",
+      message: "Input snapshot is stale. Recalculate from the latest inputs.",
+      total: { type: null, label: null, amount: null },
+      reviewScopes: { entitlement: false, deduction: false, paymentRelease: false },
+      payments: [],
+      groups: null,
+      issues: [
+        {
+          item: null,
+          itemId: null,
+          field: null,
+          severity: "error",
+          code: "ERR_STALE_REVISION",
+          reason: "staleInputRevision",
+          errorCategory: "revision",
+          message: "Submitted inputRevision does not match the current revision.",
+        },
+      ],
+      notices: [MPF_SCOPE_NOTICE, PAYMENT_DEADLINE_NOTICE],
+    };
+  }
+
+  const calc = calculators
+    ? { ...DEFAULT_CALCULATORS, ...calculators }
+    : DEFAULT_CALCULATORS;
+
+  let workspace;
+  try {
+    workspace = validateWorkspace(data, { mode: "calculate" });
+  } catch (error) {
+    return {
+      inputRevision: effectiveRevision,
+      isStale: false,
+      hasTechnicalError: true,
+      currency: "HKD",
+      status: "error",
+      message: "Unexpected technical error while validating inputs.",
+      total: { type: null, label: null, amount: null },
+      reviewScopes: { entitlement: false, deduction: false, paymentRelease: false },
+      payments: [],
+      groups: null,
+      issues: [
+        {
+          item: null,
+          itemId: null,
+          field: null,
+          severity: "error",
+          code: "ERR_TECHNICAL",
+          reason: "technicalValidationError",
+          errorCategory: "technical",
+          message: error instanceof Error ? error.message : "Unexpected validation error.",
+        },
+      ],
+      notices: [MPF_SCOPE_NOTICE, PAYMENT_DEADLINE_NOTICE],
+    };
+  }
+
+  const employmentIssues = workspace.sections.employment.issues;
+  const employmentGate = classifyEmploymentGate(employmentIssues);
+
+  const priorWagesRes = buildPriorWagesPayment(
+    workspace.payments.priorWages,
+    employmentGate,
+    employmentIssues,
+    calc,
+  );
+  const finalSalaryRes = buildFinalSalaryPayment(
+    workspace.payments.finalSalary,
+    data.salary,
+    employmentGate,
+    employmentIssues,
+    calc,
+  );
+  const employerPilonRes = buildEmployerPilonPayment(
+    workspace.payments.employerPilon,
+    data.notice,
+    employmentGate,
+    employmentIssues,
+    calc,
+  );
+  const statutoryLeaveRes = buildStatutoryLeavePayment(
+    workspace.payments.statutoryLeave,
+    employmentGate,
+    employmentIssues,
+    calc,
+  );
+  const contractualLeaveRes = buildContractualLeavePayment(
+    workspace.payments.contractualLeave,
+    employmentGate,
+    employmentIssues,
+    calc,
+  );
+  const otherPaymentsRes = buildOtherPaymentLines(
+    workspace.payments.otherPayments,
+    data.otherPayments?.items,
+    employmentGate,
+    employmentIssues,
+    calc,
+  );
+
+  const payments = [
+    priorWagesRes.line,
+    finalSalaryRes.line,
+    employerPilonRes.line,
+    statutoryLeaveRes.line,
+    contractualLeaveRes.line,
+    ...otherPaymentsRes.lines,
+  ];
+
+  const extraIssues = [
+    ...priorWagesRes.extraIssues,
+    ...finalSalaryRes.extraIssues,
+    ...employerPilonRes.extraIssues,
+    ...statutoryLeaveRes.extraIssues,
+    ...contractualLeaveRes.extraIssues,
+    ...otherPaymentsRes.extraIssues,
+  ];
+
+  const technicalError =
+    priorWagesRes.technicalError ||
+    finalSalaryRes.technicalError ||
+    employerPilonRes.technicalError ||
+    statutoryLeaveRes.technicalError ||
+    contractualLeaveRes.technicalError ||
+    otherPaymentsRes.technicalError;
+
+  const result = aggregatePaymentResult({
+    inputRevision: effectiveRevision,
+    payments,
+    issues: [...workspace.issues, ...extraIssues],
+    notices: [MPF_SCOPE_NOTICE, PAYMENT_DEADLINE_NOTICE],
+    otherValidation: workspace.payments.otherPayments,
+    technicalError,
+  });
+
+  if (revisionTracker) {
+    revisionTracker.attachResult(result);
+  }
+
+  return result;
+}

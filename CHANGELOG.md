@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — Step 5.3
+
+- Added DOM-decoupled Final Payment Result Builder (`application/result-builder.js`) orchestrating Calculate-mode validation (`validateWorkspace`), Global Employment Gate and existing core calculation modules (`salary.js`, `notice.js`, `annual-leave.js`, `other-payments.js`, `money.js`).
+- Implemented H04 aggregation controls: per-line statuses (`calculated`, `notApplicable`, `reviewRequired`, `error`), leaf-only cent summation without double-counting presentation roll-ups, Blocking Error suppression, All Not Applicable review, Gross vs Calculated Subtotal precedence, and F002 overpayment / employee PILON non-deduction safeguards.
+- Separated `W005` MPF general scope notice (`notices[]`, informational) from unresolved Deduction Review (`W006`, `W008`) so `W005` never degrades `completed` results.
+- Enforced `inputRevision` result binding with stale-revision rejection (`ERR_STALE_REVISION`) and explicit distinction between expected domain errors and unexpected technical errors (`ERR_TECHNICAL`).
+- Kept Calculate, Reset, Copy Summary and full UI result rendering disabled pending the UI integration step.
+
 ## Unreleased — Step 5.2.4
 
 - Connected Employment and Salary verification progress to actual application validation via `application/validation-coordinator.js`, completing H01 across all six sections.

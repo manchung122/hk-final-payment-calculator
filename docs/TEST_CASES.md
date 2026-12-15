@@ -87,3 +87,13 @@ Executed on 2026-12-15 with synthetic inputs. Chrome headless passed **323/323**
 | IR027, IR032 (aligned to Step 5.2.4 controls), IR035–IR046 | Browser verification that blank/invalid Employment & Salary cannot confirm progress (VC02), conditional F001/F002, statutory leave and core-payment overlap controls (VC11), Other Payments completeness versus row eligibility, M04 invalidation across Employment, Salary, Notice, Statutory Leave, Contractual Leave and Other Payments while preserving unaffected confirmations (VC10), navigation preserving `inputRevision`, and disabled result actions. |
 
 Final Payment Result Builder, full gross/subtotal rendering, Calculate, Reset and Copy Summary remain pending for the next step.
+
+## Step 5.3 — Final Payment Result Builder regression evidence
+
+Executed on 2026-12-15 with synthetic inputs. Chrome headless passed **351/351** assertions across all thirteen test pages. Node.js passed **297/297** assertions across eleven JavaScript suites, counted separately.
+
+| Suite | Checks |
+|---|---|
+| RB01–RB28 | UAT001 numeric acceptance fixture (HK$37,600.00, VC01), full-month with Not Applicable PILON/Other Payments, partial review subtotal and qualified zero subtotal (VC06), all unknown (`null` total), all Not Applicable (`null` total), verified zero gross and unanswered checklist block (VC03/VC07), F002 overpayment boundary and exclusion without recovery (VC12), Blocking Error precedence over Review (VC09), Deduction-only (`W006`/`W008`), Payment Release-only (`W010`) and combined multi-scope reviews (VC08), Other Payments unconfirmed completeness (`W013`) and duplicate holds (`W014`, VC11), cross-module overlap holds (`W015`–`W017`), independent statutory/contractual leave, zero leave days with blank rates and weekly PILON (VC15), high-precision rates and anti-double-counting leaf sum, proration method policies (VC13), payroll/date mismatches (VC14), Global Employment Gate, `inputRevision` stale rejection, technical vs domain errors, aggregation overflow protection, and informational `W005` MPF scope notice separation. |
+
+UI result rendering, Calculate, Reset and Copy Summary end-to-end browser flows remain pending for the next step.

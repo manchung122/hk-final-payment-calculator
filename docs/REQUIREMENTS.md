@@ -43,6 +43,8 @@ Step 5.2.3 validates each Other Payments row and requires actual amounts with at
 
 Step 5.2.4 connects all six sections of Verification Progress to application validation, separates Other Payments individual-row accuracy from section completeness confirmation, adds explicit HR cross-module overlap confirmations (F001/F002, accrued/pro-rata statutory leave, Other Payments vs core modules), centralizes cross-section invalidation rules, and establishes the `inputRevision` foundation for future result invalidation. Calculate, Reset and Copy Summary remain disabled.
 
+Step 5.3 introduces the pure application-layer Final Payment Result Builder (`application/result-builder.js`) with Calculate-mode validation, per-line calculation breakdown, H04 gross/subtotal/error aggregation controls, informational `W005` MPF notice separation, Global Employment Gate, and `inputRevision` stale-result protection. UI result rendering, Calculate, Reset and Copy Summary remain disabled until the next UI integration step.
+
 Approved gap-analysis additions: Continuous Contract Status; Notice Given (Yes/No); Full/Partial Payroll Month; Salary Proration Verified; Average Wages Verified; Annual Leave Entitlements Verified; Tax Clearance Required; Special Termination Circumstances. Verification fields are independent, not assumed true. Continuous contract and other eligibility checks may be uncertain. Employee-payable PILON not deducted automatically. No name/HKID/employee ID required.
 
 ## Outputs
