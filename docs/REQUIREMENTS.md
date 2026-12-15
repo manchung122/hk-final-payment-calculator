@@ -70,9 +70,21 @@ Length of service display is informational, not a statutory eligibility determin
 ## Features and priorities
 Must: F001 Outstanding Salary; F002 Salary Proration; F003 PILON; F004 AL Pay; F005 Other Payments; F006 Gross/Subtotal; F007 Employment Information; F008 Conditional Inputs; F009 Validation; F010 Calculation Breakdown; F011 Eligibility Warnings; F012 Status; F013 Calculate/Recalculate; F014 Reset; F015 Copy Summary.
 
-Should: F016 Responsive Design; F017 Expand/Collapse Details; F018 Tooltips; F019 Official Links; F020 Version Display. Note: expansion was previously confirmed as an output action; retain it in v1 if feasible and confirm before deferring.
+Should: F016 Responsive Design; F017 Expand/Collapse Details; F018 Tooltips; F019 Official Links; F020 Version Display.
 
 Could: F021 Sample Data; F022 Dark Mode; F023 Copy Detailed Calculation; F024 Print-friendly Layout. No PDF/Excel export, batch processing or history in v1.
+
+### Implementation & verification status (v0.8.0 Development)
+
+| Feature | Priority | Implementation | Automated tests | Stage 6 manual UAT / legal gate |
+|---|---|---|---|---|
+| F001–F014 | Must | Implemented | Passed (Node.js & Chrome) | Manual UAT & legal review pending |
+| F015 Copy Summary | Must | Implemented (with manual fallback) | Passed (simulated Clipboard API) | Real OS clipboard test & UAT pending |
+| F016 Responsive Design | Should | Implemented (`styles.css` breakpoints) | Layout baseline verified in v0.7.0 | Multi-viewport visual UAT pending |
+| F017 Expand/Collapse Details | Should | Implemented (`<details>` breakdown) | Verified in `calculate-rendering` | Manual UX UAT pending |
+| F018 Tooltips | Should | Pending / deferred (basic inline help only) | Not applicable | Decide in Stage 6 / post-v0.8.0 |
+| F019 Official Links | Should | Pending / deferred (documented in `docs/` only) | Not applicable | Decide in Stage 6 / post-v0.8.0 |
+| F020 Version Display | Should | Implemented (`v0.8.0 Development` in header, footer & Copy Summary) | Verified in `summary-formatter` & `copy-summary` | Manual check in Stage 6 |
 
 ## Acceptance criteria
 | ID | Expected behaviour |
@@ -97,4 +109,4 @@ Could: F021 Sample Data; F022 Dark Mode; F023 Copy Detailed Calculation; F024 Pr
 | AC018 | Unanswered eligibility checks never assumed No |
 
 ## Flow and architecture
-Enter employment → salary → notice → leave → other payments → eligibility checks → validate → calculate modules → display status/results → review/copy. Errors return to input. Application controller (app.js), view (index.html, styles.css), modules (salary, notice, annual-leave, other-payments, validation, final-payment). Tests separate.
+Enter employment → salary → notice → leave → other payments → eligibility checks → validate → calculate modules → display status/results → review/copy/reset. Errors suppress totals and return to input. Layered architecture: presentation (`index.html`, `styles.css`), application entry (`app.js`), UI layer (`ui/`), DOM-decoupled validation/orchestration/formatting (`application/`), independent calculation utilities (`modules/`), and automated regression suites & runners (`tests/`).

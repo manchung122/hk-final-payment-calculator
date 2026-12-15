@@ -43,7 +43,7 @@ const copySummaryButton = document.getElementById("copy-summary");
 
 const versionLabel =
   document.querySelector(".app-header .version")?.textContent.trim() ||
-  "v0.7.0 Development";
+  "v0.8.0 Development";
 
 const defaultSection = "employment";
 

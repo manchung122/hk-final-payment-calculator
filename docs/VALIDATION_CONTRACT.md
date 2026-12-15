@@ -2,7 +2,7 @@
 
 **Product Owner-approved design policies — Legal review pending**
 
-FinalPay HK · Steps 5.2.0–5.4.3 · 2026-12-15
+FinalPay HK · v0.8.0 Development (Steps 5.2.0–5.5) · 2026-12-15
 
 This contract covers validation, payment eligibility for aggregation, and result visibility. It records the confirmed Step 5.2.0 design policies and maps Code Audit findings H01–H05 and M01–M06. The [requirements](REQUIREMENTS.md) and [business rules](BUSINESS_RULES.md) remain the baseline for comparison. §7 distinguishes unresolved legal questions and remaining Product Owner decisions from the confirmed design. All examples use synthetic data.
 
@@ -137,7 +137,9 @@ These decisions are software controls. Step 5.2.2 implements the PILON input and
 | **M03 · Zero leave with blank rates** | Require a daily rate only when the corresponding verified category has payable days. Verified zero days can produce a zero payment without fabricating an input rate. Unknown days remain subject to validation or Entitlement Review according to their applicability. |
 | **M04 · Incomplete cross-section invalidation** | Clear related confirmations after employment edits. Clear dependent PILON, annual leave and other confirmations when their wage basis changes. Invalidate the entire result for every calculation-affecting change. |
 | **M05 · Duplicated rules across layers** | Define shared applicability, validation and dependency rules in the application layer. Keep DOM reads, controls and rendering in the UI. Test submitted precision and applicability as well as visual field state. |
-| **M06 · Missing end-to-end result workflow** | Use one versioned result for worksheet, summary and Copy Summary. Map errors and review scopes before enabling Calculate. Verify invalidation, Reset and Copy Summary in a browser before enabling the flow. |
+| **M06 · Missing end-to-end result workflow** | Completed across Steps 5.3–5.4.3: one versioned Result Object drives Payment Summary, Calculation Details, Final Payment Worksheet, Warnings and Copy Summary, with Calculate, Reset and Copy Summary verified in Chrome Headless (simulated clipboard). Real OS clipboard and full manual UAT remain for Stage 6. |
+| **L01 · Documentation consistency** | Completed in Step 5.5: aligned `README.md`, `CHANGELOG.md`, `REQUIREMENTS.md`, `BUSINESS_RULES.md`, `VALIDATION_CONTRACT.md` and `TEST_CASES.md` to `v0.8.0 Development` while preserving all open legal gates and pending manual UAT status. |
+| **L02 · Repeatable test runner** | Completed in Step 5.5: added portable, zero-dependency `tests/run-node-tests.mjs` and `tests/run-chrome-tests.mjs` with non-zero exit codes on any failure. |
 
 ## 5. Acceptance Criteria
 
@@ -185,7 +187,7 @@ These criteria specify future tests. Use synthetic inputs and assume all unrelat
 
 | Topic | Decision needed and implementation boundary |
 |---|---|
-| Evidence and audit details | Confirm field wording and acceptable evidence for clearing mismatched payroll periods, Custom bases, and cross-module overlaps. Define any future matching beyond the approved trimmed, English-case-insensitive name and equal-amount check. Confirm outstanding warning IDs and the wage-basis dependency catalogue. Do not infer a valid company exception from a checkbox alone. |
+| Evidence wording & future matching extensions | Confirm final HR wording for clearing mismatched payroll periods, Custom bases and cross-module overlaps during Stage 6 UAT. Define any future duplicate-matching beyond the approved trimmed, English-case-insensitive name and equal-amount check. Decide whether F018 (Tooltips) and F019 (in-app Official Links) will be added before v1.0.0. Do not infer a valid company exception from a checkbox alone. |
 
 ## 8. Step 5.2.1 Implementation Plan
 
@@ -307,3 +309,9 @@ These criteria specify future tests. Use synthetic inputs and assume all unrelat
 - Plain-text summary includes FinalPay HK version, Employment Summary (with informational length of service), Calculation Status, Gross Final Payment (explicitly not Net Payment or release approval) or Calculated Subtotal (explicitly incomplete entitlements), leaf payment breakdown (`—` for unknown, distinct `Not Applicable`), display-only group roll-ups marked not added again, all Review Issues & Warning IDs, `W005` MPF informational notice, payment-deadline reminder and Reference Only Disclaimer.
 - [ui/copy-summary.js](../ui/copy-summary.js) prefers `navigator.clipboard.writeText`, shows `"Payment summary copied to clipboard."` only after the promise resolves while the revision is still current (guarding against stale async completion), and provides a revision-bound read-only manual copy `<textarea>` fallback on permission denial, clipboard error, or unavailable API. No external network calls or `localStorage` writes occur.
 - Input edits and Reset immediately disable Copy Summary, clear copy status, and clear/hide manual copy text; navigation preserves valid copy eligibility.
+
+## 16. Step 5.5 Delivery Boundary — Technical Debt, Documentation & v0.8.0 Development
+
+- **L02 Portable Test Runners**: Added [tests/run-node-tests.mjs](../tests/run-node-tests.mjs) (with [tests/node-esm-loader.mjs](../tests/node-esm-loader.mjs)) and [tests/run-chrome-tests.mjs](../tests/run-chrome-tests.mjs). Both run from repository-relative paths with zero third-party packages and exit with a non-zero status code on any failure, duplicate test ID or missing test output.
+- **L01 Documentation Consistency**: Reconciled [README.md](../README.md), [CHANGELOG.md](../CHANGELOG.md), [REQUIREMENTS.md](REQUIREMENTS.md), [BUSINESS_RULES.md](BUSINESS_RULES.md), [VALIDATION_CONTRACT.md](VALIDATION_CONTRACT.md) and [TEST_CASES.md](TEST_CASES.md) so version labels (`v0.8.0 Development`), warning IDs (`W001–W018`), F001–F020 statuses and test records are mutually consistent without altering legal review gates or manual UAT status.
+- **v0.8.0 Development Positioning**: Feature Complete Development Prototype across all 15 Must Have features (F001–F015) and implemented Should Have features (F016, F017, F020). Not production ready; Stage 6 manual UAT, real OS clipboard verification and independent legal review remain required before any production consideration.

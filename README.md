@@ -1,23 +1,75 @@
-# HK HR Final Payment Calculator
+# FinalPay HK — Hong Kong Final Payment Calculator
 
-A portfolio project for Hong Kong HR, Compensation & Benefits and Payroll practitioners. English-language, browser-based, HKD. Target release: v1.0.0. Current state: project setup; no calculation engine yet.
+A portfolio project for Hong Kong HR, Compensation & Benefits and Payroll practitioners. English-language, browser-based, HKD, built with native HTML, CSS and ES Modules (zero frameworks, zero third-party runtime packages, zero backend or employee-data transmission).
+
+- **Current Version**: `v0.8.0 Development` (**Feature Complete Development Prototype** — not production ready)
+- **Target Release**: `v1.0.0` (pending Stage 6 manual UAT, real OS clipboard verification, and independent legal review)
 
 ## Scope
-Full-time monthly-paid employees, including permanent, fixed-term and probationary staff. Ordinary resignation, termination, contract expiry and probation termination, subject to eligibility checks. Calculates outstanding prior wages, outstanding final-period basic salary, employer-payable PILON, unused annual leave payment, and manually verified other payments. Displays gross payment or a clearly qualified subtotal, not net pay.
 
-Average wages, leave entitlement, notice requirements and other payment eligibility are manually verified inputs. No automatic MPF, deductions, severance, long service, offsetting, tax clearance or annual leave accrual. Special cases must be flagged for manual review.
+Full-time monthly-paid Hong Kong employees (permanent, fixed-term and probationary) across ordinary resignation, termination by employer, contract expiry and probation termination, subject to manual eligibility verification. Calculates:
+
+- **F001** Prior-period outstanding wages
+- **F002** Final-period basic salary (full month or verified proration policy, with overpayment review control)
+- **F003** Employer-payable PILON (whole months, or days/weeks via normally payable days; employee-payable PILON flagged via `W006` without automatic deduction)
+- **F004** Unused annual leave payment (independent statutory accrued/pro-rata and additional contractual lines)
+- **F005** Manually verified Other Payments (individual accuracy verification, section completeness verification, duplicate-payment detection and core-module overlap control)
+- **F006** Gross Final Payment or qualified Calculated Subtotal (never Net Pay), with `W005` informational MPF scope notice, `inputRevision` stale-result protection, Reset Form and Copy Payment Summary
+
+Average wages, leave entitlements, notice requirements, proration policy legality and other-payment eligibility are manually verified HR inputs. No automatic MPF, deductions, severance/long service payment, MPF offsetting, tax clearance or annual leave accrual. Special or uncertain cases are held in `Review Required`.
 
 ## Architecture
-HTML/CSS presentation, JavaScript application controller, independent calculation and validation modules. No backend, accounts, database or employee-data transmission. Use synthetic data only; do not store actual employee records in this repository.
 
-## Documents
+Strict separation of concerns using native browser ES Modules:
+
+- [index.html](index.html) & [styles.css](styles.css) — Hybrid Dashboard + Payroll Worksheet layout and responsive CSS design system (desktop, tablet, mobile).
+- [app.js](app.js) — Application entry point, section navigation, Calculate, Reset and Copy orchestration.
+- `ui/` — DOM input reading (`input-reader.js`), conditional field visibility (`form-controls.js`), dynamic Other Payments rows (`other-payments.js`), verification progress & dependency invalidation (`verification.js`), XSS-safe result rendering (`result-renderer.js`), and clipboard/manual-copy handling (`copy-summary.js`).
+- `application/` — DOM-decoupled validation (`validation-helpers.js`, `input-validation.js`, `notice-validation.js`, `annual-leave-validation.js`, `other-payments-validation.js`, `review-validation.js`, `cross-module-validation.js`), centralized dependency rules & `inputRevision` tracker (`data-dependencies.js`), workspace coordinator (`validation-coordinator.js`), Result Builder (`result-builder.js`), and plain-text summary formatter (`summary-formatter.js`).
+- `modules/` — Independent pure calculation and exact BigInt cent-precision monetary utilities (`money.js`, `validation.js`, `salary.js`, `notice.js`, `annual-leave.js`, `other-payments.js`, `final-payment.js`).
+- `tests/` — Unit, application-layer and browser integration test suites plus portable regression runners.
+- `docs/` — Requirements, Business Rules, Validation Contract and Test Cases.
+
+Use synthetic employee data only; never store or enter real employee personal data in this repository.
+
+## Running the App
+
+Browser ES Modules require serving over local HTTP (do not open `index.html` directly via `file://`):
+
+```bash
+python3 -m http.server 8000
+```
+
+Then open `http://127.0.0.1:8000/index.html` in a modern desktop or mobile browser. All calculations run locally in the browser with no external network requests and no `localStorage` writes.
+
+## Running Automated Regression Tests
+
+### Environment Requirements
+
+- **Node.js suites**: Node.js 18+ (zero npm packages required).
+- **Chrome browser suites**: Node.js 18+ and Google Chrome or Chromium installed locally (optional `CHROME_PATH` environment variable if installed in a non-standard location).
+
+### Commands
+
+```bash
+# Run all 12 JavaScript unit & application suites in Node.js (exits non-zero on failure)
+node tests/run-node-tests.mjs
+
+# Run all 17 browser test pages in Chrome Headless via an ephemeral local HTTP server
+node tests/run-chrome-tests.mjs
+```
+
+Browser Copy Summary tests (`tests/copy-summary.test.html`) use a simulated Clipboard API. Real OS system clipboard verification and full end-to-end manual UAT (`TC001–TC015`, `UAT001`) remain pending Stage 6.
+
+## Project Documents
+
+- [Development Guidelines (AGENTS.md)](AGENTS.md)
 - [Requirements](docs/REQUIREMENTS.md)
-- [Business rules](docs/BUSINESS_RULES.md)
-- [Test cases](docs/TEST_CASES.md)
+- [Business Rules](docs/BUSINESS_RULES.md)
+- [Validation & Result Contract](docs/VALIDATION_CONTRACT.md)
+- [Test Cases & Regression Evidence](docs/TEST_CASES.md)
 - [Changelog](CHANGELOG.md)
 
-## Running the app
-Not implemented yet. Local browser setup and module loading will be tested in Stage 2.5; no production use.
-
 ## Disclaimer
-Educational and portfolio prototype only. Not legal advice or a payroll-ready system. Statutory rules, contract terms, data accuracy and payment deadlines require independent verification. No software tests or professional legal review have been completed.
+
+**Educational and portfolio prototype only — not legal advice and not a production payroll system.** All statutory rules, Employment Ordinance (Cap. 57) section interpretations, company proration/rounding policies, MPF obligations, tax clearance rules and termination payment deadlines require independent verification and professional legal review before any real-world payroll use.

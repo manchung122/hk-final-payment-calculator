@@ -71,16 +71,28 @@ Required fields missing, impossible dates, negative amounts, invalid divisor or 
 | W002 | LSP not calculated / uncertain |
 | W003 | Average wages not verified |
 | W004 | AL entitlement not verified |
-| W005 | MPF not calculated (notice) |
-| W006 | Employee-payable PILON requires review |
+| W005 | MPF not calculated (informational scope notice; does not alter `Completed` status) |
+| W006 | Employee-payable PILON requires deduction review |
 | W007 | Other entitlements not calculated |
 | W008 | Deductions not calculated |
-| ERR001 | Invalid employment dates |
+| W009 | Salary proration method/basis not verified |
+| W010 | Tax clearance requires Payment Release Review (no deduction amount) |
+| W011 | Special termination circumstances require manual review |
+| W012 | Probation or continuous contract status uncertain / unverified |
+| W013 | Other Payments section completeness not confirmed |
+| W014 | Duplicate payment candidate within Other Payments requires HR confirmation |
+| W015 | Cross-module overlap between F001 and F002 not confirmed |
+| W016 | Cross-module overlap between accrued and pro-rata statutory AL not confirmed |
+| W017 | Cross-module overlap between Other Payments and core modules not confirmed |
+| W018 | Final salary overpayment or payroll-period / employment-date mismatch requires manual review |
+| ERR001 | Invalid employment or notice dates |
 | ERR002 | Missing required field |
-| ERR003 | Invalid numeric input |
+| ERR003 | Invalid numeric input or domain calculation overflow |
 | ERR004 | Invalid salary proration |
+| ERR_STALE_REVISION | Submitted input snapshot revision is stale |
+| ERR_TECHNICAL | Unexpected technical calculation/validation error (totals suppressed) |
 
-Additional warning IDs for unverified proration, tax clearance, special termination and continuous contract remain open. The Product Owner-approved [validation contract](VALIDATION_CONTRACT.md) refines the F002 software policy: round the period entitlement Half Up before subtracting the actual same-period amount paid. An overpayment puts F002 into Entitlement Review with a null amount. Independently verified items may still form a subtotal in the absence of blocking errors. This is a software control pending legal review.
+The Product Owner-approved [validation contract](VALIDATION_CONTRACT.md) defines the extended warning IDs `W009–W018` and refines the F002 software policy: round the period entitlement Half Up before subtracting the actual same-period amount paid. An overpayment puts F002 into Entitlement Review (`W018`) with a null amount. Independently verified items may still form a subtotal in the absence of blocking errors. These are software controls pending legal review.
 
 ## Official references and effective dates
 - [Employment Ordinance Cap. 57, Hong Kong e-Legislation](https://www.elegislation.gov.hk/hk/cap57) — section-level review pending.
@@ -91,4 +103,4 @@ Additional warning IDs for unverified proration, tax clearance, special terminat
 - General termination-payment deadline commonly seven days, with exceptions and other obligations; verify applicable deadline and statutory text before implementation.
 
 ## Open issues / review gates
-No legal professional review or executed software tests. Confirm statutory section citations, BR014, 2007 commencement, payment deadline exceptions, permissible company proration policies, service-date display, exact monetary rounding, warning codes and handling of special cases before relevant production logic. In-scope employee/reason does not certify every entitlement. Never use live payroll data for tests.
+Automated regression tests have been executed through `v0.8.0 Development` (see [TEST_CASES.md](TEST_CASES.md)), while Stage 6 manual UAT, real OS clipboard verification and independent legal professional review remain pending. Confirm statutory section citations, BR014 (no-notice reference date), 2007 commencement date, payment deadline exceptions, permissible company proration policies, service-date display, exact monetary rounding legality, SP/LSP and MPF offsetting transitional handling, IR56F/IR56G obligations, and special termination cases before any production payroll use. In-scope employee/reason does not certify every entitlement. Never use live payroll data for tests.

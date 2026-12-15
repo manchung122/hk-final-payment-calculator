@@ -132,3 +132,16 @@ Executed on 2026-12-15 with synthetic inputs (using a **simulated** Clipboard AP
 | CR16 (aligned to Step 5.4.3) | Confirms `#calculate-payment`, `#reset-form` and `#copy-summary` are all enabled when a valid Calculated Subtotal is displayed (`IR046` and `RI16` continue verifying `#copy-summary` is disabled when uncalculated or reset). |
 
 Real OS system clipboard paste verification and full manual UAT remain pending Product Owner execution.
+
+## Step 5.5 — Portable Test Runners & v0.8.0 Development regression evidence
+
+### Repeatable test runner usage (L02)
+- **Requirements**: Node.js 18+ for Node suites; Node.js 18+ and Google Chrome or Chromium (`CHROME_PATH` optional) for Chrome Headless suites. Zero external packages or personal paths required. Both scripts exit non-zero on any failure.
+- **Node.js command**: `node tests/run-node-tests.mjs`
+- **Chrome Headless command**: `node tests/run-chrome-tests.mjs`
+
+### v0.8.0 Development release verification (2026-12-15)
+Executed via the repository runners above with synthetic inputs (Copy Summary browser suite uses a simulated Clipboard API):
+- **Chrome Headless (17 pages)**: **416/416 passed** (`money` 20, `salary` 34, `notice` 19, `annual-leave` 24, `other-payments` 20, `final-payment` 24, `input-validation` 45, `notice-leave-validation` 34, `other-review-validation` 25, `verification-dependencies` 25, `result-builder` 28, `summary-formatter` 16, `input-reader` 46, `calculate-rendering` 16, `reset-invalidation` 16, `copy-summary` 16, `form-controls` 8).
+- **Node.js (12 suites)**: **314/314 passed** (all 12 `.test.js` suites, counted separately).
+- **Pending manual verification (Stage 6)**: Manual end-to-end execution of `TC001–TC015`, `UAT001`, real OS system clipboard paste verification, multi-viewport visual checks, and independent Hong Kong legal review.
