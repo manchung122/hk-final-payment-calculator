@@ -1,6 +1,10 @@
 import { multiplyMoney } from "./money.js";
 import { validateNonNegativeNumber } from "./validation.js";
 
+export function isSupportedNoticeQuantity(value) {
+  return Number.isSafeInteger(value) && value >= 0;
+}
+
 export function calculatePaymentInLieuOfNotice({
   noticePeriodUnit,
   outstandingNoticePeriod,
@@ -15,7 +19,7 @@ export function calculatePaymentInLieuOfNotice({
     "Outstanding notice period",
   );
 
-  if (!Number.isSafeInteger(outstandingNoticePeriod)) {
+  if (!isSupportedNoticeQuantity(outstandingNoticePeriod)) {
     throw new RangeError(
       "Fractional or unsupported notice period requires manual review.",
     );

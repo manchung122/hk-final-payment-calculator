@@ -1,18 +1,8 @@
-function isValidDate(value) {
-  if (
-    typeof value !== "string" ||
-    !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
-    value.startsWith("0000")
-  ) {
-    return false;
-  }
-
-  const date = new Date(`${value}T00:00:00Z`);
-
-  return (
-    Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value
-  );
-}
+import {
+  calculateProratedSalary,
+  SalaryOverpaymentError,
+} from "../modules/salary.js";
+import { createValidation, isValidDate, isNonNegativeNumber } from "./validation-helpers.js";
 
 function isValidMonth(value) {
   return (
@@ -22,58 +12,33 @@ function isValidMonth(value) {
   );
 }
 
-function isNonNegativeNumber(value) {
-  return Number.isFinite(value) && value >= 0;
+export function getCalendarDays(payrollMonth) {
+  if (!isValidMonth(payrollMonth)) {
+    return null;
+  }
+
+  const [year, month] = payrollMonth.split("-").map(Number);
+  const leapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const monthLengths = [31, leapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  return monthLengths[month - 1];
 }
 
 // ========================================
 // Employment and Salary Validation
 // ========================================
 
-export function validateEmploymentAndSalary(data) {
+export function validateEmploymentAndSalary(data, options) {
   const { employment, salary } = data;
-  const issues = [];
-
-  function addIssue(item, field, severity, message) {
-    issues.push({
-      item,
-      field,
-      severity,
-      message,
-    });
-  }
-
-  function validateDate(field, value) {
-    if (value === null) {
-      addIssue("employment", field, "review", "Date has not been provided.");
-    } else if (!isValidDate(value)) {
-      addIssue("employment", field, "error", "Invalid date.");
-    }
-  }
-
-  function validateChoice(item, field, value, choices) {
-    if (value === null) {
-      addIssue(item, field, "review", "Selection is required.");
-    } else if (!choices.includes(value)) {
-      addIssue(item, field, "error", "Unsupported selection.");
-    }
-  }
-
-  function validateNumber(item, field, value) {
-    if (value === null) {
-      addIssue(item, field, "review", "Value has not been provided.");
-    } else if (!isNonNegativeNumber(value)) {
-      addIssue(item, field, "error", "Value must be a non-negative number.");
-    }
-  }
+  const { issues, addIssue, addMissing, validateDate, validateChoice, validateNumber, validateCurrency } =
+    createValidation(options);
 
   // ========================================
   // Employment Information
   // ========================================
 
-  validateDate("employment-start", employment.startDate);
+  validateDate("employment", "employment-start", employment.startDate);
 
-  validateDate("termination-date", employment.terminationDate);
+  validateDate("employment", "termination-date", employment.terminationDate);
 
   if (
     isValidDate(employment.startDate) &&
@@ -85,6 +50,7 @@ export function validateEmploymentAndSalary(data) {
       "termination-date",
       "error",
       "Termination date cannot precede employment start date.",
+      { code: "ERR001" },
     );
   }
 
@@ -154,36 +120,39 @@ export function validateEmploymentAndSalary(data) {
   // F001 - Outstanding Salary
   // ========================================
 
-  validateNumber(
+  validateCurrency(
     "outstandingSalary",
     "previous-outstanding-wages",
     salary.previousOutstandingWages,
+    salary.currencyInputText?.previousOutstandingWages,
   );
 
   // ========================================
   // F002 - Current Period Salary
   // ========================================
 
-  validateNumber(
+  validateCurrency(
     "proratedSalary",
     "monthly-basic-salary",
     salary.monthlyBasicSalary,
+    salary.currencyInputText?.monthlyBasicSalary,
   );
 
-  validateNumber(
+  validateCurrency(
     "proratedSalary",
     "salary-already-paid",
     salary.salaryAlreadyPaid,
+    salary.currencyInputText?.salaryAlreadyPaid,
   );
 
-  if (salary.finalPayrollMonth === null) {
-    addIssue(
+  const calendarDays = getCalendarDays(salary.finalPayrollMonth);
+  if (salary.finalPayrollMonth == null) {
+    addMissing(
       "proratedSalary",
       "final-payroll-month",
-      "review",
       "Final payroll month is required.",
     );
-  } else if (!isValidMonth(salary.finalPayrollMonth)) {
+  } else if (calendarDays === null) {
     addIssue(
       "proratedSalary",
       "final-payroll-month",
@@ -207,6 +176,23 @@ export function validateEmploymentAndSalary(data) {
     "partial",
   ]);
 
+  if (
+    salary.payrollPeriod === "full" &&
+    calendarDays !== null &&
+    isValidDate(employment.startDate) &&
+    isValidDate(employment.terminationDate) &&
+    employment.startDate <= employment.terminationDate &&
+    (employment.startDate > `${salary.finalPayrollMonth}-01` ||
+      employment.terminationDate < `${salary.finalPayrollMonth}-${calendarDays}`)
+  ) {
+    addIssue(
+      "proratedSalary",
+      "payroll-period",
+      "review",
+      "Employment dates do not cover the selected full payroll month. Manual review required.",
+    );
+  }
+
   if (!salary.verified) {
     for (const item of ["outstandingSalary", "proratedSalary"]) {
       addIssue(
@@ -222,6 +208,7 @@ export function validateEmploymentAndSalary(data) {
   // Partial Month Validation
   // ========================================
 
+  let effectiveDivisor = salary.prorationDivisor;
   if (salary.payrollPeriod === "partial") {
     validateChoice(
       "proratedSalary",
@@ -230,47 +217,77 @@ export function validateEmploymentAndSalary(data) {
       ["calendar", "fixed-30", "working", "custom"],
     );
 
-    validateNumber("proratedSalary", "payable-days", salary.payableDays);
+    validateNumber("proratedSalary", "payable-days", salary.payableDays, "ERR004");
 
-    validateNumber(
-      "proratedSalary",
-      "proration-divisor",
-      salary.prorationDivisor,
-    );
+    const usesCalendar = salary.prorationMethod === "calendar";
+    if (usesCalendar && effectiveDivisor == null) {
+      effectiveDivisor = calendarDays;
+    } else if (
+      effectiveDivisor != null ||
+      ["fixed-30", "working", "custom"].includes(salary.prorationMethod)
+    ) {
+      validateNumber("proratedSalary", "proration-divisor", effectiveDivisor, "ERR004");
+    }
 
-    if (salary.prorationDivisor === 0) {
+    const hasPositiveDivisor = Number.isFinite(effectiveDivisor) && effectiveDivisor > 0;
+    if (effectiveDivisor === 0) {
       addIssue(
         "proratedSalary",
         "proration-divisor",
         "error",
         "Proration divisor must be greater than zero.",
+        { code: "ERR004" },
       );
-    }
-
-    if (
+    } else if (
+      hasPositiveDivisor &&
       isNonNegativeNumber(salary.payableDays) &&
-      isNonNegativeNumber(salary.prorationDivisor) &&
-      salary.payableDays > salary.prorationDivisor
+      salary.payableDays > effectiveDivisor
     ) {
       addIssue(
         "proratedSalary",
         "payable-days",
         "error",
         "Payable days cannot exceed the divisor.",
+        { code: "ERR004" },
       );
     }
 
     if (
       salary.prorationMethod === "fixed-30" &&
-      isNonNegativeNumber(salary.prorationDivisor) &&
-      salary.prorationDivisor !== 30
+      hasPositiveDivisor &&
+      effectiveDivisor !== 30
     ) {
       addIssue(
         "proratedSalary",
         "proration-divisor",
         "error",
         "Fixed 30 Days requires a divisor of 30.",
+        { code: "ERR004" },
       );
+    }
+
+    if (
+      usesCalendar &&
+      calendarDays !== null &&
+      hasPositiveDivisor &&
+      effectiveDivisor !== calendarDays
+    ) {
+      addIssue(
+        "proratedSalary",
+        "proration-divisor",
+        "error",
+        `Calendar Days requires a divisor of ${calendarDays} for the selected payroll month.`,
+        { code: "ERR004" },
+      );
+    }
+
+    if (salary.prorationMethod === "custom") {
+      const basis = salary.prorationBasis;
+      if (basis == null || (typeof basis === "string" && !basis.trim())) {
+        addMissing("proratedSalary", "proration-basis", "Custom calculation basis is required.");
+      } else if (typeof basis !== "string") {
+        addIssue("proratedSalary", "proration-basis", "error", "Invalid custom calculation basis.");
+      }
     }
 
     if (!salary.prorationVerified) {
@@ -278,8 +295,33 @@ export function validateEmploymentAndSalary(data) {
         "proratedSalary",
         "proration-verified",
         "review",
-        "Salary proration method requires verification.",
+        "Verify the proration method and its basis, including company policy for Fixed 30 or HR-confirmed counts for Working Days.",
       );
+    }
+  }
+
+  if (!issues.some(({ item }) => item === "employment" || item === "proratedSalary")) {
+    try {
+      calculateProratedSalary({
+        monthlyBasicSalary: salary.monthlyBasicSalary,
+        isFullMonth: salary.payrollPeriod === "full",
+        prorationDivisor: effectiveDivisor,
+        payableDays: salary.payableDays,
+        salaryAlreadyPaid: salary.salaryAlreadyPaid,
+      });
+    } catch (error) {
+      if (error instanceof SalaryOverpaymentError) {
+        addIssue("proratedSalary", "salary-already-paid", "review", error.message, {
+          reason: "salaryOverpayment",
+          scope: "entitlement",
+        });
+      } else if (error instanceof RangeError) {
+        addIssue("proratedSalary", "monthly-basic-salary", "error", error.message, {
+          code: "ERR003",
+        });
+      } else {
+        throw error;
+      }
     }
   }
 

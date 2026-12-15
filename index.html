@@ -163,7 +163,16 @@
                   id="proration-divisor"
                   min="0"
                   step="any"
+                  aria-describedby="proration-divisor-help"
                 />
+                <small id="proration-divisor-help">
+                  Calendar Days uses the selected payroll month when left blank.
+                </small>
+              </div>
+
+              <div class="form-field" hidden>
+                <label for="proration-basis">Custom Calculation Basis</label>
+                <input type="text" id="proration-basis" disabled />
               </div>
 
               <div class="form-field">
@@ -193,7 +202,8 @@
 
             <label class="verification">
               <input type="checkbox" id="proration-verified" />
-              Salary proration method verified
+              Proration basis verified, including company policy for Fixed 30
+              or applicable counts for Working Days
             </label>
 
             <label class="verification">
@@ -298,6 +308,11 @@
               Notice entitlement and paying party verified
             </label>
 
+            <label class="verification" hidden>
+              <input type="checkbox" id="notice-basis-verified" disabled />
+              HR verified the applicable calculation basis when no notice was given
+            </label>
+
             <label class="verification">
               <input type="checkbox" id="notice-wages-verified" />
               Applicable average wages verified
@@ -309,7 +324,7 @@
             <h2>Annual Leave Payment</h2>
             <p>Enter verified unused annual leave entitlements.</p>
 
-            <fieldset>
+            <fieldset id="statutory-leave">
               <legend>Statutory Annual Leave</legend>
 
               <div class="form-grid">
@@ -349,9 +364,17 @@
                   />
                 </div>
               </div>
+              <label class="verification">
+                <input type="checkbox" id="leave-entitlement-verified" />
+                Statutory annual leave entitlement and days verified
+              </label>
+              <label class="verification">
+                <input type="checkbox" id="leave-wages-verified" />
+                Applicable average daily wages verified
+              </label>
             </fieldset>
 
-            <fieldset>
+            <fieldset id="contractual-leave">
               <legend>Additional Contractual Annual Leave</legend>
 
               <div class="form-grid">
@@ -379,17 +402,15 @@
                   />
                 </div>
               </div>
+              <label class="verification">
+                <input type="checkbox" id="contractual-leave-verified" />
+                Additional contractual annual leave entitlement and days verified
+              </label>
+              <label class="verification">
+                <input type="checkbox" id="contractual-rate-verified" />
+                Applicable contractual daily rate verified
+              </label>
             </fieldset>
-
-            <label class="verification">
-              <input type="checkbox" id="leave-entitlement-verified" />
-              Annual leave entitlements verified
-            </label>
-
-            <label class="verification">
-              <input type="checkbox" id="leave-wages-verified" />
-              Applicable daily rates verified
-            </label>
           </section>
 
           <!-- 05. Other Payments -->
@@ -417,6 +438,11 @@
                 </label>
 
                 <button type="button" class="remove-payment">Remove</button>
+
+                <label class="verification payment-row-verification">
+                  <input type="checkbox" class="payment-verified" />
+                  This payment independently verified
+                </label>
               </div>
             </template>
 
@@ -427,6 +453,12 @@
             <label class="verification">
               <input type="checkbox" id="other-payments-verified" />
               Other payments verified, including no payments if applicable
+            </label>
+
+            <p id="other-payments-duplicate-message" aria-live="polite"></p>
+            <label class="verification" id="other-payments-duplicate-review" hidden>
+              <input type="checkbox" id="other-payments-duplicates-verified" disabled />
+              HR checked the matching rows and confirmed they are separate payments
             </label>
           </section>
 

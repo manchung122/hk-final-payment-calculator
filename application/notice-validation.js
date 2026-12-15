@@ -1,0 +1,84 @@
+import { isSupportedNoticeQuantity } from "../modules/notice.js";
+import { createValidation, paymentValidationResult } from "./validation-helpers.js";
+
+export function validateNotice({ notice, employment }, options) {
+  const { issues, addIssue, validateChoice, validateDate, validateNumber } =
+    createValidation(options);
+  const item = "employerPilon";
+
+  function review(field, message, details) {
+    addIssue(item, field, "review", message, { scope: "entitlement", ...details });
+  }
+
+  if (notice.payingParty == null || notice.payingParty === "unsure") {
+    review("notice-paying-party", "Confirm whether payment in lieu of notice applies.");
+    return paymentValidationResult(issues, null);
+  }
+
+  if (!validateChoice(item, "notice-paying-party", notice.payingParty, ["employer", "employee", "none"])) {
+    return paymentValidationResult(issues, null);
+  }
+
+  if (notice.verified !== true) {
+    review("notice-verified", "Verify the notice entitlement and paying party.");
+  }
+
+  if (notice.payingParty === "employee") {
+    addIssue(item, "notice-paying-party", "review",
+      "Employee-payable notice requires deduction review. No automatic deduction is made.",
+      { code: "W006", scope: "deduction" });
+  }
+
+  if (notice.payingParty !== "employer") {
+    return paymentValidationResult(issues, null, { notApplicable: true });
+  }
+
+  const hasTerminationDate = validateDate(item, "termination-date", employment.terminationDate);
+  validateChoice(item, "notice-given", notice.noticeGiven, ["yes", "no", "unsure"]);
+
+  if (notice.noticeGiven === "yes") {
+    const hasNoticeDate = validateDate(item, "notice-date", notice.noticeDate);
+    if (hasNoticeDate && hasTerminationDate && notice.noticeDate > employment.terminationDate) {
+      addIssue(item, "notice-date", "error", "Notice date cannot be after the termination date.",
+        { code: "ERR001" });
+    }
+  } else if (notice.noticeGiven === "no" && notice.basisVerified !== true) {
+    review("notice-basis-verified", "HR must verify the applicable calculation basis when no notice was given.");
+  } else if (notice.noticeGiven === "unsure") {
+    review("notice-given", "Confirm whether notice was given.");
+  }
+
+  const { noticePeriodUnit } = notice;
+  if (!validateChoice(item, "notice-period-unit", noticePeriodUnit, ["months", "days", "weeks"])) {
+    return paymentValidationResult(issues, null);
+  }
+
+  const isMonthly = noticePeriodUnit === "months";
+  const quantityField = isMonthly ? "outstanding-notice-months" : "normally-payable-days";
+  const wageField = isMonthly ? "average-monthly-wages" : "notice-average-daily-wages";
+  const outstandingNoticePeriod = isMonthly ? notice.outstandingNoticeMonths : notice.normallyPayableDays;
+  const averageWages = isMonthly ? notice.averageMonthlyWages : notice.averageDailyWages;
+
+  const hasQuantity = validateNumber(item, quantityField, outstandingNoticePeriod);
+  const hasWages = validateNumber(item, wageField, averageWages);
+
+  if (hasQuantity && isMonthly && outstandingNoticePeriod === 0) {
+    addIssue(item, quantityField, "error", "Outstanding notice months must be greater than zero.",
+      { code: "ERR003" });
+  } else if (hasQuantity && !isSupportedNoticeQuantity(outstandingNoticePeriod)) {
+    review(quantityField, "Fractional or unsupported notice quantities require manual review.");
+  }
+
+  if (hasWages && hasQuantity && outstandingNoticePeriod > 0 && averageWages === 0) {
+    review(wageField, "Verify the applicable average wages for the positive notice quantity.");
+  }
+  if (notice.wagesVerified !== true) {
+    review("notice-wages-verified", "Verify the applicable average wages.", { code: "W003" });
+  }
+
+  return paymentValidationResult(issues, {
+    noticePeriodUnit,
+    outstandingNoticePeriod,
+    averageWages,
+  });
+}

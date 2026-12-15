@@ -1,3 +1,10 @@
+import { validateAnnualLeave } from "../application/annual-leave-validation.js";
+import { validateNotice } from "../application/notice-validation.js";
+import { validateOtherPayments } from "../application/other-payments-validation.js";
+import { validateReviewChecklist } from "../application/review-validation.js";
+import { readFormData } from "./input-reader.js";
+import { renderOtherPaymentsDuplicateReview } from "./other-payments.js";
+
 function getField(id) {
   return document.getElementById(id);
 }
@@ -32,52 +39,9 @@ function isSalaryVerified() {
   return false;
 }
 
-function isNoticeVerified() {
-  const party = getValue("notice-paying-party");
-
-  if (party === "none") {
-    return isChecked("notice-verified");
-  }
-
-  if (party === "employer") {
-    const unit = getValue("notice-period-unit");
-    const noticeGiven = getValue("notice-given");
-
-    return (
-      ["months", "days", "weeks"].includes(unit) &&
-      ["yes", "no"].includes(noticeGiven) &&
-      isChecked("notice-verified") &&
-      isChecked("notice-wages-verified")
-    );
-  }
-
-  return false;
-}
-
-function isAnnualLeaveVerified() {
-  return (
-    isChecked("leave-entitlement-verified") && isChecked("leave-wages-verified")
-  );
-}
-
-function isOtherPaymentsVerified() {
-  return isChecked("other-payments-verified");
-}
-
-function isReviewClear() {
-  const fields = [
-    "severance-review",
-    "long-service-review",
-    "end-of-year-review",
-    "additional-entitlements-review",
-    "deductions-review",
-    "tax-clearance",
-    "special-circumstances",
-  ];
-
-  return fields.every((id) => {
-    return getValue(id) === "no";
-  });
+function isAnnualLeaveVerified(data) {
+  const { statutoryLeave, contractualLeave } = validateAnnualLeave(data);
+  return statutoryLeave.status === "valid" && contractualLeave.status === "valid";
 }
 
 // ========================================
@@ -85,13 +49,19 @@ function isReviewClear() {
 // ========================================
 
 function updateVerificationProgress() {
+  const data = readFormData();
+  const noticeResult = validateNotice(data);
+  const otherPaymentsResult = validateOtherPayments(data);
+  const reviewResult = validateReviewChecklist(data, { noticeResult });
+  renderOtherPaymentsDuplicateReview(otherPaymentsResult);
+
   const verificationStates = [
     isEmploymentVerified(),
     isSalaryVerified(),
-    isNoticeVerified(),
-    isAnnualLeaveVerified(),
-    isOtherPaymentsVerified(),
-    isReviewClear(),
+    noticeResult.issues.length === 0,
+    isAnnualLeaveVerified(data),
+    ["valid", "notApplicable"].includes(otherPaymentsResult.status),
+    reviewResult.status === "valid",
   ];
 
   const verifiedCount = verificationStates.filter(Boolean).length;
@@ -105,11 +75,6 @@ function updateVerificationProgress() {
 // ========================================
 // Invalidate Verification
 // ========================================
-
-function invalidateAnnualLeave() {
-  getField("leave-entitlement-verified").checked = false;
-  getField("leave-wages-verified").checked = false;
-}
 
 function invalidateEmploymentDependencies() {
   const form = getField("final-payment-form");
@@ -134,14 +99,8 @@ function handleFieldChange(event) {
 
   const isDataField = field.matches('input:not([type="checkbox"]), select');
 
-  if (isDataField) {
-    if (field.closest("#employment")) {
-      invalidateEmploymentDependencies();
-    }
-
-    if (field.closest("#annual-leave")) {
-      invalidateAnnualLeave();
-    }
+  if (isDataField && field.closest("#employment")) {
+    invalidateEmploymentDependencies();
   }
 
   updateVerificationProgress();

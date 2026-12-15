@@ -1,4 +1,5 @@
 import {
+    getCalendarDays,
     validateEmploymentAndSalary
 } from "../application/input-validation.js";
 
@@ -8,7 +9,7 @@ function makeData(employment = {}, salary = {}) {
     return {
         employment: {
             startDate: "2024-01-01",
-            terminationDate: "2026-12-15",
+            terminationDate: "2026-12-31",
             terminationReason: "resignation",
             probationStatus: "no",
             continuousContractStatus: "yes",
@@ -46,6 +47,39 @@ function hasIssue(data, field, severity) {
             issue.severity === severity
     );
 }
+
+function calculateIssues(data) {
+    return validateEmploymentAndSalary(data, { mode: "calculate" });
+}
+
+function hasCalculateIssue(data, field, severity, code) {
+    return calculateIssues(data).some(issue =>
+        issue.field === field && issue.severity === severity &&
+        (code === undefined || code === issue.code)
+    );
+}
+
+function calendarData(month, divisor, payableDays = 15) {
+    return makeData({
+        startDate: "0001-01-01",
+        terminationDate: `${month}-15`
+    }, {
+        ...partialSalary,
+        finalPayrollMonth: month,
+        prorationMethod: "calendar",
+        prorationDivisor: divisor,
+        payableDays
+    });
+}
+
+const customSalary = {
+    ...partialSalary,
+    prorationMethod: "custom",
+    prorationBasis: "Verified two-day payroll fixture",
+    monthlyBasicSalary: 20.15,
+    payableDays: 1,
+    prorationDivisor: 2
+};
 
 const cases = [
     ["AV001", () =>
@@ -152,7 +186,118 @@ const cases = [
     ["AV022", () =>
         hasIssue(makeData({}, {
             payrollPeriod: "invalid"
-        }), "payroll-period", "error")]
+        }), "payroll-period", "error")],
+
+    ["AV023", () => {
+        const data = makeData({ startDate: null }, {
+            monthlyBasicSalary: null, previousOutstandingWages: null,
+            salaryAlreadyPaid: null, finalPayrollMonth: null, payrollPeriod: null
+        });
+        return [
+            "employment-start", "monthly-basic-salary", "previous-outstanding-wages",
+            "salary-already-paid", "final-payroll-month", "payroll-period"
+        ].every(field => hasCalculateIssue(data, field, "error", "ERR002"));
+    }],
+    ["AV024", () => hasCalculateIssue(makeData({}, {
+        ...partialSalary, payableDays: null
+    }), "payable-days", "error", "ERR002")],
+    ["AV025", () => hasCalculateIssue(makeData({}, {
+        ...partialSalary, prorationDivisor: null
+    }), "proration-divisor", "error", "ERR002")],
+    ["AV026", () => {
+        const values = [[null, "ERR002"], [NaN, "ERR003"], [-1, "ERR003"], [Infinity, "ERR003"]];
+        return values.every(([monthlyBasicSalary, code]) =>
+            hasCalculateIssue(makeData({}, { monthlyBasicSalary }), "monthly-basic-salary", "error", code)
+        ) && calculateIssues(makeData({}, {
+            monthlyBasicSalary: 0, previousOutstandingWages: 0, salaryAlreadyPaid: 0
+        })).length === 0;
+    }],
+    ["AV027", () => calculateIssues(makeData({}, {
+        prorationBasis: null, prorationDivisor: 0, payableDays: NaN
+    })).length === 0],
+    ["AV028", () => [
+        ["2026-02", 28], ["2028-02", 29], ["2026-04", 30],
+        ["2026-01", 31], ["1900-02", 28], ["2000-02", 29], ["0004-02", 29]
+    ].every(([month, days]) => getCalendarDays(month) === days &&
+        calculateIssues(calendarData(month, days, days)).length === 0)],
+    ["AV029", () => hasCalculateIssue(calendarData("2026-02", 31),
+        "proration-divisor", "error", "ERR004")],
+    ["AV030", () => hasCalculateIssue(calendarData("2028-02", 0),
+        "proration-divisor", "error", "ERR004")],
+    ["AV031", () => hasCalculateIssue(calendarData("2028-02", null, 30),
+        "payable-days", "error", "ERR004")],
+    ["AV032", () => calculateIssues(calendarData("2028-02", null)).length === 0],
+    ["AV033", () => hasCalculateIssue(calendarData("2028-02", NaN),
+        "proration-divisor", "error", "ERR004")],
+    ["AV034", () => {
+        const employment = { terminationDate: "2026-02-15" };
+        const salary = { ...partialSalary, finalPayrollMonth: "2026-02" };
+        return calculateIssues(makeData(employment, salary)).length === 0 &&
+            hasCalculateIssue(makeData(employment, { ...salary, prorationVerified: false }),
+                "proration-verified", "review") &&
+            hasCalculateIssue(makeData(employment, { ...salary, prorationDivisor: 28 }),
+                "proration-divisor", "error", "ERR004");
+    }],
+    ["AV035", () => {
+        const working = { ...partialSalary, prorationMethod: "working", prorationDivisor: 22 };
+        return calculateIssues(makeData({}, working)).length === 0 &&
+            hasCalculateIssue(makeData({}, { ...working, prorationVerified: false }),
+                "proration-verified", "review");
+    }],
+    ["AV036", () => {
+        const blankBasis = makeData({}, { ...customSalary, prorationBasis: "  " });
+        return hasIssue(blankBasis, "proration-basis", "review") &&
+            hasCalculateIssue(blankBasis, "proration-basis", "error", "ERR002") &&
+            hasCalculateIssue(makeData({}, { ...customSalary, prorationBasis: 42 }),
+                "proration-basis", "error") &&
+            hasCalculateIssue(makeData({}, { ...customSalary, prorationVerified: false }),
+                "proration-verified", "review") &&
+            calculateIssues(makeData({}, customSalary)).length === 0;
+    }],
+    ["AV037", () => [
+        { startDate: "2026-12-02" }, { terminationDate: "2026-12-30" }
+    ].every(employment => hasCalculateIssue(makeData(employment), "payroll-period", "review")) &&
+        calculateIssues(makeData({ startDate: "2026-12-01" })).length === 0],
+    ["AV038", () => hasCalculateIssue(makeData({}, { finalPayrollMonth: "2026-11" }),
+        "final-payroll-month", "review")],
+    ["AV039", () => [
+        ["monthlyBasicSalary", "monthly-basic-salary"],
+        ["salaryAlreadyPaid", "salary-already-paid"],
+        ["previousOutstandingWages", "previous-outstanding-wages"]
+    ].every(([key, field]) => hasCalculateIssue(makeData({}, { [key]: 10.001 }),
+        field, "error", "ERR003"))],
+    ["AV040", () => hasCalculateIssue(makeData({}, {
+        monthlyBasicSalary: 10, currencyInputText: { monthlyBasicSalary: "10.0000000000000001" }
+    }), "monthly-basic-salary", "error", "ERR003")],
+    ["AV041", () => calculateIssues({
+        ...makeData({}, {
+            monthlyBasicSalary: 0.01,
+            currencyInputText: { monthlyBasicSalary: "1e-2" }
+        }),
+        notice: { averageDailyWages: 700.1234 }
+    }).length === 0],
+    ["AV042", () => [10.07, 10.08].every(salaryAlreadyPaid =>
+        calculateIssues(makeData({}, { ...customSalary, salaryAlreadyPaid })).length === 0
+    ) && calculateIssues(makeData({}, {
+        ...customSalary, salaryAlreadyPaid: 10.09
+    })).some(issue => issue.item === "proratedSalary" && issue.field === "salary-already-paid" &&
+        issue.severity === "review" && issue.scope === "entitlement" && issue.reason === "salaryOverpayment")],
+    ["AV043", () => {
+        const data = makeData({}, { monthlyBasicSalary: 20000, salaryAlreadyPaid: 20000.01 });
+        const issues = calculateIssues(data);
+        return issues.length === 1 && issues[0].reason === "salaryOverpayment";
+    }],
+    ["AV044", () => {
+        const issues = calculateIssues(makeData({}, {
+            ...customSalary, salaryAlreadyPaid: 10.084
+        }));
+        return issues.some(issue => issue.code === "ERR003") &&
+            issues.every(issue => issue.reason !== "salaryOverpayment");
+    }],
+    ["AV045", () => hasCalculateIssue(makeData({}, {
+        monthlyBasicSalary: 90071992547409.9,
+        currencyInputText: { monthlyBasicSalary: "90071992547409.91" }
+    }), "monthly-basic-salary", "error", "ERR003")]
 ];
 
 runTests(cases.map(([id, calculate]) => ({

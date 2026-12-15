@@ -47,6 +47,11 @@ function updateSalaryFields() {
     ],
     isPartialMonth,
   );
+
+  setFieldVisibility(
+    "proration-basis",
+    isPartialMonth && getValue("proration-method") === "custom",
+  );
 }
 
 // ========================================
@@ -56,7 +61,7 @@ function updateSalaryFields() {
 function updateNoticeFields() {
   const employerPays = getValue("notice-paying-party") === "employer";
 
-  const noticeGiven = getValue("notice-given") === "yes";
+  const noticeGiven = getValue("notice-given");
 
   const noticeUnit = getValue("notice-period-unit");
 
@@ -66,7 +71,8 @@ function updateNoticeFields() {
 
   setFieldsVisibility(["notice-given", "notice-period-unit"], employerPays);
 
-  setFieldVisibility("notice-date", employerPays && noticeGiven);
+  setFieldVisibility("notice-date", employerPays && noticeGiven === "yes");
+  setFieldVisibility("notice-basis-verified", employerPays && noticeGiven === "no");
 
   setFieldsVisibility(
     ["outstanding-notice-months", "average-monthly-wages"],
@@ -82,6 +88,19 @@ function updateNoticeFields() {
     "notice-wages-verified",
     employerPays && (usesMonthlyWages || usesDailyWages),
   );
+}
+
+// ========================================
+// Annual Leave Controls
+// ========================================
+
+function updateAnnualLeaveFields() {
+  const hasStatutoryDays = getField("accrued-statutory-days").valueAsNumber > 0 ||
+    getField("pro-rata-statutory-days").valueAsNumber > 0;
+  const hasContractualDays = getField("contractual-leave-days").valueAsNumber > 0;
+
+  setFieldsVisibility(["leave-average-daily-wages", "leave-wages-verified"], hasStatutoryDays);
+  setFieldsVisibility(["contractual-daily-rate", "contractual-rate-verified"], hasContractualDays);
 }
 
 // ========================================
@@ -124,12 +143,25 @@ export function initializeFormControls() {
 
   bindSectionChanges(
     "notice",
-    ["notice-verified", "notice-wages-verified"],
+    ["notice-verified", "notice-wages-verified", "notice-basis-verified"],
     updateNoticeFields,
+  );
+
+  bindSectionChanges(
+    "statutory-leave",
+    ["leave-entitlement-verified", "leave-wages-verified"],
+    updateAnnualLeaveFields,
+  );
+
+  bindSectionChanges(
+    "contractual-leave",
+    ["contractual-leave-verified", "contractual-rate-verified"],
+    updateAnnualLeaveFields,
   );
 
   updateSalaryFields();
   updateNoticeFields();
+  updateAnnualLeaveFields();
 
   console.log("Dynamic Form Controls initialized successfully.");
 }

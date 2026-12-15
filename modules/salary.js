@@ -7,6 +7,13 @@ import {
 
 import { validateNonNegativeNumber } from "./validation.js";
 
+export class SalaryOverpaymentError extends RangeError {
+  constructor() {
+    super("Salary already paid exceeds entitlement. Manual review required.");
+    this.name = "SalaryOverpaymentError";
+  }
+}
+
 export function calculateOutstandingSalary(previousOutstandingWages) {
   validateNonNegativeNumber(
     previousOutstandingWages,
@@ -58,9 +65,7 @@ export function calculateProratedSalary({
   const paidInCents = toRoundedCents(salaryAlreadyPaid);
 
   if (paidInCents > entitlementInCents) {
-    throw new RangeError(
-      "Salary already paid exceeds entitlement. Manual review required.",
-    );
+    throw new SalaryOverpaymentError();
   }
 
   return fromCents(entitlementInCents - paidInCents);

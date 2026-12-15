@@ -1,6 +1,7 @@
 import {
   calculateOutstandingSalary,
   calculateProratedSalary,
+  SalaryOverpaymentError,
 } from "../modules/salary.js";
 
 import { runTests } from "./test-utils.js";
@@ -165,6 +166,21 @@ const salaryProrationTests = [
       payableDays: 5,
     },
     expected: 1666.68,
+  },
+  {
+    id: "SAL032",
+    input: { monthlyBasicSalary: 20.15, payableDays: 1, prorationDivisor: 2, salaryAlreadyPaid: 10.07 },
+    expected: 0.01,
+  },
+  {
+    id: "SAL033",
+    input: { monthlyBasicSalary: 20.15, payableDays: 1, prorationDivisor: 2, salaryAlreadyPaid: 10.08 },
+    expected: 0,
+  },
+  {
+    id: "SAL034",
+    input: { monthlyBasicSalary: 20.15, payableDays: 1, prorationDivisor: 2, salaryAlreadyPaid: 10.09 },
+    expectedError: SalaryOverpaymentError,
   },
 ].map((testCase) => ({
   ...testCase,

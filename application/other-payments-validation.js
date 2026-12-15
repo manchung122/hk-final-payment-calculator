@@ -1,0 +1,91 @@
+import { createValidation, paymentValidationResult } from "./validation-helpers.js";
+
+const item = "otherPayments";
+
+function validateRowFields(row, index, options) {
+  const validation = createValidation(options);
+  const { addIssue, addMissing, validateCurrency } = validation;
+  let name = null;
+  let cents = null;
+
+  if (!row || typeof row !== "object" || Array.isArray(row)) {
+    addIssue(item, "other-payment-items", "error", "Invalid payment row.");
+  } else {
+    if (typeof row.name === "string") {
+      name = row.name.trim() || null;
+    }
+    if (row.name == null || (typeof row.name === "string" && name === null)) {
+      addMissing(item, "payment-name", "Payment description is required.");
+    } else if (name === null) {
+      addIssue(item, "payment-name", "error", "Invalid payment description.");
+    }
+    cents = validateCurrency(item, "payment-amount", row.amount, row.amountText);
+  }
+
+  return { row, index, name, cents, validation };
+}
+
+function findDuplicateGroups(rows) {
+  const groups = new Map();
+  for (const { index, name, cents } of rows) {
+    if (name === null || cents === null) {
+      continue;
+    }
+    const normalizedName = name.replace(/[A-Z]/g, letter => letter.toLowerCase());
+    const key = JSON.stringify([normalizedName, cents]);
+    if (!groups.has(key)) {
+      groups.set(key, []);
+    }
+    groups.get(key).push(index);
+  }
+  return [...groups.values()].filter(indices => indices.length > 1);
+}
+
+export function validateOtherPayments({ otherPayments }, options) {
+  const { issues, addIssue } = createValidation(options);
+  const { items, verified, duplicatesVerified } = otherPayments;
+
+  if (!Array.isArray(items)) {
+    addIssue(item, "other-payment-items", "error", "Invalid other payments list.");
+    return { status: "error", issues, rows: [], duplicateGroups: [] };
+  }
+
+  if (items.length === 0) {
+    if (verified !== true) {
+      addIssue(item, "other-payments-verified", "review", "Confirm that no other payments are due.",
+        { scope: "entitlement" });
+    }
+    return { status: verified === true ? "notApplicable" : "reviewRequired", issues, rows: [], duplicateGroups: [] };
+  }
+
+  const checkedRows = Array.from(items, (row, index) => validateRowFields(row, index, options));
+  const duplicateGroups = findDuplicateGroups(checkedRows);
+  const pendingRows = new Set(duplicatesVerified === true ? [] : duplicateGroups.flat());
+  const groupEvidenceApplies = verified === true && pendingRows.size === 0 &&
+    checkedRows.every(({ validation }) => validation.issues.length === 0);
+
+  const rows = checkedRows.map(({ row, index, name, validation }) => {
+    if (pendingRows.has(index)) {
+      validation.addIssue(item, "other-payments-duplicates-verified", "review",
+        "HR must verify this matching payment as a separate entitlement.",
+        { scope: "entitlement", reason: "duplicatePaymentCandidate" });
+    } else if (validation.issues.length === 0 && row.verified !== true && !groupEvidenceApplies) {
+      validation.addIssue(item, "payment-verified", "review", "Verify this payment before including it.",
+        { scope: "entitlement" });
+    }
+
+    const rowIssues = validation.issues.map(issue => ({ ...issue, rowIndex: index }));
+    issues.push(...rowIssues);
+    return {
+      rowIndex: index,
+      ...paymentValidationResult(rowIssues, rowIssues.length === 0 ? { name, amount: row.amount } : null),
+    };
+  });
+
+  return {
+    status: paymentValidationResult(issues, null).status,
+    issues,
+    rows,
+    duplicateGroups,
+  };
+}

@@ -169,6 +169,32 @@ const testCases = [
     },
     expectedError: RangeError,
   },
+  {
+    id: "AL021",
+    input: {
+      accruedStatutoryDays: 0,
+      proRataStatutoryDays: 0,
+      statutoryDailyRate: null,
+      contractualLeaveDays: 0,
+      contractualDailyRate: null,
+    },
+    expected: 0,
+  },
+  {
+    id: "AL022",
+    input: { contractualLeaveDays: 0, contractualDailyRate: null },
+    expected: 3500,
+  },
+  {
+    id: "AL023",
+    input: { accruedStatutoryDays: null, proRataStatutoryDays: 0, statutoryDailyRate: null },
+    expectedError: TypeError,
+  },
+  {
+    id: "AL024",
+    input: { contractualDailyRate: null },
+    expectedError: TypeError,
+  },
 ].map((testCase) => ({
   calculate: calculateTotalPayment,
   ...testCase,

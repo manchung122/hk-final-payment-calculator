@@ -1,3 +1,25 @@
+export function renderOtherPaymentsDuplicateReview(result) {
+  const container = document.getElementById("other-payments-duplicate-review");
+  const confirmation = document.getElementById("other-payments-duplicates-verified");
+  const message = document.getElementById("other-payments-duplicate-message");
+  const hasMatches = result.duplicateGroups.length > 0;
+  container.hidden = !hasMatches;
+  confirmation.disabled = !hasMatches;
+
+  if (!hasMatches) {
+    confirmation.checked = false;
+    message.textContent = "";
+    return;
+  }
+
+  const matchingRows = result.duplicateGroups.map(group =>
+    group.map(index => index + 1).join(", "),
+  ).join("; ");
+  message.textContent = confirmation.checked
+    ? `HR confirmed separate payments for matching rows ${matchingRows}.`
+    : `Possible duplicate payments in rows ${matchingRows}. HR confirmation required.`;
+}
+
 export function initializeOtherPayments() {
   const container = document.getElementById("other-payment-items");
 
@@ -6,9 +28,19 @@ export function initializeOtherPayments() {
   const addButton = document.getElementById("add-payment");
 
   const verification = document.getElementById("other-payments-verified");
+  const duplicateVerification = document.getElementById("other-payments-duplicates-verified");
 
-  function invalidateVerification() {
+  function clearListVerification() {
     verification.checked = false;
+    duplicateVerification.checked = false;
+  }
+
+  function invalidateEditedPayment(event) {
+    if (event.target.matches(".payment-name, .payment-amount")) {
+      const row = event.target.closest(".other-payment-row");
+      row.querySelector(".payment-verified").checked = false;
+      clearListVerification();
+    }
   }
 
   function addPaymentRow() {
@@ -22,20 +54,20 @@ export function initializeOtherPayments() {
 
     removeButton.addEventListener("click", () => {
       row.remove();
-      invalidateVerification();
+      clearListVerification();
       addButton.focus();
     });
 
     container.appendChild(fragment);
 
-    invalidateVerification();
+    clearListVerification();
 
     nameInput.focus();
   }
 
-  container.addEventListener("input", invalidateVerification);
+  container.addEventListener("input", invalidateEditedPayment);
 
-  container.addEventListener("change", invalidateVerification);
+  container.addEventListener("change", invalidateEditedPayment);
 
   addButton.addEventListener("click", addPaymentRow);
 

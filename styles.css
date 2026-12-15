@@ -373,6 +373,16 @@ button:disabled {
   font-size: 13px;
 }
 
+.other-payment-row .payment-row-verification {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  margin-top: 0;
+}
+
+#other-payments-duplicate-message:empty {
+  display: none;
+}
+
 /* ========================================
    9. Payment Summary Panel
    ======================================== */

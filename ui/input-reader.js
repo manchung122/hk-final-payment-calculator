@@ -39,6 +39,19 @@ export function readFormData(root = document) {
     return readNumberField(getField(id));
   }
 
+  function readDateValue(id) {
+    const field = getField(id);
+    return !field.disabled && field.validity.badInput ? NaN : readText(id);
+  }
+
+  function readCurrencyFieldText(field) {
+    return field.disabled || field.value === "" ? undefined : field.value;
+  }
+
+  function readCurrencyText(id) {
+    return readCurrencyFieldText(getField(id));
+  }
+
   function readCheckbox(id) {
     const field = getField(id);
 
@@ -47,8 +60,8 @@ export function readFormData(root = document) {
 
   // Employment Information
   const employment = {
-    startDate: readText("employment-start"),
-    terminationDate: readText("termination-date"),
+    startDate: readDateValue("employment-start"),
+    terminationDate: readDateValue("termination-date"),
     terminationReason: readText("termination-reason"),
     probationStatus: readText("probation-status"),
     continuousContractStatus: readText("continuous-contract"),
@@ -58,13 +71,19 @@ export function readFormData(root = document) {
   // Salary Information
   const salary = {
     monthlyBasicSalary: readNumber("monthly-basic-salary"),
-    finalPayrollMonth: readText("final-payroll-month"),
+    finalPayrollMonth: readDateValue("final-payroll-month"),
     payrollPeriod: readText("payroll-period"),
     prorationMethod: readText("proration-method"),
+    prorationBasis: readText("proration-basis"),
     payableDays: readNumber("payable-days"),
     prorationDivisor: readNumber("proration-divisor"),
     salaryAlreadyPaid: readNumber("salary-already-paid"),
     previousOutstandingWages: readNumber("previous-outstanding-wages"),
+    currencyInputText: {
+      monthlyBasicSalary: readCurrencyText("monthly-basic-salary"),
+      salaryAlreadyPaid: readCurrencyText("salary-already-paid"),
+      previousOutstandingWages: readCurrencyText("previous-outstanding-wages"),
+    },
     prorationVerified: readCheckbox("proration-verified"),
     verified: readCheckbox("salary-verified"),
   };
@@ -73,7 +92,7 @@ export function readFormData(root = document) {
   const notice = {
     payingParty: readText("notice-paying-party"),
     noticeGiven: readText("notice-given"),
-    noticeDate: readText("notice-date"),
+    noticeDate: readDateValue("notice-date"),
     noticePeriodUnit: readText("notice-period-unit"),
     outstandingNoticeMonths: readNumber("outstanding-notice-months"),
     normallyPayableDays: readNumber("normally-payable-days"),
@@ -81,6 +100,7 @@ export function readFormData(root = document) {
     averageDailyWages: readNumber("notice-average-daily-wages"),
     verified: readCheckbox("notice-verified"),
     wagesVerified: readCheckbox("notice-wages-verified"),
+    basisVerified: readCheckbox("notice-basis-verified"),
   };
 
   // Annual Leave
@@ -92,6 +112,8 @@ export function readFormData(root = document) {
     contractualDailyRate: readNumber("contractual-daily-rate"),
     entitlementVerified: readCheckbox("leave-entitlement-verified"),
     wagesVerified: readCheckbox("leave-wages-verified"),
+    contractualEntitlementVerified: readCheckbox("contractual-leave-verified"),
+    contractualRateVerified: readCheckbox("contractual-rate-verified"),
   };
 
   // Other Payments
@@ -100,11 +122,18 @@ export function readFormData(root = document) {
   );
 
   const otherPayments = {
-    items: Array.from(paymentRows, (row) => ({
-      name: row.querySelector(".payment-name").value.trim(),
-      amount: readNumberField(row.querySelector(".payment-amount")),
-    })),
+    items: Array.from(paymentRows, (row) => {
+      const amount = row.querySelector(".payment-amount");
+      const verification = row.querySelector(".payment-verified");
+      return {
+        name: row.querySelector(".payment-name").value.trim(),
+        amount: readNumberField(amount),
+        amountText: readCurrencyFieldText(amount),
+        verified: !verification.disabled && verification.checked,
+      };
+    }),
     verified: readCheckbox("other-payments-verified"),
+    duplicatesVerified: readCheckbox("other-payments-duplicates-verified"),
   };
 
   // Review Checklist

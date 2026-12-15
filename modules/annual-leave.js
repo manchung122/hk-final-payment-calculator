@@ -7,12 +7,19 @@ import {
 
 import { validateNonNegativeNumber } from "./validation.js";
 
-export function calculateAnnualLeavePayment({
+function validatePayableRate(rate, name) {
+  validateNonNegativeNumber(rate, `${name} daily rate`);
+  if (rate === 0) {
+    throw new RangeError(
+      `Positive ${name.toLowerCase()} leave days require a verified positive daily rate. Manual review required.`,
+    );
+  }
+}
+
+export function calculateStatutoryLeavePayment({
   accruedStatutoryDays,
   proRataStatutoryDays,
   statutoryDailyRate,
-  contractualLeaveDays,
-  contractualDailyRate,
 }) {
   validateNonNegativeNumber(
     accruedStatutoryDays,
@@ -24,36 +31,30 @@ export function calculateAnnualLeavePayment({
     "Pro-rata statutory leave days",
   );
 
-  validateNonNegativeNumber(statutoryDailyRate, "Statutory daily rate");
-
-  validateNonNegativeNumber(contractualLeaveDays, "Contractual leave days");
-
-  validateNonNegativeNumber(contractualDailyRate, "Contractual daily rate");
-
-  if (
-    (accruedStatutoryDays > 0 || proRataStatutoryDays > 0) &&
-    statutoryDailyRate === 0
-  ) {
-    throw new RangeError(
-      "Positive statutory leave days require a verified positive daily rate. Manual review required.",
-    );
+  if (accruedStatutoryDays === 0 && proRataStatutoryDays === 0) {
+    return 0;
   }
 
-  if (contractualLeaveDays > 0 && contractualDailyRate === 0) {
-    throw new RangeError(
-      "Positive contractual leave days require a verified positive daily rate. Manual review required.",
-    );
-  }
-
-  const statutoryLeavePayment = multiplyMoneyBySum(statutoryDailyRate, [
+  validatePayableRate(statutoryDailyRate, "Statutory");
+  return multiplyMoneyBySum(statutoryDailyRate, [
     accruedStatutoryDays,
     proRataStatutoryDays,
   ]);
+}
 
-  const contractualLeavePayment = multiplyMoney(
-    contractualDailyRate,
-    contractualLeaveDays,
-  );
+export function calculateContractualLeavePayment({ contractualLeaveDays, contractualDailyRate }) {
+  validateNonNegativeNumber(contractualLeaveDays, "Contractual leave days");
+  if (contractualLeaveDays === 0) {
+    return 0;
+  }
+
+  validatePayableRate(contractualDailyRate, "Contractual");
+  return multiplyMoney(contractualDailyRate, contractualLeaveDays);
+}
+
+export function calculateAnnualLeavePayment(input) {
+  const statutoryLeavePayment = calculateStatutoryLeavePayment(input);
+  const contractualLeavePayment = calculateContractualLeavePayment(input);
 
   const totalAnnualLeavePayment = fromCents(
     toRoundedCents(statutoryLeavePayment) +
