@@ -53,8 +53,12 @@ const cases = [
       formal.rows[0].calculationInput === null;
   }],
   ["OV04", () => {
-    const result = payments([{ name: "Credit", amount: 0, amountText: "0.00", verified: true }]);
-    return result.status === "valid" && result.rows[0].calculationInput.amount === 0;
+    const partial = payments([{ name: "Credit", amount: 0, amountText: "0.00", verified: true }]);
+    const complete = payments([{ name: "Credit", amount: 0, amountText: "0.00", verified: true }], { verified: true });
+    return partial.status === "reviewRequired" &&
+      partial.issues.some(issue => issue.code === "W013" && issue.scope === "entitlement") &&
+      partial.rows[0].status === "valid" && partial.rows[0].calculationInput.amount === 0 &&
+      complete.status === "valid" && complete.rows[0].calculationInput.amount === 0;
   }],
   ["OV05", () => [-1, Infinity, NaN, "2"].every(amount => {
     const result = payments([{ name: "Commission", amount, verified: true }], {}, "entry");
@@ -121,6 +125,22 @@ const cases = [
     ], { verified: true });
     return result.status === "error" && result.rows[0].status === "valid" &&
       result.rows[1].status === "error";
+  }],
+  ["OV17", () => {
+    const result = payments([
+      { name: "Commission", amount: 1200, amountText: "1200", verified: true },
+      { name: "Allowance", amount: 300, amountText: "300", verified: true },
+    ]);
+    return result.status === "reviewRequired" && result.completenessVerified === false &&
+      result.rows.every(row => row.status === "valid" && row.calculationInput !== null) &&
+      result.issues.length === 1 && result.issues[0].code === "W013" &&
+      result.issues[0].scope === "entitlement";
+  }],
+  ["OV18", () => {
+    const result = payments(matchingRows, { verified: true, duplicatesVerified: false });
+    return result.status === "reviewRequired" && result.completenessVerified === true &&
+      result.issues.filter(issue => issue.code === "W014").length === 2 &&
+      result.rows.every(row => row.status === "reviewRequired" && row.calculationInput === null);
   }],
   ["RV01", () => review().status === "valid" && review().issues.length === 0],
   ["RV02", () => Object.entries(scopes).every(([key, scope]) => ["yes", "unsure", null, ""].every(answer => {

@@ -5,9 +5,9 @@ const checklist = [
   ["longServicePayment", "long-service-review", "entitlement", "long service payment", "W002"],
   ["endOfYearPayment", "end-of-year-review", "entitlement", "end-of-year payment", "W007"],
   ["otherEntitlements", "additional-entitlements-review", "entitlement", "other unresolved entitlements", "W007"],
-  ["specialCircumstances", "special-circumstances", "entitlement", "special termination circumstances"],
+  ["specialCircumstances", "special-circumstances", "entitlement", "special termination circumstances", "W011"],
   ["deductions", "deductions-review", "deduction", "outstanding deductions", "W008"],
-  ["taxClearance", "tax-clearance", "paymentRelease", "tax clearance"],
+  ["taxClearance", "tax-clearance", "paymentRelease", "tax clearance", "W010"],
 ];
 
 export function validateReviewChecklist({ review }, { mode, noticeResult } = {}) {
@@ -31,7 +31,7 @@ export function validateReviewChecklist({ review }, { mode, noticeResult } = {})
   }
 
   // The notice validator owns W006. Borrow it for readiness without emitting it again.
-  const employeePilonIssue = noticeResult?.issues.find(
+  const employeePilonIssue = noticeResult?.issues?.find(
     issue => issue.code === "W006" && issue.scope === "deduction",
   ) ?? null;
 

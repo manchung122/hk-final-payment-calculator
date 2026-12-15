@@ -2,7 +2,7 @@
 
 **Product Owner-approved design policies — Legal review pending**
 
-FinalPay HK · Steps 5.2.0–5.2.3 · 2026-12-15
+FinalPay HK · Steps 5.2.0–5.2.4 · 2026-12-15
 
 This contract covers validation, payment eligibility for aggregation, and result visibility. It records the confirmed Step 5.2.0 design policies and maps Code Audit findings H01–H05 and M01–M06. The [requirements](REQUIREMENTS.md) and [business rules](BUSINESS_RULES.md) remain the baseline for comparison. §7 distinguishes unresolved legal questions and remaining Product Owner decisions from the confirmed design. All examples use synthetic data.
 
@@ -168,9 +168,9 @@ These criteria specify future tests. Use synthetic inputs and assume all unrelat
 |---|---|---|
 | [BUSINESS_RULES.md](BUSINESS_RULES.md) | BR001–002, BR023 and BR033 support verified, nonduplicated amounts. BR005–010 support method verification, same-period paid amounts, divisor controls and manual overpayment review. BR034–045 support gross/subtotal separation, blocking errors, cent-level calculation, and manual review. | BR036 does not describe the no-amount exception when there are no Calculated lines. The shorthand F002 formula and BR038–039 do not spell out rounding entitlement before subtracting actual paid. BR008 and the open negative-F002 note do not settle whether a qualified subtotal may be shown in that precise case. The baseline **Validation and status** section describes deduction-only gross, while this contract also specifies release-only review. |
 | [REQUIREMENTS.md](REQUIREMENTS.md) | S001–S007 and AC002–003 support verified proration and same-period deduction from salary entitlement. AC007 and AC009–016 support rounded line reconciliation, error and review handling, gross/subtotal labels, warnings, and stale-result controls. | Requirements list tax clearance as an input but do not specify Payment Release Review in O007. They leave per-line states, no calculable amount, precision and detailed cross-field invalidation unspecified. Record these as approved design refinements, with unresolved edge cases in §7. |
-| [application/input-validation.js](../application/input-validation.js) | Step 5.2.1 implements entry and Calculate modes for Employment and Salary, including applicable blanks, method-specific evidence, Calendar Days, currency precision, and F002 review. | The app has not yet connected these modes to verification progress or result display. Additional payment modules and cross-section dependencies remain separate steps. |
+| [application/input-validation.js](../application/input-validation.js) | Step 5.2.1 implements entry and Calculate modes for Employment and Salary, including applicable blanks, method-specific evidence, Calendar Days, currency precision, and F002 review. Step 5.2.4 adds consistent `scope` and warning IDs (`W009`, `W011`, `W012`, `W018`) and checks salary overpayment whenever F002 numeric inputs are usable. | Result aggregation and UI error/result rendering remain for the Result Builder step. |
 | [modules/final-payment.js](../modules/final-payment.js) | Tracks explicit null items and sums rounded cents. A deduction-only review can retain the gross label. | Accepts numeric amounts and caller-supplied flags without per-line eligibility. Returns zero subtotal when all payment keys are null. Introduce a result builder or adapter above the existing arithmetic, with caller compatibility and explicit Error/no-total handling before changing any public module interface. |
-| [ui/verification.js](../ui/verification.js) | Notice, annual leave, other payments and checklist progress use their validators. Changes to one leave category clear only that category’s verification. Other payment edits clear affected evidence. | Employment/salary progress and wage-basis dependencies still require integration with the full result workflow. |
+| [ui/verification.js](../ui/verification.js) | Step 5.2.4 connects all six sections to [validateWorkspace](../application/validation-coordinator.js), applies centralized invalidation from [data-dependencies.js](../application/data-dependencies.js), and tracks `inputRevision`. | Result Builder binding, result rendering, Calculate, Reset and Copy Summary remain pending. |
 
 ## 7. Outstanding Reviews and Decisions
 
@@ -216,3 +216,58 @@ These criteria specify future tests. Use synthetic inputs and assume all unrelat
 - Group verification and HR duplicate confirmation both apply to the current list and are invalidated on any name or amount edit, addition or removal. A data edit also invalidates that row's independent verification. A row with an unresolved match cannot contribute, even with row verification. Group-only evidence does not qualify any row while the list has an unresolved match or incomplete/invalid row. Independently verified and unaffected rows retain eligibility, subject to the later Result Builder's overall Error gate. Confirming that matching rows are separate payments does not automatically verify their entitlement or amount.
 - [validateReviewChecklist](../application/review-validation.js) classifies Yes, Unsure or unanswered responses by scope. No closes that check and unsupported answers are Error. `issues` contains checklist-owned issues only. `employeePilonIssue` is an optional reference to the existing W006 in the supplied notice validation result and affects checklist readiness. Result composition must collect W006 from notice once. Tax clearance produces only a payment-release warning and supplies no deduction amount.
 - Step 5.2.4 is the boundary for explicit HR cross-checks of prior-period wages versus final-period salary, accrued versus pro-rata leave, and Other Payments versus other core payments. Integrate cross-module dependency/invalidation and the Result Builder separately. There are no totals, legal eligibility decisions or newly enabled result actions in Step 5.2.3.
+
+## 11. Step 5.2.4 Delivery Boundary
+
+### Verification progress and unified contract ([validation-coordinator.js](../application/validation-coordinator.js))
+
+- `validateWorkspace(data, { mode })` coordinates Employment & Salary, PILON, Annual Leave, Other Payments, Review Checklist and Cross-Module Overlap validation on one normalized snapshot without computing totals or payment amounts.
+- All six sections in [ui/verification.js](../ui/verification.js) follow `workspace.sections.<section>.confirmed`, closing H01 for Employment and Salary. A checkbox or dropdown alone cannot confirm a section when required fields are blank, invalid, or under unresolved review.
+- Legacy items map to canonical contract IDs for the future Result Builder: `outstandingSalary` → `priorWages`, `proratedSalary` → `finalSalary`, alongside `employerPilon`, `statutoryLeave`, `contractualLeave` and `otherPayments`. Every payment line exposes `{ itemId, status, calculationEligible, issues, calculationInput }`, and `W006` is collected once under `employerPilon`.
+
+### Other Payments completeness control ([other-payments-validation.js](../application/other-payments-validation.js))
+
+- Individual payment accuracy (`row.verified`) and section completeness (`otherPayments.verified`) are separate controls.
+- Confirming every individual row does not establish that all applicable other payments have been declared. When `otherPayments.verified !== true`, `validateOtherPayments` emits `W013` (`scope: "entitlement"`), keeps the section in `reviewRequired`, and blocks section confirmation, while individually verified rows without errors, unresolved duplicates or unresolved core-overlap retain `calculationEligible: true` and `calculationInput` for a future subtotal.
+- Checking section completeness never clears an unresolved duplicate warning (`W014`) or core-overlap warning (`W017`). Editing a row name/amount, adding a row, or removing a row clears list completeness, duplicate and core-overlap confirmations while preserving unaffected sibling rows' individual confirmations.
+
+### Cross-module duplicate control — H05 ([cross-module-validation.js](../application/cross-module-validation.js))
+
+| Control | Checkbox / Field | Applicable when | Affected items | Warning ID |
+|---|---|---|---|---|
+| F001 vs F002 overlap | `salary-overlap-verified` (`salary.noOverlapVerified`) | `previousOutstandingWages > 0` | `priorWages`, `finalSalary` | `W015` |
+| Accrued vs Pro-rata Statutory AL overlap | `leave-overlap-verified` (`annualLeave.noOverlapVerified`) | `accruedStatutoryDays > 0` and `proRataStatutoryDays > 0` | `statutoryLeave` | `W016` |
+| Other Payments vs Core Payments overlap | `other-payments-overlap-verified` (`otherPayments.noCoreOverlapVerified`) | `otherPayments.items.length > 0` | `otherPayments` (all rows) | `W017` |
+
+- Unconfirmed applicable cross-module checks hold all affected items in Entitlement Review (`calculationEligible: false`, `calculationInput: null`). Equal amounts across modules never trigger automatic duplicate detection, merging or deletion.
+
+### Centralized data dependency rules — M04 & Result invalidation foundation ([data-dependencies.js](../application/data-dependencies.js))
+
+| Edited source | Cleared verification checkboxes | Row checkboxes | Reset review selects (`"unsure"`) | Rationale (conservative where uncertain) |
+|---|---|---|---|---|
+| `employment` | All 15 verification checkboxes | All rows | All 7 review selects | Employment dates, reason, probation and continuous contract govern every entitlement, proration, reference date and review check. |
+| `salary` | `salary-verified`, `proration-verified`, `salary-overlap-verified`, `notice-wages-verified`, `leave-wages-verified`, `contractual-rate-verified`, `other-payments-overlap-verified` | None | `end-of-year-review`, `additional-entitlements-review`, `deductions-review` | Salary/paid edits may affect average-wage lookbacks, contractual daily rates, core-payment overlap and wage-related review items; independent employment, leave-day and unaffected row checks are preserved. |
+| `notice` | `notice-verified`, `notice-basis-verified`, `notice-wages-verified`, `other-payments-overlap-verified` | None | `deductions-review` | Notice edits affect PILON basis, average wages, core-payment overlap and employee-payable PILON deduction review. |
+| `statutoryLeave` | `leave-entitlement-verified`, `leave-wages-verified`, `leave-overlap-verified`, `other-payments-overlap-verified` | None | None | Clears statutory leave and core-overlap confirmations while preserving independent contractual leave confirmations. |
+| `contractualLeave` | `contractual-leave-verified`, `contractual-rate-verified`, `other-payments-overlap-verified` | None | None | Clears contractual leave and core-overlap confirmations while preserving independent statutory leave confirmations. |
+| `otherPayments` | `other-payments-verified`, `other-payments-duplicates-verified`, `other-payments-overlap-verified`, `notice-wages-verified`, `leave-wages-verified` | Edited row only (none on add/remove) | None | Clears affected row accuracy, list completeness, duplicate/core-overlap confirmations and conservatively clears statutory average-wage confirmations because eligible other wages may enter average-wage calculations. |
+| Navigation (`hashchange`) | None | None | None | Navigation alone never invalidates confirmations or increments `inputRevision`. |
+
+- `createInputRevisionTracker()` provides the revision foundation for the future Result Builder (`getRevision`, `getCurrentResult`, `isResultCurrent`, `attachResult`, `markInputChanged`, `subscribe`). Every effective edit to calculation, applicability, verification, review or payment-row list increments `#final-payment-form[data-input-revision]` and immediately clears any attached result; stale results with older revisions are rejected.
+
+### Extended warning ID registry (non-colliding with baseline `W001–W008`)
+
+| Code | Scope | Purpose |
+|---|---|---|
+| `W009` | `entitlement` | Salary proration method/basis not verified |
+| `W010` | `paymentRelease` | Tax clearance requires Payment Release Review (no deduction amount) |
+| `W011` | `entitlement` | Special termination circumstances require manual review |
+| `W012` | `entitlement` | Probation or continuous contract status uncertain / unverified |
+| `W013` | `entitlement` | Other Payments section completeness not confirmed |
+| `W014` | `entitlement` | Duplicate payment candidate within Other Payments requires HR confirmation |
+| `W015` | `entitlement` | F001 vs F002 salary overlap not confirmed |
+| `W016` | `entitlement` | Accrued vs Pro-rata statutory annual leave overlap not confirmed |
+| `W017` | `entitlement` | Other Payments vs core payment modules overlap not confirmed |
+| `W018` | `entitlement` | Final salary overpayment or payroll-period / employment-date mismatch requires manual review |
+
+- Final Payment Result Builder, full aggregation output, Calculate, Reset and Copy Summary remain disabled and out of scope for Step 5.2.4.

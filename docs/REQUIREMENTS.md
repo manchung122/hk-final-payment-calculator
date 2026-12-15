@@ -41,6 +41,8 @@ Step 5.2.2 refines N001–N006 and A001–A005. An employer-payable notice with 
 
 Step 5.2.3 validates each Other Payments row and requires actual amounts with at most two decimal places. Matching descriptions and amounts require separate HR confirmation before the affected rows can qualify. Review Checklist answers are evaluated as entitlement, deduction or payment-release issues. Unanswered checks remain open.
 
+Step 5.2.4 connects all six sections of Verification Progress to application validation, separates Other Payments individual-row accuracy from section completeness confirmation, adds explicit HR cross-module overlap confirmations (F001/F002, accrued/pro-rata statutory leave, Other Payments vs core modules), centralizes cross-section invalidation rules, and establishes the `inputRevision` foundation for future result invalidation. Calculate, Reset and Copy Summary remain disabled.
+
 Approved gap-analysis additions: Continuous Contract Status; Notice Given (Yes/No); Full/Partial Payroll Month; Salary Proration Verified; Average Wages Verified; Annual Leave Entitlements Verified; Tax Clearance Required; Special Termination Circumstances. Verification fields are independent, not assumed true. Continuous contract and other eligibility checks may be uncertain. Employee-payable PILON not deducted automatically. No name/HKID/employee ID required.
 
 ## Outputs

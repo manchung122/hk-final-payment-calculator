@@ -86,6 +86,7 @@ export function readFormData(root = document) {
     },
     prorationVerified: readCheckbox("proration-verified"),
     verified: readCheckbox("salary-verified"),
+    noOverlapVerified: readCheckbox("salary-overlap-verified"),
   };
 
   // Payment in Lieu of Notice
@@ -112,6 +113,7 @@ export function readFormData(root = document) {
     contractualDailyRate: readNumber("contractual-daily-rate"),
     entitlementVerified: readCheckbox("leave-entitlement-verified"),
     wagesVerified: readCheckbox("leave-wages-verified"),
+    noOverlapVerified: readCheckbox("leave-overlap-verified"),
     contractualEntitlementVerified: readCheckbox("contractual-leave-verified"),
     contractualRateVerified: readCheckbox("contractual-rate-verified"),
   };
@@ -134,6 +136,7 @@ export function readFormData(root = document) {
     }),
     verified: readCheckbox("other-payments-verified"),
     duplicatesVerified: readCheckbox("other-payments-duplicates-verified"),
+    noCoreOverlapVerified: readCheckbox("other-payments-overlap-verified"),
   };
 
   // Review Checklist

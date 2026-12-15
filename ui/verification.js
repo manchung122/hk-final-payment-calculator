@@ -1,107 +1,145 @@
-import { validateAnnualLeave } from "../application/annual-leave-validation.js";
-import { validateNotice } from "../application/notice-validation.js";
-import { validateOtherPayments } from "../application/other-payments-validation.js";
-import { validateReviewChecklist } from "../application/review-validation.js";
+import {
+  createInputRevisionTracker,
+  getInvalidationTargets,
+} from "../application/data-dependencies.js";
+import { validateWorkspace } from "../application/validation-coordinator.js";
 import { readFormData } from "./input-reader.js";
 import { renderOtherPaymentsDuplicateReview } from "./other-payments.js";
+
+const revisionTracker = createInputRevisionTracker(0);
+
+export function getInputRevisionTracker() {
+  return revisionTracker;
+}
 
 function getField(id) {
   return document.getElementById(id);
 }
 
-function isChecked(id) {
-  return getField(id).checked;
-}
-
-function getValue(id) {
-  return getField(id).value;
-}
-
 // ========================================
-// Verification Rules
+// Dependency Source Mapping
 // ========================================
 
-function isEmploymentVerified() {
-  return isChecked("employment-verified");
+function resolveDependencySource(field) {
+  if (field.closest("#employment")) {
+    return "employment";
+  }
+  if (field.closest("#salary")) {
+    return "salary";
+  }
+  if (field.closest("#notice")) {
+    return "notice";
+  }
+  if (field.closest("#statutory-leave")) {
+    return "statutoryLeave";
+  }
+  if (field.closest("#contractual-leave")) {
+    return "contractualLeave";
+  }
+  if (field.matches(".payment-name, .payment-amount")) {
+    return "otherPayments";
+  }
+  return null;
 }
 
-function isSalaryVerified() {
-  const period = getValue("payroll-period");
+function applyInvalidation(source, editedRow = null) {
+  const { clearCheckboxes, clearRowCheckboxes, resetReviewSelects } =
+    getInvalidationTargets(source);
 
-  if (period === "full") {
-    return isChecked("salary-verified");
+  clearCheckboxes.forEach((id) => {
+    const checkbox = getField(id);
+    if (checkbox) {
+      checkbox.checked = false;
+    }
+  });
+
+  if (clearRowCheckboxes === "all") {
+    getField("other-payment-items")
+      .querySelectorAll(".payment-verified")
+      .forEach((checkbox) => {
+        checkbox.checked = false;
+      });
+  } else if (clearRowCheckboxes === "editedRow" && editedRow) {
+    const rowCheckbox = editedRow.querySelector(".payment-verified");
+    if (rowCheckbox) {
+      rowCheckbox.checked = false;
+    }
   }
 
-  if (period === "partial") {
-    return isChecked("salary-verified") && isChecked("proration-verified");
-  }
-
-  return false;
-}
-
-function isAnnualLeaveVerified(data) {
-  const { statutoryLeave, contractualLeave } = validateAnnualLeave(data);
-  return statutoryLeave.status === "valid" && contractualLeave.status === "valid";
+  resetReviewSelects.forEach((id) => {
+    const select = getField(id);
+    if (select) {
+      select.value = "unsure";
+    }
+  });
 }
 
 // ========================================
 // Update Verification Progress
 // ========================================
 
+function syncRevisionAttribute() {
+  const form = getField("final-payment-form");
+  form.dataset.inputRevision = String(revisionTracker.getRevision());
+}
+
 function updateVerificationProgress() {
   const data = readFormData();
-  const noticeResult = validateNotice(data);
-  const otherPaymentsResult = validateOtherPayments(data);
-  const reviewResult = validateReviewChecklist(data, { noticeResult });
-  renderOtherPaymentsDuplicateReview(otherPaymentsResult);
+  const workspace = validateWorkspace(data, { mode: "entry" });
 
-  const verificationStates = [
-    isEmploymentVerified(),
-    isSalaryVerified(),
-    noticeResult.issues.length === 0,
-    isAnnualLeaveVerified(data),
-    ["valid", "notApplicable"].includes(otherPaymentsResult.status),
-    reviewResult.status === "valid",
-  ];
+  renderOtherPaymentsDuplicateReview(workspace.payments.otherPayments);
 
-  const verifiedCount = verificationStates.filter(Boolean).length;
+  const verifiedCount = Object.values(workspace.sections).filter(
+    (section) => section.confirmed,
+  ).length;
 
   getField("verification-progress").value = verifiedCount;
 
   getField("progress-text").textContent =
     `${verifiedCount} of 6 sections confirmed`;
+
+  syncRevisionAttribute();
 }
 
 // ========================================
-// Invalidate Verification
+// Event Handlers
 // ========================================
-
-function invalidateEmploymentDependencies() {
-  const form = getField("final-payment-form");
-
-  const checkboxes = form.querySelectorAll(
-    '.verification input[type="checkbox"]',
-  );
-
-  checkboxes.forEach((checkbox) => {
-    checkbox.checked = false;
-  });
-
-  const reviewFields = getField("review").querySelectorAll("select");
-
-  reviewFields.forEach((field) => {
-    field.value = "unsure";
-  });
-}
 
 function handleFieldChange(event) {
   const field = event.target;
+  const isFormControl = field.matches("input, select");
+  if (!isFormControl) {
+    return;
+  }
 
   const isDataField = field.matches('input:not([type="checkbox"]), select');
+  const source = isDataField ? resolveDependencySource(field) : null;
 
-  if (isDataField && field.closest("#employment")) {
-    invalidateEmploymentDependencies();
+  if (source) {
+    const editedRow =
+      source === "otherPayments" ? field.closest(".other-payment-row") : null;
+    applyInvalidation(source, editedRow);
   }
+
+  revisionTracker.markInputChanged({
+    source: source ?? "verificationOrReview",
+    fieldId: field.id || field.className || null,
+  });
+
+  updateVerificationProgress();
+}
+
+function handleOtherPaymentsListClick(event) {
+  const button = event.target.closest("#add-payment, .remove-payment");
+  if (!button) {
+    return;
+  }
+
+  applyInvalidation("otherPayments", null);
+  revisionTracker.markInputChanged({
+    source: "otherPayments",
+    fieldId: button.id || "remove-payment",
+  });
 
   updateVerificationProgress();
 }
@@ -114,14 +152,8 @@ export function initializeVerificationProgress() {
   const form = getField("final-payment-form");
 
   form.addEventListener("input", handleFieldChange);
-
   form.addEventListener("change", handleFieldChange);
-
-  form.addEventListener("click", (event) => {
-    if (event.target.closest("#add-payment, .remove-payment")) {
-      updateVerificationProgress();
-    }
-  });
+  form.addEventListener("click", handleOtherPaymentsListClick);
 
   updateVerificationProgress();
 

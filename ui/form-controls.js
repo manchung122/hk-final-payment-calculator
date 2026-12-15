@@ -52,6 +52,11 @@ function updateSalaryFields() {
     "proration-basis",
     isPartialMonth && getValue("proration-method") === "custom",
   );
+
+  setFieldVisibility(
+    "salary-overlap-verified",
+    getField("previous-outstanding-wages").valueAsNumber > 0,
+  );
 }
 
 // ========================================
@@ -95,38 +100,29 @@ function updateNoticeFields() {
 // ========================================
 
 function updateAnnualLeaveFields() {
-  const hasStatutoryDays = getField("accrued-statutory-days").valueAsNumber > 0 ||
-    getField("pro-rata-statutory-days").valueAsNumber > 0;
+  const accruedDays = getField("accrued-statutory-days").valueAsNumber;
+  const proRataDays = getField("pro-rata-statutory-days").valueAsNumber;
+  const hasStatutoryDays = accruedDays > 0 || proRataDays > 0;
+  const hasBothStatutoryCategories = accruedDays > 0 && proRataDays > 0;
   const hasContractualDays = getField("contractual-leave-days").valueAsNumber > 0;
 
   setFieldsVisibility(["leave-average-daily-wages", "leave-wages-verified"], hasStatutoryDays);
+  setFieldVisibility("leave-overlap-verified", hasBothStatutoryCategories);
   setFieldsVisibility(["contractual-daily-rate", "contractual-rate-verified"], hasContractualDays);
 }
 
 // ========================================
-// Verification Controls
+// Field Visibility Bindings
 // ========================================
 
-function clearVerification(ids) {
-  ids.forEach((id) => {
-    getField(id).checked = false;
-  });
-}
-
-function bindSectionChanges(sectionId, verificationIds, updateFields) {
+function bindSectionVisibility(sectionId, updateFields) {
   const fields = getField(sectionId).querySelectorAll(
     'input:not([type="checkbox"]), select',
   );
 
   fields.forEach((field) => {
-    function handleFieldChange() {
-      clearVerification(verificationIds);
-      updateFields();
-    }
-
-    field.addEventListener("input", handleFieldChange);
-
-    field.addEventListener("change", handleFieldChange);
+    field.addEventListener("input", updateFields);
+    field.addEventListener("change", updateFields);
   });
 }
 
@@ -135,29 +131,10 @@ function bindSectionChanges(sectionId, verificationIds, updateFields) {
 // ========================================
 
 export function initializeFormControls() {
-  bindSectionChanges(
-    "salary",
-    ["salary-verified", "proration-verified"],
-    updateSalaryFields,
-  );
-
-  bindSectionChanges(
-    "notice",
-    ["notice-verified", "notice-wages-verified", "notice-basis-verified"],
-    updateNoticeFields,
-  );
-
-  bindSectionChanges(
-    "statutory-leave",
-    ["leave-entitlement-verified", "leave-wages-verified"],
-    updateAnnualLeaveFields,
-  );
-
-  bindSectionChanges(
-    "contractual-leave",
-    ["contractual-leave-verified", "contractual-rate-verified"],
-    updateAnnualLeaveFields,
-  );
+  bindSectionVisibility("salary", updateSalaryFields);
+  bindSectionVisibility("notice", updateNoticeFields);
+  bindSectionVisibility("statutory-leave", updateAnnualLeaveFields);
+  bindSectionVisibility("contractual-leave", updateAnnualLeaveFields);
 
   updateSalaryFields();
   updateNoticeFields();

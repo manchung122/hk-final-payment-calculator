@@ -73,6 +73,7 @@ export function validateEmploymentAndSalary(data, options) {
       "termination-reason",
       "review",
       "Special termination circumstances require manual review.",
+      { code: "W011", scope: "entitlement" },
     );
   }
 
@@ -95,6 +96,7 @@ export function validateEmploymentAndSalary(data, options) {
       "probation-status",
       "review",
       "Probation status requires verification.",
+      { code: "W012", scope: "entitlement" },
     );
   }
 
@@ -104,6 +106,7 @@ export function validateEmploymentAndSalary(data, options) {
       "continuous-contract",
       "review",
       "Continuous contract status requires verification.",
+      { code: "W012", scope: "entitlement" },
     );
   }
 
@@ -113,6 +116,7 @@ export function validateEmploymentAndSalary(data, options) {
       "employment-verified",
       "review",
       "Employment information has not been verified.",
+      { scope: "entitlement" },
     );
   }
 
@@ -168,6 +172,7 @@ export function validateEmploymentAndSalary(data, options) {
       "final-payroll-month",
       "review",
       "Payroll month differs from termination month.",
+      { code: "W018", scope: "entitlement" },
     );
   }
 
@@ -190,6 +195,7 @@ export function validateEmploymentAndSalary(data, options) {
       "payroll-period",
       "review",
       "Employment dates do not cover the selected full payroll month. Manual review required.",
+      { code: "W018", scope: "entitlement" },
     );
   }
 
@@ -200,6 +206,7 @@ export function validateEmploymentAndSalary(data, options) {
         "salary-verified",
         "review",
         "Salary information has not been verified.",
+        { scope: "entitlement" },
       );
     }
   }
@@ -296,11 +303,25 @@ export function validateEmploymentAndSalary(data, options) {
         "proration-verified",
         "review",
         "Verify the proration method and its basis, including company policy for Fixed 30 or HR-confirmed counts for Working Days.",
+        { code: "W009", scope: "entitlement" },
       );
     }
   }
 
-  if (!issues.some(({ item }) => item === "employment" || item === "proratedSalary")) {
+  const hasProratedSalaryBlocker = issues.some(
+    ({ item, severity, code }) =>
+      item === "proratedSalary" && (severity === "error" || code === "ERR002"),
+  );
+  const canCheckOverpayment =
+    !hasProratedSalaryBlocker &&
+    (salary.payrollPeriod === "full" ||
+      (salary.payrollPeriod === "partial" &&
+        Number.isFinite(effectiveDivisor) &&
+        effectiveDivisor > 0 &&
+        isNonNegativeNumber(salary.payableDays) &&
+        salary.payableDays <= effectiveDivisor));
+
+  if (canCheckOverpayment) {
     try {
       calculateProratedSalary({
         monthlyBasicSalary: salary.monthlyBasicSalary,
@@ -312,6 +333,7 @@ export function validateEmploymentAndSalary(data, options) {
     } catch (error) {
       if (error instanceof SalaryOverpaymentError) {
         addIssue("proratedSalary", "salary-already-paid", "review", error.message, {
+          code: "W018",
           reason: "salaryOverpayment",
           scope: "entitlement",
         });

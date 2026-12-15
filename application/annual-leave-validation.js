@@ -27,7 +27,7 @@ function validateLeaveLine({
     }
     if (rateVerified !== true) {
       addIssue(item, rateVerificationField, "review", "Verify the applicable daily rate.",
-        { scope: "entitlement" });
+        { ...(item === "statutoryLeave" && { code: "W003" }), scope: "entitlement" });
     }
   }
 

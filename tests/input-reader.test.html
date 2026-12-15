@@ -16,6 +16,7 @@
         import { validateNotice } from "../application/notice-validation.js";
         import { validateOtherPayments } from "../application/other-payments-validation.js";
         import { validateReviewChecklist } from "../application/review-validation.js";
+        import { validateWorkspace } from "../application/validation-coordinator.js";
 
         const frame = document.getElementById("app");
         const results = document.getElementById("results");
@@ -250,6 +251,7 @@
                     field("verification-progress").value === beforeDuplicate);
 
                 check("other-payments-duplicates-verified");
+                check("other-payments-overlap-verified");
                 test("IR027 - HR confirms legitimate split without merging rows",
                     validateOtherPayments(readFormData(doc)).rows.every(row =>
                         row.calculationInput.amount === 2000) &&
@@ -298,8 +300,11 @@
                     noticeResult: validateNotice(readFormData(doc)),
                 });
                 setValue("notice-paying-party", "none");
+                const deductionsResetOnNoticeEdit = field("deductions-review").value === "unsure";
+                setValue("deductions-review", "no");
                 check("notice-verified");
                 test("IR032 - Employee PILON blocks checklist confirmation even with all No answers",
+                    deductionsResetOnNoticeEdit &&
                     reviewWithPilon.issues.length === 0 && reviewWithPilon.employeePilonIssue.code === "W006" &&
                     field("verification-progress").value === beforeNoticeClear + 2);
 
@@ -320,6 +325,180 @@
                 test("IR034 - Editing a matching amount invalidates HR confirmation",
                     wasConfirmed && !changedAmount.otherPayments.duplicatesVerified &&
                     validateOtherPayments(changedAmount).duplicateGroups.length === 0);
+
+                // Step 5.2.4 browser verification, overlap, dependency and revision tests
+                setValue("employment-start", "");
+                setValue("termination-date", "");
+                check("employment-verified");
+                setValue("monthly-basic-salary", "");
+                setValue("payroll-period", "full");
+                check("salary-verified");
+                const blankWs = validateWorkspace(readFormData(doc));
+                test("IR035 - Blank employment and salary cannot confirm progress",
+                    !blankWs.sections.employment.confirmed && !blankWs.sections.salary.confirmed &&
+                    field("verification-progress").value < 6);
+
+                setValue("employment-start", "2024-01-01");
+                setValue("termination-date", "2026-12-31");
+                setValue("termination-reason", "resignation");
+                setValue("probation-status", "no");
+                setValue("continuous-contract", "yes");
+                check("employment-verified");
+                setValue("monthly-basic-salary", "20000");
+                setValue("final-payroll-month", "2026-12");
+                setValue("payroll-period", "full");
+                setValue("salary-already-paid", "0");
+                setValue("previous-outstanding-wages", "1000");
+                check("salary-verified");
+                const salaryBeforeOverlap = validateWorkspace(readFormData(doc));
+                const overlapEnabled = !field("salary-overlap-verified").disabled;
+                check("salary-overlap-verified");
+                const salaryAfterOverlap = validateWorkspace(readFormData(doc));
+                test("IR036 - F001/F002 overlap confirmation gates salary section",
+                    overlapEnabled && !salaryBeforeOverlap.sections.salary.confirmed &&
+                    salaryAfterOverlap.sections.employment.confirmed &&
+                    salaryAfterOverlap.sections.salary.confirmed);
+
+                // Clean other payments to 2 distinct valid rows
+                while (doc.querySelectorAll(".other-payment-row").length > 0) {
+                    doc.querySelector(".remove-payment").click();
+                }
+                field("add-payment").click();
+                field("add-payment").click();
+                const [opRow1, opRow2] = doc.querySelectorAll(".other-payment-row");
+                setPaymentField(opRow1, ".payment-name", "Commission");
+                setPaymentField(opRow1, ".payment-amount", "1500");
+                setPaymentField(opRow2, ".payment-name", "Allowance");
+                setPaymentField(opRow2, ".payment-amount", "500");
+                opRow1.querySelector(".payment-verified").click();
+                opRow2.querySelector(".payment-verified").click();
+                check("other-payments-overlap-verified");
+                const rowsVerifiedOnly = validateWorkspace(readFormData(doc));
+                test("IR037 - Individual row verification without completeness keeps subtotal eligibility but blocks section",
+                    !rowsVerifiedOnly.sections.otherPayments.confirmed &&
+                    rowsVerifiedOnly.payments.otherPayments.status === "reviewRequired" &&
+                    rowsVerifiedOnly.payments.otherPayments.rows.every(r => r.calculationEligible));
+
+                field("other-payments-overlap-verified").checked = false;
+                field("other-payments-overlap-verified").dispatchEvent(new win.Event("change", { bubbles: true }));
+                check("other-payments-verified");
+                const completenessWithoutCoreOverlap = validateWorkspace(readFormData(doc));
+                test("IR038 - Missing core-overlap confirmation blocks Other Payments even when completeness is checked",
+                    !completenessWithoutCoreOverlap.sections.otherPayments.confirmed &&
+                    completenessWithoutCoreOverlap.payments.otherPayments.rows.every(r => !r.calculationEligible));
+
+                setValue("accrued-statutory-days", "3");
+                setValue("pro-rata-statutory-days", "2");
+                setValue("leave-average-daily-wages", "690");
+                check("leave-entitlement-verified");
+                check("leave-wages-verified");
+                setValue("contractual-leave-days", "1");
+                setValue("contractual-daily-rate", "650");
+                check("contractual-leave-verified");
+                check("contractual-rate-verified");
+                const leaveBeforeOverlap = validateWorkspace(readFormData(doc));
+                const leaveOverlapEnabled = !field("leave-overlap-verified").disabled;
+                check("leave-overlap-verified");
+                const leaveAfterOverlap = validateWorkspace(readFormData(doc));
+                test("IR039 - Statutory leave accrued/pro-rata overlap confirmation gates statutory leave only",
+                    leaveOverlapEnabled && !leaveBeforeOverlap.sections.annualLeave.confirmed &&
+                    !leaveBeforeOverlap.payments.statutoryLeave.calculationEligible &&
+                    leaveBeforeOverlap.payments.contractualLeave.calculationEligible &&
+                    leaveAfterOverlap.sections.annualLeave.confirmed);
+
+                // Setup Notice employer pays + Review all No for M04 dependency checks
+                setValue("notice-paying-party", "employer");
+                setValue("notice-given", "yes");
+                setValue("notice-date", "2026-12-01");
+                setValue("notice-period-unit", "months");
+                setValue("outstanding-notice-months", "1");
+                setValue("average-monthly-wages", "21000");
+                check("notice-verified");
+                check("notice-wages-verified");
+                check("other-payments-overlap-verified");
+                for (const id of ["severance-review", "long-service-review", "end-of-year-review",
+                    "additional-entitlements-review", "deductions-review", "tax-clearance", "special-circumstances"]) {
+                    setValue(id, "no");
+                }
+                setValue("monthly-basic-salary", "22000");
+                const afterSalaryEdit = readFormData(doc);
+                test("IR040 - Editing salary clears dependent wages and reviews while preserving unrelated checks",
+                    !afterSalaryEdit.salary.verified && !afterSalaryEdit.salary.noOverlapVerified &&
+                    !afterSalaryEdit.notice.wagesVerified && !afterSalaryEdit.annualLeave.wagesVerified &&
+                    !afterSalaryEdit.annualLeave.contractualRateVerified &&
+                    !afterSalaryEdit.otherPayments.noCoreOverlapVerified &&
+                    afterSalaryEdit.review.deductions === "unsure" &&
+                    afterSalaryEdit.review.endOfYearPayment === "unsure" &&
+                    afterSalaryEdit.employment.verified &&
+                    afterSalaryEdit.annualLeave.entitlementVerified &&
+                    afterSalaryEdit.annualLeave.contractualEntitlementVerified &&
+                    afterSalaryEdit.otherPayments.items[0].verified);
+
+                check("salary-verified");
+                check("salary-overlap-verified");
+                check("leave-wages-verified");
+                check("notice-verified");
+                check("notice-wages-verified");
+                check("other-payments-overlap-verified");
+                setValue("deductions-review", "no");
+                setValue("outstanding-notice-months", "2");
+                const afterNoticeEdit = readFormData(doc);
+                test("IR041 - Editing notice clears PILON and deduction review while preserving salary and leave",
+                    !afterNoticeEdit.notice.verified && !afterNoticeEdit.notice.wagesVerified &&
+                    !afterNoticeEdit.otherPayments.noCoreOverlapVerified &&
+                    afterNoticeEdit.review.deductions === "unsure" &&
+                    afterNoticeEdit.salary.verified && afterNoticeEdit.annualLeave.wagesVerified);
+
+                check("other-payments-overlap-verified");
+                check("contractual-rate-verified");
+                setValue("contractual-leave-days", "2");
+                const afterContractualEdit = readFormData(doc);
+                test("IR042 - Editing contractual leave preserves statutory leave confirmations",
+                    !afterContractualEdit.annualLeave.contractualEntitlementVerified &&
+                    !afterContractualEdit.annualLeave.contractualRateVerified &&
+                    !afterContractualEdit.otherPayments.noCoreOverlapVerified &&
+                    afterContractualEdit.annualLeave.entitlementVerified &&
+                    afterContractualEdit.annualLeave.wagesVerified &&
+                    afterContractualEdit.annualLeave.noOverlapVerified);
+
+                check("notice-wages-verified");
+                check("other-payments-verified");
+                check("other-payments-overlap-verified");
+                setPaymentField(opRow1, ".payment-amount", "1600");
+                const afterOtherEdit = readFormData(doc);
+                test("IR043 - Editing one payment row clears row, completeness, core-overlap and average wages while keeping sibling row",
+                    !afterOtherEdit.otherPayments.items[0].verified &&
+                    afterOtherEdit.otherPayments.items[1].verified &&
+                    !afterOtherEdit.otherPayments.verified &&
+                    !afterOtherEdit.otherPayments.noCoreOverlapVerified &&
+                    !afterOtherEdit.notice.wagesVerified && !afterOtherEdit.annualLeave.wagesVerified &&
+                    afterOtherEdit.salary.verified);
+
+                setValue("termination-date", "2026-12-30");
+                const afterEmploymentEdit = readFormData(doc);
+                test("IR044 - Editing employment clears all confirmations including row checks and resets all reviews",
+                    !afterEmploymentEdit.employment.verified && !afterEmploymentEdit.salary.verified &&
+                    !afterEmploymentEdit.annualLeave.entitlementVerified &&
+                    afterOtherEdit.otherPayments.items[1].verified &&
+                    !afterEmploymentEdit.otherPayments.items[1].verified &&
+                    Object.values(afterEmploymentEdit.review).every(v => v === "unsure"));
+
+                const revBeforeNav = field("final-payment-form").dataset.inputRevision;
+                win.location.hash = "#salary";
+                win.dispatchEvent(new win.HashChangeEvent("hashchange"));
+                win.location.hash = "#final-summary";
+                win.dispatchEvent(new win.HashChangeEvent("hashchange"));
+                win.location.hash = "#employment";
+                win.dispatchEvent(new win.HashChangeEvent("hashchange"));
+                const revAfterNav = field("final-payment-form").dataset.inputRevision;
+                check("employment-verified");
+                const revAfterCheck = field("final-payment-form").dataset.inputRevision;
+                test("IR045 - Navigation preserves inputRevision while verification edit increments it",
+                    revBeforeNav === revAfterNav && Number(revAfterCheck) > Number(revAfterNav));
+
+                test("IR046 - Calculate, Reset and Copy Summary remain disabled",
+                    field("calculate-payment").disabled && field("reset-form").disabled &&
+                    field("copy-summary").disabled);
 
             } catch (error) {
                 output.push(error.toString());

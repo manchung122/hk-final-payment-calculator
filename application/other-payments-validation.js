@@ -47,15 +47,27 @@ export function validateOtherPayments({ otherPayments }, options) {
 
   if (!Array.isArray(items)) {
     addIssue(item, "other-payment-items", "error", "Invalid other payments list.");
-    return { status: "error", issues, rows: [], duplicateGroups: [] };
+    return {
+      status: "error",
+      issues,
+      rows: [],
+      duplicateGroups: [],
+      completenessVerified: verified === true,
+    };
   }
 
   if (items.length === 0) {
     if (verified !== true) {
       addIssue(item, "other-payments-verified", "review", "Confirm that no other payments are due.",
-        { scope: "entitlement" });
+        { code: "W013", scope: "entitlement", reason: "otherPaymentsCompletenessUnverified" });
     }
-    return { status: verified === true ? "notApplicable" : "reviewRequired", issues, rows: [], duplicateGroups: [] };
+    return {
+      status: verified === true ? "notApplicable" : "reviewRequired",
+      issues,
+      rows: [],
+      duplicateGroups: [],
+      completenessVerified: verified === true,
+    };
   }
 
   const checkedRows = Array.from(items, (row, index) => validateRowFields(row, index, options));
@@ -68,7 +80,7 @@ export function validateOtherPayments({ otherPayments }, options) {
     if (pendingRows.has(index)) {
       validation.addIssue(item, "other-payments-duplicates-verified", "review",
         "HR must verify this matching payment as a separate entitlement.",
-        { scope: "entitlement", reason: "duplicatePaymentCandidate" });
+        { code: "W014", scope: "entitlement", reason: "duplicatePaymentCandidate" });
     } else if (validation.issues.length === 0 && row.verified !== true && !groupEvidenceApplies) {
       validation.addIssue(item, "payment-verified", "review", "Verify this payment before including it.",
         { scope: "entitlement" });
@@ -82,10 +94,24 @@ export function validateOtherPayments({ otherPayments }, options) {
     };
   });
 
+  // Section completeness is independent of per-row accuracy verification.
+  // Individually verified rows keep their calculationInput for a future subtotal,
+  // while the section stays in Entitlement Review until completeness is confirmed.
+  if (verified !== true) {
+    addIssue(
+      item,
+      "other-payments-verified",
+      "review",
+      "Confirm that all applicable other payments have been declared.",
+      { code: "W013", scope: "entitlement", reason: "otherPaymentsCompletenessUnverified" },
+    );
+  }
+
   return {
     status: paymentValidationResult(issues, null).status,
     issues,
     rows,
     duplicateGroups,
+    completenessVerified: verified === true,
   };
 }

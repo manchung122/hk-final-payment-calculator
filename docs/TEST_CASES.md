@@ -75,3 +75,15 @@ Executed on 2026-12-15 with synthetic inputs. Chrome headless passed **285/285**
 | IR025–IR034 | Missing payment details block section confirmation, duplicate candidates block progress, approval preserves separate payment rows, edits and row changes clear confirmations, and the checklist uses PILON and tax release issues when counting progress. |
 
 Cross-module overlap verification in VC11 and the end-to-end result and invalidation flows remain pending. Existing calculator regression tests do not constitute verification of a new Result Builder.
+
+## Step 5.2.4 — Verification & Data Dependencies regression evidence
+
+Executed on 2026-12-15 with synthetic inputs. Chrome headless passed **323/323** assertions across all twelve test pages. Node.js passed **269/269** assertions across ten JavaScript suites, counted separately.
+
+| Suite | Checks |
+|---|---|
+| VD01–VD24 | Unified workspace validation and all-six-section H01 progress rules, Other Payments individual accuracy versus section completeness (`W013`) and duplicate independence (`W014`), cross-module overlap gates (`W015`–`W017`) and applicability boundaries, equal amounts not auto-flagged, centralized M04 dependency targets for all six sources, `createInputRevisionTracker` stale-result rejection, canonical item IDs, single `W006`, and warning IDs `W009`–`W018`. |
+| OV04 (aligned to PO completeness policy), OV17–OV18 | Individually verified rows retain subtotal `calculationInput` while unchecked section completeness holds the section in `reviewRequired` (`W013`), and completeness never clears duplicate warnings (`W014`). |
+| IR027, IR032 (aligned to Step 5.2.4 controls), IR035–IR046 | Browser verification that blank/invalid Employment & Salary cannot confirm progress (VC02), conditional F001/F002, statutory leave and core-payment overlap controls (VC11), Other Payments completeness versus row eligibility, M04 invalidation across Employment, Salary, Notice, Statutory Leave, Contractual Leave and Other Payments while preserving unaffected confirmations (VC10), navigation preserving `inputRevision`, and disabled result actions. |
+
+Final Payment Result Builder, full gross/subtotal rendering, Calculate, Reset and Copy Summary remain pending for the next step.

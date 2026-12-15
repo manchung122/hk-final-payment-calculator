@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — Step 5.2.4
+
+- Connected Employment and Salary verification progress to actual application validation via `application/validation-coordinator.js`, completing H01 across all six sections.
+- Enforced Product Owner Other Payments completeness policy separating individual row accuracy from section completeness (`W013`), preserving individually verified row subtotal eligibility while holding section confirmation until completeness is verified.
+- Added explicit HR cross-module duplicate/overlap verification controls (`application/cross-module-validation.js`) for F001 vs F002 (`W015`), Accrued vs Pro-rata statutory annual leave (`W016`), and Other Payments vs core payment modules (`W017`).
+- Centralized cross-section data dependency rules (M04) and the `inputRevision` result invalidation foundation in `application/data-dependencies.js`, ensuring navigation never triggers invalidation.
+- Standardized canonical item IDs, review scopes and non-colliding warning IDs (`W009`–`W018`) for the future Result Builder while keeping Calculate, Reset and Copy Summary disabled.
+
 ## Unreleased — Step 5.2.3
 
 - Added per-row Other Payments validation, exact input precision and separate row and list verification.

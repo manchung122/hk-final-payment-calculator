@@ -42,7 +42,7 @@
             value="0"
             max="6"
           ></progress>
-          <p id="progress-text">0 of 6 sections verified</p>
+          <p id="progress-text">0 of 6 sections confirmed</p>
         </div>
       </aside>
 
@@ -210,6 +210,12 @@
               <input type="checkbox" id="salary-verified" />
               Salary amounts and payment records verified
             </label>
+
+            <label class="verification" hidden>
+              <input type="checkbox" id="salary-overlap-verified" disabled />
+              Confirmed previous outstanding wages (F001) do not include
+              final-period basic salary (F002)
+            </label>
           </section>
 
           <!-- 03. Payment in Lieu of Notice -->
@@ -372,6 +378,11 @@
                 <input type="checkbox" id="leave-wages-verified" />
                 Applicable average daily wages verified
               </label>
+              <label class="verification" hidden>
+                <input type="checkbox" id="leave-overlap-verified" disabled />
+                Confirmed accrued and pro-rata statutory annual leave days do
+                not overlap
+              </label>
             </fieldset>
 
             <fieldset id="contractual-leave">
@@ -452,7 +463,22 @@
 
             <label class="verification">
               <input type="checkbox" id="other-payments-verified" />
-              Other payments verified, including no payments if applicable
+              All applicable other payments have been declared (including no
+              payments if applicable)
+            </label>
+
+            <label
+              class="verification"
+              id="other-payments-overlap-review"
+              hidden
+            >
+              <input
+                type="checkbox"
+                id="other-payments-overlap-verified"
+                disabled
+              />
+              Confirmed other payments do not duplicate amounts calculated in
+              core payment modules
             </label>
 
             <p id="other-payments-duplicate-message" aria-live="polite"></p>

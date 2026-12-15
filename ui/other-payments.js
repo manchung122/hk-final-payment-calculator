@@ -20,28 +20,25 @@ export function renderOtherPaymentsDuplicateReview(result) {
     : `Possible duplicate payments in rows ${matchingRows}. HR confirmation required.`;
 }
 
+export function updateOtherPaymentsControls() {
+  const container = document.getElementById("other-payment-items");
+  const overlapContainer = document.getElementById("other-payments-overlap-review");
+  const overlapCheckbox = document.getElementById("other-payments-overlap-verified");
+  const hasRows = container.querySelectorAll(".other-payment-row").length > 0;
+
+  overlapContainer.hidden = !hasRows;
+  overlapCheckbox.disabled = !hasRows;
+  if (!hasRows) {
+    overlapCheckbox.checked = false;
+  }
+}
+
 export function initializeOtherPayments() {
   const container = document.getElementById("other-payment-items");
 
   const template = document.getElementById("other-payment-template");
 
   const addButton = document.getElementById("add-payment");
-
-  const verification = document.getElementById("other-payments-verified");
-  const duplicateVerification = document.getElementById("other-payments-duplicates-verified");
-
-  function clearListVerification() {
-    verification.checked = false;
-    duplicateVerification.checked = false;
-  }
-
-  function invalidateEditedPayment(event) {
-    if (event.target.matches(".payment-name, .payment-amount")) {
-      const row = event.target.closest(".other-payment-row");
-      row.querySelector(".payment-verified").checked = false;
-      clearListVerification();
-    }
-  }
 
   function addPaymentRow() {
     const fragment = template.content.cloneNode(true);
@@ -54,24 +51,22 @@ export function initializeOtherPayments() {
 
     removeButton.addEventListener("click", () => {
       row.remove();
-      clearListVerification();
+      updateOtherPaymentsControls();
       addButton.focus();
     });
 
     container.appendChild(fragment);
 
-    clearListVerification();
+    updateOtherPaymentsControls();
 
     nameInput.focus();
   }
 
-  container.addEventListener("input", invalidateEditedPayment);
-
-  container.addEventListener("change", invalidateEditedPayment);
-
   addButton.addEventListener("click", addPaymentRow);
 
   addButton.disabled = false;
+
+  updateOtherPaymentsControls();
 
   console.log("Other Payments UI initialized successfully.");
 }
