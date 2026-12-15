@@ -167,6 +167,17 @@ const cases = [
       result.rows[0].status === "valid" && result.rows[0].calculationInput.amount === 15.5 &&
       result.rows[1].status === "reviewRequired" && result.rows[1].calculationInput === null;
   }],
+  ["OV21", () => {
+    const largeRows = [
+      { name: "Payment A", amount: 50000000000000, amountText: "50000000000000", verified: true },
+      { name: "Payment B", amount: 50000000000000, amountText: "50000000000000", verified: true },
+    ];
+    const entry = payments(largeRows, { verified: true }, "entry");
+    const calc = payments(largeRows, { verified: true }, "calculate");
+    return entry.status === "error" &&
+      entry.issues.some(issue => issue.code === "ERR003" && issue.field === "other-payment-items") &&
+      calc.status === "error";
+  }],
   ["RV01", () => review().status === "valid" && review().issues.length === 0],
   ["RV02", () => Object.entries(scopes).every(([key, scope]) => ["yes", "unsure", null, ""].every(answer => {
     const result = review({ [key]: answer }, { mode: "calculate" });

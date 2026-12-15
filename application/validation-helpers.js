@@ -1,4 +1,8 @@
-import { fromCents, toRoundedCents } from "../modules/money.js";
+import {
+  fromCents,
+  isExactNumberRepresentation,
+  toRoundedCents,
+} from "../modules/money.js";
 
 export function isValidDate(value) {
   if (
@@ -81,13 +85,21 @@ export function createValidation({ mode = "entry" } = {}) {
     return false;
   }
 
-  function validateNumber(item, field, value, code = "ERR003") {
+  function validateNumber(item, field, value, code = "ERR003", raw = undefined) {
     if (value == null) {
       addMissing(item, field, "Value has not been provided.");
     } else if (!isNonNegativeNumber(value)) {
       addIssue(item, field, "error", "Value must be a non-negative number.", {
         code,
       });
+    } else if (!isExactNumberRepresentation(value, raw)) {
+      addIssue(
+        item,
+        field,
+        "error",
+        "Entered value exceeds the exact numeric precision supported by the calculator.",
+        { code },
+      );
     } else {
       return true;
     }

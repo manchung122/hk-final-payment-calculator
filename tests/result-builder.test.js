@@ -676,6 +676,54 @@ const cases = [
       withError.status === "error" &&
       withError.total.amount === null;
   }],
+  ["RB35", () => {
+    // S6-M01: ADW 690.00499999999999 and positive day underflow 1e-325 rejected with ERR003, no total
+    const badAdw = buildFinalPaymentResult(
+      makeUat001({
+        annualLeave: {
+          accruedStatutoryDays: 1,
+          proRataStatutoryDays: 0,
+          statutoryDailyRate: 690.005,
+          numericInputText: { accruedStatutoryDays: "1", proRataStatutoryDays: "0", statutoryDailyRate: "690.00499999999999" },
+        },
+      }),
+    );
+    const underflowDays = buildFinalPaymentResult(
+      makeSimpleGross8000({
+        annualLeave: {
+          accruedStatutoryDays: 0,
+          proRataStatutoryDays: 0,
+          numericInputText: { accruedStatutoryDays: "1e-325", proRataStatutoryDays: "0" },
+        },
+      }),
+    );
+    return badAdw.status === "error" && badAdw.total.amount === null &&
+      badAdw.issues.some((i) => i.code === "ERR003" && i.field === "leave-average-daily-wages") &&
+      underflowDays.status === "error" && underflowDays.total.amount === null &&
+      underflowDays.issues.some((i) => i.code === "ERR003" && i.field === "accrued-statutory-days");
+  }],
+  ["RB36", () => {
+    // S6-M03: Overflowing PILON or Other Payments rejected with ERR003 and suppressed total
+    const pilonOverflow = buildFinalPaymentResult(
+      makeUat001({ notice: { averageMonthlyWages: 50000000000000, outstandingNoticeMonths: 12 } }),
+    );
+    const otherOverflow = buildFinalPaymentResult(
+      makeUat001({
+        otherPayments: {
+          items: [
+            { name: "A", amount: 50000000000000, amountText: "50000000000000", verified: true },
+            { name: "B", amount: 50000000000000, amountText: "50000000000000", verified: true },
+          ],
+          verified: true,
+          noCoreOverlapVerified: true,
+        },
+      }),
+    );
+    return pilonOverflow.status === "error" && pilonOverflow.total.amount === null &&
+      pilonOverflow.issues.some((i) => i.code === "ERR003") &&
+      otherOverflow.status === "error" && otherOverflow.total.amount === null &&
+      otherOverflow.issues.some((i) => i.code === "ERR003");
+  }],
 ];
 
 runTests(cases.map(([id, calculate]) => ({ id, calculate, expected: true })));

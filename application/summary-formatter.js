@@ -192,7 +192,7 @@ export function formatPaymentSummary(
 
   // Display-only roll-ups (explicitly marked so they are never added again)
   const rollupLines = [];
-  if (result.groups?.annualLeave && result.groups.annualLeave.amount !== null) {
+  if (result.groups?.annualLeave?.amount != null) {
     const tag = result.groups.annualLeave.isComplete ? "Display roll-up" : "Partial display roll-up";
     rollupLines.push(
       `- Annual Leave (${tag}, not added again to total): ${formatHkd(result.groups.annualLeave.amount)}`,
@@ -202,9 +202,8 @@ export function formatPaymentSummary(
   const otherNotApplicable =
     otherLines.length === 1 && otherLines[0].status === "notApplicable";
   if (
-    result.groups?.otherPayments &&
     !otherNotApplicable &&
-    result.groups.otherPayments.amount !== null
+    result.groups?.otherPayments?.amount != null
   ) {
     const tag = result.groups.otherPayments.isComplete ? "Display roll-up" : "Partial display roll-up";
     rollupLines.push(

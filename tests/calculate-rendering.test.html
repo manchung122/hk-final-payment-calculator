@@ -495,6 +495,117 @@
           "CR20 - Special Termination Circumstances holds all payments with no total and disables Copy",
           heldOnYes && heldOnUnsure,
         );
+
+        // CR21 (S6-M01): High-precision ADW loss (690.00499999999999) and day underflow (1e-325) rejected with ERR003
+        fillUat001();
+        setValue("leave-average-daily-wages", "690.00499999999999");
+        setChecked("leave-entitlement-verified", true);
+        setChecked("leave-wages-verified", true);
+        setChecked("leave-overlap-verified", true);
+        setChecked("other-payments-overlap-verified", true);
+        const progressWithBadAdw = field("verification-progress").value;
+        field("calculate-payment").click();
+        const badAdwRejected =
+          progressWithBadAdw < 6 &&
+          field("calculation-status").textContent === "Error" &&
+          field("gross-total").textContent === "—" &&
+          field("review-warnings").textContent.includes("ERR003");
+
+        fillUat001();
+        setValue("accrued-statutory-days", "1e-325");
+        setValue("pro-rata-statutory-days", "0");
+        setChecked("leave-entitlement-verified", true);
+        setChecked("other-payments-overlap-verified", true);
+        field("calculate-payment").click();
+        const underflowRejected =
+          field("calculation-status").textContent === "Error" &&
+          field("gross-total").textContent === "—" &&
+          field("review-warnings").textContent.includes("ERR003");
+        test(
+          "CR21 - Browser precision loss (690.00499999999999) and underflow (1e-325) are rejected with ERR003",
+          badAdwRejected && underflowRejected,
+        );
+
+        // CR22 (S6-M03): Overflowing PILON cannot confirm section and suppresses totals on Calculate
+        fillUat001();
+        setValue("average-monthly-wages", "50000000000000");
+        setValue("outstanding-notice-months", "12");
+        setChecked("notice-verified", true);
+        setChecked("notice-wages-verified", true);
+        setChecked("other-payments-overlap-verified", true);
+        setValue("deductions-review", "no");
+        const progressWithOverflow = field("verification-progress").value;
+        field("calculate-payment").click();
+        test(
+          "CR22 - Overflowing PILON blocks section confirmation and suppresses totals on Calculate",
+          progressWithOverflow < 6 &&
+            field("calculation-status").textContent === "Error" &&
+            field("gross-total").textContent === "—" &&
+            field("review-warnings").textContent.includes("ERR003"),
+        );
+
+        // CR23 (S6-M05): renderCalculationResult handles groups: null safely without throwing
+        const nullGroupsTracker = createInputRevisionTracker(9);
+        const nullGroupsResult = {
+          inputRevision: 9,
+          isStale: false,
+          hasTechnicalError: false,
+          currency: "HKD",
+          status: "completed",
+          message: "Gross Final Payment before applicable deductions.",
+          total: { type: "grossFinalPayment", label: "Gross Final Payment", amount: 8000 },
+          reviewScopes: { entitlement: false, deduction: false, paymentRelease: false },
+          payments: [
+            {
+              id: "finalSalary",
+              itemId: "finalSalary",
+              group: "finalSalary",
+              label: "Final Salary",
+              status: "calculated",
+              amount: 8000,
+              issueCodes: [],
+              issues: [],
+              calculation: { formula: "Monthly basic salary − Salary already paid", inputs: {}, steps: ["8000.00"] },
+            },
+          ],
+          groups: null,
+          issues: [],
+          notices: [],
+        };
+        nullGroupsTracker.attachResult(nullGroupsResult);
+        let nullGroupsOk = false;
+        try {
+          nullGroupsOk =
+            renderCalculationResult(nullGroupsResult, {}, { root: doc, revisionTracker: nullGroupsTracker }) === true &&
+            field("gross-total").textContent === "HK$8,000.00" &&
+            field("result-annual-leave").textContent === "—" &&
+            field("result-other-payments").textContent === "—";
+        } catch {
+          nullGroupsOk = false;
+        }
+        test("CR23 - renderCalculationResult safely handles groups: null without throwing", nullGroupsOk);
+
+        // CR24 (S6-M05): Audit Report read-form failure clears old result, fallback and Copy eligibility
+        fillUat001();
+        field("calculate-payment").click();
+        const hadValidBeforeFailure =
+          field("gross-total").textContent === "HK$37,600.00" && !field("copy-summary").disabled;
+        const salaryInput = field("monthly-basic-salary");
+        salaryInput.id = "monthly-basic-salary-temporarily-missing";
+        try {
+          field("calculate-payment").click();
+        } finally {
+          salaryInput.id = "monthly-basic-salary";
+        }
+        test(
+          "CR24 - Read-form failure during Calculate clears prior result, Copy eligibility and totals",
+          hadValidBeforeFailure &&
+            field("calculation-status").textContent === "Error" &&
+            field("gross-total").textContent === "—" &&
+            field("worksheet-total").textContent === "—" &&
+            field("copy-summary").disabled &&
+            field("manual-copy-container").hidden,
+        );
       } catch (error) {
         finish(error);
         return;

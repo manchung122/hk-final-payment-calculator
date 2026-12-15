@@ -628,13 +628,15 @@ export function renderCalculationResult(
   if (contSummaryEl) contSummaryEl.textContent = formatLineSummaryValue(contractualLeave);
 
   const leaveRollupEl = getEl(root, "result-annual-leave");
-  if (isError || !result.groups) {
+  if (isError) {
     leaveRollupEl.textContent = "— (Suppressed)";
-  } else if (result.groups.annualLeave.amount !== null) {
+  } else if (result.groups?.annualLeave?.amount != null) {
     const suffix = result.groups.annualLeave.isComplete
       ? " (Display roll-up)"
       : " (Partial roll-up)";
     leaveRollupEl.textContent = `${formatHkd(result.groups.annualLeave.amount)}${suffix}`;
+  } else if (!result.groups) {
+    leaveRollupEl.textContent = "—";
   } else {
     leaveRollupEl.textContent = "Review Required (—)";
   }
@@ -642,15 +644,17 @@ export function renderCalculationResult(
   const otherRollupEl = getEl(root, "result-other-payments");
   const otherNotApplicable =
     otherLines.length === 1 && otherLines[0].status === "notApplicable";
-  if (isError || !result.groups) {
+  if (isError) {
     otherRollupEl.textContent = "— (Suppressed)";
   } else if (otherNotApplicable) {
     otherRollupEl.textContent = "Not Applicable";
-  } else if (result.groups.otherPayments.amount !== null) {
+  } else if (result.groups?.otherPayments?.amount != null) {
     const suffix = result.groups.otherPayments.isComplete
       ? " (Display roll-up)"
       : " (Partial roll-up)";
     otherRollupEl.textContent = `${formatHkd(result.groups.otherPayments.amount)}${suffix}`;
+  } else if (!result.groups) {
+    otherRollupEl.textContent = "—";
   } else {
     otherRollupEl.textContent = "Review Required (—)";
   }
@@ -677,7 +681,7 @@ export function renderCalculationResult(
     const blocks = [];
     if (statutoryLeave) blocks.push(buildLineDetailBlock(doc, statutoryLeave));
     if (contractualLeave) blocks.push(buildLineDetailBlock(doc, contractualLeave));
-    if (!isError && result.groups?.annualLeave.amount !== null) {
+    if (!isError && result.groups?.annualLeave?.amount != null) {
       blocks.push(
         createTextElement(
           doc,
@@ -709,7 +713,7 @@ export function renderCalculationResult(
         ),
       );
     }
-    if (!isError && result.groups && !otherNotApplicable && result.groups.otherPayments.amount !== null) {
+    if (!isError && !otherNotApplicable && result.groups?.otherPayments?.amount != null) {
       blocks.push(
         createTextElement(
           doc,

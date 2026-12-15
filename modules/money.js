@@ -1,5 +1,78 @@
 import { validateNonNegativeNumber } from "./validation.js";
 
+function canonicalizeDecimalString(raw) {
+  if (typeof raw !== "string") {
+    return null;
+  }
+  const match = /^([+-]?)(\d*)(?:\.(\d*))?(?:e([+-]?\d+))?$/i.exec(raw);
+  if (!match) {
+    return null;
+  }
+
+  const [, sign, whole, fraction = "", exponentText = "0"] = match;
+  const digits = whole + fraction;
+  if (!digits) {
+    return null;
+  }
+
+  const strippedLeading = digits.replace(/^0+/, "");
+  if (!strippedLeading) {
+    return { isZero: true, sign: "", significant: "0", exponent: 0 };
+  }
+
+  const exponent = Number(exponentText);
+  if (!Number.isSafeInteger(exponent)) {
+    return null;
+  }
+
+  const trailingZeros = strippedLeading.length - strippedLeading.replace(/0+$/, "").length;
+  const significant = strippedLeading.slice(0, strippedLeading.length - trailingZeros);
+  const scale = exponent - fraction.length + trailingZeros;
+
+  return {
+    isZero: false,
+    sign: sign === "-" ? "-" : "",
+    significant,
+    exponent: scale,
+  };
+}
+
+// Verifies that a raw decimal string converts to JS Number without rounding,
+// truncation, or underflow to zero (S6-M01).
+export function isExactNumberRepresentation(value, raw) {
+  if (raw === undefined) {
+    return true;
+  }
+  if (!Number.isFinite(value)) {
+    return false;
+  }
+
+  const rawCanonical = canonicalizeDecimalString(raw);
+  if (!rawCanonical) {
+    return false;
+  }
+
+  if (rawCanonical.isZero) {
+    return value === 0;
+  }
+
+  // Non-zero raw input that underflowed to zero (e.g. "1e-325") must be rejected.
+  if (value === 0) {
+    return false;
+  }
+
+  const valueCanonical = canonicalizeDecimalString(value.toString());
+  if (!valueCanonical || valueCanonical.isZero) {
+    return false;
+  }
+
+  return (
+    rawCanonical.sign === valueCanonical.sign &&
+    rawCanonical.significant === valueCanonical.significant &&
+    rawCanonical.exponent === valueCanonical.exponent
+  );
+}
+
 function toDecimalFraction(value) {
   validateNonNegativeNumber(value, "Value");
 

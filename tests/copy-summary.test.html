@@ -15,7 +15,7 @@
       createInputRevisionTracker,
     } from "../application/data-dependencies.js";
     import { buildFinalPaymentResult } from "../application/result-builder.js";
-    import { copyPaymentSummary } from "../ui/copy-summary.js";
+    import { copyPaymentSummary, isCopyInFlight } from "../ui/copy-summary.js";
     import { readFormData } from "../ui/input-reader.js";
 
     import { createTestSession } from "./test-utils.js";
@@ -402,13 +402,26 @@
             field("manual-copy-text").value === "",
         );
 
-        // CS15: Async clipboard completion after input change/new case does not show stale Copied
+        // CS15: Stale async clipboard completion after timeout + newer case does not show stale Copied
         fillUat001();
         field("calculate-payment").click();
         clipboardBehavior = "deferred";
         pendingResolvers = [];
-        field("copy-summary").click();
-        // While Case A clipboard write is still pending, edit input & recalculate
+        const staleCaseSnap = readFormData(doc);
+        const staleTracker = createInputRevisionTracker(20);
+        const staleBuilt = buildFinalPaymentResult(staleCaseSnap, {
+          inputRevision: 20,
+          revisionTracker: staleTracker,
+        });
+        const timedOutCaseA = await copyPaymentSummary({
+          result: staleBuilt,
+          snapshot: staleCaseSnap,
+          revisionTracker: staleTracker,
+          clipboard: simulatedClipboard,
+          timeoutMs: 25,
+          root: doc,
+        });
+        // Now edit inputs and recalculate Case B cleanly (UI lock released after timeout)
         setValue("previous-outstanding-wages", "2000");
         setChecked("salary-verified", true);
         setChecked("proration-verified", true);
@@ -421,12 +434,13 @@
           setValue(id, "no");
         }
         field("calculate-payment").click();
-        // Now resolve the stale Case A clipboard promise
+        // Now resolve the stale Case A clipboard promise late
         pendingResolvers.forEach((fn) => fn());
         await flushMicrotasks();
         test(
           "CS15 - Stale async clipboard completion does not display Copied on the newer case",
-          field("gross-total").textContent === "HK$38,600.00" &&
+          timedOutCaseA.timedOut === true &&
+            field("gross-total").textContent === "HK$38,600.00" &&
             field("copy-status").textContent === "",
         );
 
@@ -434,6 +448,107 @@
         test(
           "CS16 - No employee data is stored in localStorage",
           win.localStorage.length === 0,
+        );
+
+        // CS17 (S6-M04): Copy in-flight blocks duplicate writes, Reset, Calculate and edits, then restores controls
+        fillUat001();
+        field("calculate-payment").click();
+        clipboardBehavior = "deferred";
+        writtenTexts = [];
+        pendingResolvers = [];
+        field("copy-summary").click();
+        await flushMicrotasks();
+        const lockedWhileInFlight =
+          field("final-payment-form").dataset.copyInFlight === "true" &&
+          field("copy-summary").disabled &&
+          field("calculate-payment").disabled &&
+          field("reset-form").disabled &&
+          field("monthly-basic-salary").disabled &&
+          field("copy-status").textContent.includes("temporarily paused");
+        // Attempt overlapping duplicate copy, Calculate and Reset while in flight
+        field("copy-summary").click();
+        field("calculate-payment").click();
+        field("reset-form").click();
+        const singleWriteOnly = pendingResolvers.length === 1;
+        pendingResolvers.forEach((fn) => fn());
+        await flushMicrotasks();
+        const restoredAfterResolve =
+          field("final-payment-form").dataset.copyInFlight === undefined &&
+          !field("copy-summary").disabled &&
+          !field("calculate-payment").disabled &&
+          !field("reset-form").disabled &&
+          !field("monthly-basic-salary").disabled &&
+          field("proration-basis").disabled &&
+          writtenTexts.length === 1 &&
+          writtenTexts[0].includes("Gross Final Payment: HK$37,600.00") &&
+          field("copy-status").textContent === "Payment summary copied to clipboard.";
+        test(
+          "CS17 - Copy in-flight pauses state changes, prevents duplicate writes and restores controls",
+          lockedWhileInFlight && singleWriteOnly && restoredAfterResolve,
+        );
+
+        // CS18 (S6-M04): Stalled clipboard promise times out cleanly without permanently locking UI
+        fillUat001();
+        field("calculate-payment").click();
+        const timeoutSnap = readFormData(doc);
+        const timeoutTracker = createInputRevisionTracker(30);
+        const timeoutBuilt = buildFinalPaymentResult(timeoutSnap, {
+          inputRevision: 30,
+          revisionTracker: timeoutTracker,
+        });
+        const neverResolvingClipboard = { writeText: () => new Promise(() => {}) };
+        const timeoutOutcome = await copyPaymentSummary({
+          result: timeoutBuilt,
+          snapshot: timeoutSnap,
+          revisionTracker: timeoutTracker,
+          clipboard: neverResolvingClipboard,
+          timeoutMs: 25,
+          root: doc,
+        });
+        test(
+          "CS18 - Stalled clipboard promise times out without permanent UI lock and provides manual fallback",
+          timeoutOutcome.timedOut === true &&
+            timeoutOutcome.fallback === true &&
+            !isCopyInFlight() &&
+            !field("calculate-payment").disabled &&
+            !field("reset-form").disabled &&
+            !field("monthly-basic-salary").disabled &&
+            !field("manual-copy-container").hidden &&
+            field("manual-copy-text").value.includes("Gross Final Payment: HK$37,600.00") &&
+            field("copy-status").textContent.includes("cannot be cancelled"),
+        );
+
+        // CS19 (S6-M04): Verify actual simulated clipboard payload content across two distinct cases
+        clipboardBehavior = "resolve";
+        writtenTexts = [];
+        fillUat001();
+        field("calculate-payment").click();
+        field("copy-summary").click();
+        await flushMicrotasks();
+        const firstPayload = writtenTexts[0] ?? "";
+        setValue("previous-outstanding-wages", "2000");
+        setChecked("salary-verified", true);
+        setChecked("proration-verified", true);
+        setChecked("salary-overlap-verified", true);
+        setChecked("notice-wages-verified", true);
+        setChecked("leave-wages-verified", true);
+        setChecked("contractual-rate-verified", true);
+        setChecked("other-payments-overlap-verified", true);
+        for (const id of ["end-of-year-review", "additional-entitlements-review", "deductions-review"]) {
+          setValue(id, "no");
+        }
+        field("calculate-payment").click();
+        field("copy-summary").click();
+        await flushMicrotasks();
+        const secondPayload = writtenTexts[1] ?? "";
+        test(
+          "CS19 - Simulated clipboard receives exact distinct payloads across Case 1 and Case 2",
+          writtenTexts.length === 2 &&
+            firstPayload.includes("Gross Final Payment: HK$37,600.00") &&
+            firstPayload.includes("Prior Wages: HK$1,000.00 [Calculated]") &&
+            secondPayload.includes("Gross Final Payment: HK$38,600.00") &&
+            secondPayload.includes("Prior Wages: HK$2,000.00 [Calculated]") &&
+            !secondPayload.includes("HK$37,600.00"),
         );
       } catch (error) {
         finish(error);

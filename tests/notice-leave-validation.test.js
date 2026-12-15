@@ -179,6 +179,37 @@ const cases = [
       noNoticeUnverified.status === "reviewRequired" &&
       hasIssue(noNoticeUnverified, "notice-basis-verified", "review");
   }],
+  ["NV25", () => {
+    const lostAdw = noticeResult({
+      noticePeriodUnit: "days",
+      normallyPayableDays: 1,
+      averageDailyWages: 690.005,
+      numericInputText: { normallyPayableDays: "1", averageDailyWages: "690.00499999999999" },
+    }, "entry");
+    const underflowDays = noticeResult({
+      noticePeriodUnit: "days",
+      normallyPayableDays: 0,
+      averageDailyWages: 700,
+      numericInputText: { normallyPayableDays: "1e-325", averageDailyWages: "700" },
+    }, "entry");
+    return lostAdw.status === "error" &&
+      hasIssue(lostAdw, "notice-average-daily-wages", "error", "ERR003") &&
+      underflowDays.status === "error" &&
+      hasIssue(underflowDays, "normally-payable-days", "error", "ERR003");
+  }],
+  ["NV26", () => {
+    const entryOverflow = noticeResult({
+      averageMonthlyWages: 50000000000000,
+      outstandingNoticeMonths: 12,
+    }, "entry");
+    const calcOverflow = noticeResult({
+      averageMonthlyWages: 50000000000000,
+      outstandingNoticeMonths: 12,
+    }, "calculate");
+    return entryOverflow.status === "error" &&
+      hasIssue(entryOverflow, "average-monthly-wages", "error", "ERR003") &&
+      calcOverflow.status === "error" && calcOverflow.calculationInput === null;
+  }],
   ["LV01", () => {
     const { statutoryLeave, contractualLeave } = leaveResult();
     return statutoryLeave.status === "valid" && contractualLeave.status === "valid" &&
@@ -249,6 +280,43 @@ const cases = [
   }],
   ["LV13", () => leaveResult({ accruedStatutoryDays: 0, proRataStatutoryDays: 0,
     statutoryDailyRate: null, entitlementVerified: false }).statutoryLeave.status === "reviewRequired"],
+  ["LV14", () => {
+    const res = leaveResult({
+      accruedStatutoryDays: 1,
+      proRataStatutoryDays: 0,
+      statutoryDailyRate: 690.005,
+      numericInputText: { accruedStatutoryDays: "1", proRataStatutoryDays: "0", statutoryDailyRate: "690.00499999999999" },
+    }, "entry");
+    return res.statutoryLeave.status === "error" &&
+      hasIssue(res.statutoryLeave, "leave-average-daily-wages", "error", "ERR003") &&
+      res.statutoryLeave.calculationInput === null;
+  }],
+  ["LV15", () => {
+    const res = leaveResult({
+      accruedStatutoryDays: 0,
+      proRataStatutoryDays: 0,
+      statutoryDailyRate: null,
+      numericInputText: { accruedStatutoryDays: "1e-325", proRataStatutoryDays: "0" },
+    }, "entry");
+    return res.statutoryLeave.status === "error" &&
+      hasIssue(res.statutoryLeave, "accrued-statutory-days", "error", "ERR003") &&
+      res.statutoryLeave.calculationInput === null;
+  }],
+  ["LV16", () => {
+    const statOverflow = leaveResult({
+      accruedStatutoryDays: 1000,
+      proRataStatutoryDays: 0,
+      statutoryDailyRate: 1e14,
+    }, "entry");
+    const contOverflow = leaveResult({
+      contractualLeaveDays: 1000,
+      contractualDailyRate: 1e14,
+    }, "entry");
+    return statOverflow.statutoryLeave.status === "error" &&
+      hasIssue(statOverflow.statutoryLeave, "leave-average-daily-wages", "error", "ERR003") &&
+      contOverflow.contractualLeave.status === "error" &&
+      hasIssue(contOverflow.contractualLeave, "contractual-daily-rate", "error", "ERR003");
+  }],
 ];
 
 runTests(cases.map(([id, calculate]) => ({ id, calculate, expected: true })));

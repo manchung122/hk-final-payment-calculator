@@ -6,6 +6,7 @@ import {
 } from "../application/data-dependencies.js";
 import { validateWorkspace } from "../application/validation-coordinator.js";
 import { readFormData } from "./input-reader.js";
+import { isCopyInFlight } from "./copy-summary.js";
 import { renderOtherPaymentsDuplicateReview } from "./other-payments.js";
 
 const revisionTracker = createInputRevisionTracker(0);
@@ -108,6 +109,9 @@ function updateVerificationProgress() {
 // ========================================
 
 function handleFieldChange(event) {
+  if (isCopyInFlight()) {
+    return;
+  }
   const field = event.target;
   const isFormControl = field.matches("input, select");
   if (!isFormControl) {
@@ -132,6 +136,9 @@ function handleFieldChange(event) {
 }
 
 function handleOtherPaymentsListClick(event) {
+  if (isCopyInFlight()) {
+    return;
+  }
   const button = event.target.closest("#add-payment, .remove-payment");
   if (!button) {
     return;

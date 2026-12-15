@@ -152,6 +152,11 @@ export function createInputRevisionTracker(initialRevision = 0) {
       currentResult = result;
       return true;
     },
+    clearCurrentResult() {
+      const cleared = currentResult !== null;
+      currentResult = null;
+      return cleared;
+    },
     markInputChanged(meta = {}) {
       revision += 1;
       const invalidated = currentResult !== null;

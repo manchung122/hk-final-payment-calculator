@@ -411,6 +411,57 @@ const cases = [
       !reattachRejected &&
       secondReset.revision === 2 && secondReset.invalidated === false;
   }],
+  ["VD26", () => {
+    const pilonOverflow = validateWorkspace(
+      makeSnapshot({
+        notice: {
+          payingParty: "employer",
+          noticeGiven: "yes",
+          noticeDate: "2026-12-01",
+          noticePeriodUnit: "months",
+          outstandingNoticeMonths: 12,
+          averageMonthlyWages: 50000000000000,
+          verified: true,
+          wagesVerified: true,
+        },
+      }),
+      { mode: "entry" },
+    );
+    const leaveOverflow = validateWorkspace(
+      makeSnapshot({
+        annualLeave: { accruedStatutoryDays: 1000, proRataStatutoryDays: 0, statutoryDailyRate: 1e14 },
+      }),
+      { mode: "entry" },
+    );
+    const otherOverflow = validateWorkspace(
+      makeSnapshot({
+        otherPayments: {
+          items: [
+            { name: "A", amount: 50000000000000, amountText: "50000000000000", verified: true },
+            { name: "B", amount: 50000000000000, amountText: "50000000000000", verified: true },
+          ],
+          verified: true,
+          noCoreOverlapVerified: true,
+        },
+      }),
+      { mode: "entry" },
+    );
+    return !pilonOverflow.sections.notice.confirmed && pilonOverflow.sections.notice.status === "error" &&
+      !leaveOverflow.sections.annualLeave.confirmed && leaveOverflow.sections.annualLeave.status === "error" &&
+      !otherOverflow.sections.otherPayments.confirmed && otherOverflow.sections.otherPayments.status === "error";
+  }],
+  ["VD27", () => {
+    const tracker = createInputRevisionTracker(3);
+    const res3 = { inputRevision: 3, status: "completed" };
+    tracker.attachResult(res3);
+    const cleared = tracker.clearCurrentResult();
+    const clearedAgain = tracker.clearCurrentResult();
+    const reattachedSameRev = tracker.attachResult(res3);
+    const rejectedOldRev = tracker.attachResult({ inputRevision: 2, status: "completed" });
+    return cleared === true && clearedAgain === false &&
+      tracker.getRevision() === 3 &&
+      reattachedSameRev === true && rejectedOldRev === false;
+  }],
 ];
 
 runTests(cases.map(([id, calculate]) => ({ id, calculate, expected: true })));

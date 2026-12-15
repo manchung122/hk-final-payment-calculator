@@ -3,6 +3,7 @@ import { buildFinalPaymentResult } from "./application/result-builder.js";
 import {
   clearCopyFeedback,
   copyPaymentSummary,
+  isCopyInFlight,
   syncCopyAvailability,
 } from "./ui/copy-summary.js";
 import { initializeFormControls, syncFormControls } from "./ui/form-controls.js";
@@ -138,23 +139,51 @@ function hasEnteredData() {
 }
 
 function handleCalculate() {
+  if (isCopyInFlight()) {
+    return;
+  }
+
   const revisionTracker = getInputRevisionTracker();
   const snapshotRevision = revisionTracker.getRevision();
+
+  // S6-M05: Revoke previous result, snapshot, fallback and Copy eligibility at Calculate start.
+  revisionTracker.clearCurrentResult();
+  latestSnapshot = null;
+  clearCopyFeedback();
 
   try {
     const snapshot = readFormData();
     const result = buildFinalPaymentResult(snapshot, {
       inputRevision: snapshotRevision,
       revisionTracker,
+      autoAttach: false,
     });
-    hasDisplayedResult = true;
-    latestSnapshot = snapshot;
+
     const rendered = renderCalculationResult(result, snapshot, { revisionTracker });
-    syncCopyAvailability(rendered ? result : null, { revisionTracker });
-  } catch (error) {
+    if (!rendered || !revisionTracker.isResultCurrent(result)) {
+      revisionTracker.clearCurrentResult();
+      latestSnapshot = null;
+      clearCopyFeedback();
+      hasDisplayedResult = true;
+      return;
+    }
+
+    // Publish copyable result only after read, validation, calculation and render all succeed.
     hasDisplayedResult = true;
+    if (result.status !== "error" && !result.hasTechnicalError && !result.isStale) {
+      latestSnapshot = snapshot;
+      revisionTracker.attachResult(result);
+      syncCopyAvailability(result, { revisionTracker });
+    } else {
+      revisionTracker.clearCurrentResult();
+      latestSnapshot = null;
+      clearCopyFeedback();
+    }
+  } catch (error) {
+    revisionTracker.clearCurrentResult();
     latestSnapshot = null;
     clearCopyFeedback();
+    hasDisplayedResult = true;
     renderCalculationFailure(
       error instanceof Error
         ? error.message
@@ -164,6 +193,10 @@ function handleCalculate() {
 }
 
 function handleReset() {
+  if (isCopyInFlight()) {
+    return;
+  }
+
   if (
     hasEnteredData() &&
     !window.confirm(
@@ -186,6 +219,10 @@ function handleReset() {
 }
 
 async function handleCopySummary() {
+  if (isCopyInFlight()) {
+    return;
+  }
+
   const revisionTracker = getInputRevisionTracker();
   const currentResult = revisionTracker.getCurrentResult();
   await copyPaymentSummary({

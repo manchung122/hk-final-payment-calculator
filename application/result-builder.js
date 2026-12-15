@@ -898,7 +898,7 @@ export function aggregatePaymentResult({
 
 export function buildFinalPaymentResult(
   data,
-  { inputRevision, revisionTracker = null, calculators = null } = {},
+  { inputRevision, revisionTracker = null, calculators = null, autoAttach = true } = {},
 ) {
   const effectiveRevision =
     inputRevision !== undefined
@@ -1082,7 +1082,7 @@ export function buildFinalPaymentResult(
     technicalError,
   });
 
-  if (revisionTracker) {
+  if (revisionTracker && autoAttach) {
     revisionTracker.attachResult(result);
   }
 

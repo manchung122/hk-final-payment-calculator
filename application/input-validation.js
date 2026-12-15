@@ -2,6 +2,7 @@ import {
   calculateProratedSalary,
   SalaryOverpaymentError,
 } from "../modules/salary.js";
+import { toRoundedCents } from "../modules/money.js";
 import { createValidation, isValidDate, isNonNegativeNumber } from "./validation-helpers.js";
 
 function isValidMonth(value) {
@@ -151,7 +152,7 @@ export function validateEmploymentAndSalary(data, options) {
   // F001 - Outstanding Salary
   // ========================================
 
-  validateCurrency(
+  const priorCents = validateCurrency(
     "outstandingSalary",
     "previous-outstanding-wages",
     salary.previousOutstandingWages,
@@ -251,7 +252,13 @@ export function validateEmploymentAndSalary(data, options) {
       ["calendar", "fixed-30", "working", "custom"],
     );
 
-    validateNumber("proratedSalary", "payable-days", salary.payableDays, "ERR004");
+    validateNumber(
+      "proratedSalary",
+      "payable-days",
+      salary.payableDays,
+      "ERR004",
+      salary.numericInputText?.payableDays,
+    );
 
     const usesCalendar = salary.prorationMethod === "calendar";
     if (usesCalendar && effectiveDivisor == null) {
@@ -260,7 +267,13 @@ export function validateEmploymentAndSalary(data, options) {
       effectiveDivisor != null ||
       ["fixed-30", "working", "custom"].includes(salary.prorationMethod)
     ) {
-      validateNumber("proratedSalary", "proration-divisor", effectiveDivisor, "ERR004");
+      validateNumber(
+        "proratedSalary",
+        "proration-divisor",
+        effectiveDivisor,
+        "ERR004",
+        salary.numericInputText?.prorationDivisor,
+      );
     }
 
     const hasPositiveDivisor = Number.isFinite(effectiveDivisor) && effectiveDivisor > 0;
@@ -378,13 +391,26 @@ export function validateEmploymentAndSalary(data, options) {
 
   if (canCheckOverpayment) {
     try {
-      calculateProratedSalary({
+      const finalSalaryAmount = calculateProratedSalary({
         monthlyBasicSalary: salary.monthlyBasicSalary,
         isFullMonth: salary.payrollPeriod === "full",
         prorationDivisor: effectiveDivisor,
         payableDays: salary.payableDays,
         salaryAlreadyPaid: salary.salaryAlreadyPaid,
       });
+      // S6-M03: Shared range check for combined F001 + F002 within safe integer cents.
+      if (
+        priorCents !== null &&
+        !Number.isSafeInteger(priorCents + toRoundedCents(finalSalaryAmount))
+      ) {
+        addIssue(
+          "outstandingSalary",
+          "previous-outstanding-wages",
+          "error",
+          "Combined salary amounts exceed the supported calculation range.",
+          { code: "ERR003" },
+        );
+      }
     } catch (error) {
       if (error instanceof SalaryOverpaymentError) {
         addIssue("proratedSalary", "salary-already-paid", "review", error.message, {

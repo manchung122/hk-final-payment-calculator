@@ -1,4 +1,9 @@
-import { toRoundedCents, fromCents, roundMoney } from "../modules/money.js";
+import {
+  fromCents,
+  isExactNumberRepresentation,
+  roundMoney,
+  toRoundedCents,
+} from "../modules/money.js";
 
 import { runTests } from "./test-utils.js";
 
@@ -122,6 +127,36 @@ const testCases = [
     calculate: roundMoney,
     input: 1.005,
     expected: 1.01,
+  },
+  {
+    id: "MON021",
+    calculate: ({ value, raw }) => isExactNumberRepresentation(value, raw),
+    input: { value: Number("690.00499999999999"), raw: "690.00499999999999" },
+    expected: false,
+  },
+  {
+    id: "MON022",
+    calculate: () =>
+      isExactNumberRepresentation(Number("1e-325"), "1e-325") === false &&
+      isExactNumberRepresentation(Number("1e-99999"), "1e-99999") === false,
+    input: null,
+    expected: true,
+  },
+  {
+    id: "MON023",
+    calculate: () =>
+      isExactNumberRepresentation(21000.1234, "21000.1234") === true &&
+      isExactNumberRepresentation(700.125, "700.12500") === true &&
+      isExactNumberRepresentation(0, "0.00") === true &&
+      isExactNumberRepresentation(0.01, "1e-2") === true,
+    input: null,
+    expected: true,
+  },
+  {
+    id: "MON024",
+    calculate: ({ value, raw }) => isExactNumberRepresentation(value, raw),
+    input: { value: Number("15.0000000000000001"), raw: "15.0000000000000001" },
+    expected: false,
   },
 ];
 

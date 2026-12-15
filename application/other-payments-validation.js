@@ -95,6 +95,25 @@ export function validateOtherPayments({ otherPayments }, options) {
     };
   });
 
+  // S6-M03: Shared Entry & Calculate cumulative cent overflow check across valid rows.
+  let totalCents = 0;
+  for (const { cents } of checkedRows) {
+    if (cents === null) {
+      continue;
+    }
+    totalCents += cents;
+    if (!Number.isSafeInteger(totalCents)) {
+      addIssue(
+        item,
+        "other-payment-items",
+        "error",
+        "Total other payments exceed the supported calculation range.",
+        { code: "ERR003" },
+      );
+      break;
+    }
+  }
+
   // Section completeness is independent of per-row accuracy verification.
   // Individually verified rows keep their calculationInput for a future subtotal,
   // while the section stays in Entitlement Review until completeness is confirmed.

@@ -362,7 +362,38 @@ const cases = [
     ].every(salaryOverrides => calculateIssues(makeData(
         { startDate: "2024-01-01", terminationDate: "2026-12-10" },
         { ...partialSalary, finalPayrollMonth: "2026-12", ...salaryOverrides }
-    )).length === 0)]
+    )).length === 0)],
+    ["AV051", () => {
+        const lostPayable = makeData({}, {
+            ...partialSalary,
+            payableDays: 15,
+            numericInputText: { payableDays: "15.0000000000000001", prorationDivisor: "30" }
+        });
+        const underflowPayable = makeData({}, {
+            ...partialSalary,
+            payableDays: 0,
+            numericInputText: { payableDays: "1e-325", prorationDivisor: "30" }
+        });
+        const lostDivisor = makeData({}, {
+            ...partialSalary,
+            prorationMethod: "working",
+            prorationDivisor: 22,
+            numericInputText: { payableDays: "15", prorationDivisor: "22.000000000000001" }
+        });
+        return hasIssue(lostPayable, "payable-days", "error") &&
+            hasCalculateIssue(lostPayable, "payable-days", "error", "ERR004") &&
+            hasCalculateIssue(underflowPayable, "payable-days", "error", "ERR004") &&
+            hasCalculateIssue(lostDivisor, "proration-divisor", "error", "ERR004");
+    }],
+    ["AV052", () => {
+        const overflow = makeData({}, {
+            monthlyBasicSalary: 50000000000000,
+            salaryAlreadyPaid: 0,
+            previousOutstandingWages: 50000000000000
+        });
+        return hasIssue(overflow, "previous-outstanding-wages", "error") &&
+            hasCalculateIssue(overflow, "previous-outstanding-wages", "error", "ERR003");
+    }]
 ];
 
 runTests(cases.map(([id, calculate]) => ({

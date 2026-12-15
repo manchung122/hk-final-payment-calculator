@@ -1,4 +1,7 @@
-import { isSupportedNoticeQuantity } from "../modules/notice.js";
+import {
+  calculatePaymentInLieuOfNotice,
+  isSupportedNoticeQuantity,
+} from "../modules/notice.js";
 import { createValidation, isValidDate, paymentValidationResult } from "./validation-helpers.js";
 
 export function validateNotice({ notice, employment }, options) {
@@ -64,15 +67,43 @@ export function validateNotice({ notice, employment }, options) {
   const wageField = isMonthly ? "average-monthly-wages" : "notice-average-daily-wages";
   const outstandingNoticePeriod = isMonthly ? notice.outstandingNoticeMonths : notice.normallyPayableDays;
   const averageWages = isMonthly ? notice.averageMonthlyWages : notice.averageDailyWages;
+  const rawQuantity = isMonthly
+    ? notice.numericInputText?.outstandingNoticeMonths
+    : notice.numericInputText?.normallyPayableDays;
+  const rawWages = isMonthly
+    ? notice.numericInputText?.averageMonthlyWages
+    : notice.numericInputText?.averageDailyWages;
 
-  const hasQuantity = validateNumber(item, quantityField, outstandingNoticePeriod);
-  const hasWages = validateNumber(item, wageField, averageWages);
+  const hasQuantity = validateNumber(item, quantityField, outstandingNoticePeriod, "ERR003", rawQuantity);
+  const hasWages = validateNumber(item, wageField, averageWages, "ERR003", rawWages);
+
+  const quantitySupported =
+    hasQuantity &&
+    !(isMonthly && outstandingNoticePeriod === 0) &&
+    isSupportedNoticeQuantity(outstandingNoticePeriod);
 
   if (hasQuantity && isMonthly && outstandingNoticePeriod === 0) {
     addIssue(item, quantityField, "error", "Outstanding notice months must be greater than zero.",
       { code: "ERR003" });
   } else if (hasQuantity && !isSupportedNoticeQuantity(outstandingNoticePeriod)) {
     review(quantityField, "Fractional or unsupported notice quantities require manual review.");
+  }
+
+  // S6-M03: Shared Entry & Calculate range/overflow validation via core calculator.
+  if (quantitySupported && hasWages) {
+    try {
+      calculatePaymentInLieuOfNotice({
+        noticePeriodUnit,
+        outstandingNoticePeriod,
+        averageWages,
+      });
+    } catch (error) {
+      if (error instanceof RangeError) {
+        addIssue(item, wageField, "error", error.message, { code: "ERR003" });
+      } else {
+        throw error;
+      }
+    }
   }
 
   if (hasWages && hasQuantity && outstandingNoticePeriod > 0 && averageWages === 0) {

@@ -187,3 +187,22 @@ Executed on 2026-12-15 with synthetic inputs via the hardened manifest-verified 
 | `OV07`, `OV10` (aligned), `OV19–OV20` | Aligned to S6-H01 requiring per-row `verified: true` independent of section completeness; `OV19–OV20` cover completeness + duplicates without row checks and mixed verified/unverified rows. |
 | `RB29–RB34`, `SF17` | S6-H01 `HK$20,000` verified salary + `HK$1,500` unverified commission (`Calculated Subtotal HK$20,000`), S6-H02 `ERR004` total suppression, S6-M02 PILON held at `null`, S6-M07 `Yes`/`Unsure`/unanswered `W011` holding all items with `total: null` and blocking `isCopyEligible`, and `No` clearing `W011` only. |
 | `IR027` (aligned), `CR17–CR20` | `IR027` checks per-row `.payment-verified` under S6-H01; `CR17–CR20` verify all four findings end-to-end in the live browser form. |
+
+## Step 6.1.3 — Numerical Precision & Result Integrity (S6-M01, S6-M03, S6-M04, S6-M05)
+
+Executed on 2026-12-15 with synthetic inputs via the manifest-verified runners (`tests/test-manifest.mjs` updated alongside new assertions).
+
+| Check | Observed result |
+|---|---|
+| Node.js regression (`node tests/run-node-tests.mjs`) | **347/347** across 12 suites, exit 0 |
+| Chrome Headless regression (`node tests/run-chrome-tests.mjs`) | **460/460** across 17 suites, exit 0 (Clipboard API simulated) |
+| Runner protocol tests (`node --test tests/runner-protocol.test.mjs`) | **8/8**, exit 0 |
+
+### Added test coverage
+
+| Suite | Checks |
+|---|---|
+| `MON021–MON024` | `isExactNumberRepresentation` rejects `690.00499999999999` rounding, `1e-325` / `1e-99999` underflow-to-zero, and `15.0000000000000001` truncation while accepting normal high-precision rates (`21000.1234`, `700.125`, `0.00`, `1e-2`). |
+| `AV051–AV052`, `NV25–NV26`, `LV14–LV16`, `OV21`, `VD26–VD27`, `RB35–RB36` | Entry & Calculate rejection (`ERR003` / `ERR004`) of precision loss, day underflow `1e-325`, and cent overflow across Salary (`F001 + F002`), PILON, Statutory/Contractual Leave and Other Payments; overflowing sections cannot show Confirmed; `clearCurrentResult()` unit coverage. |
+| `CR21–CR24` | Browser precision loss & underflow rejection, overflowing PILON blocking progress & totals, safe rendering of `groups: null` without throwing, and Audit Report read-form failure clearing prior result, Copy eligibility and manual fallback. |
+| `CS15` (updated for S6-M04 timeout-then-late-settle), `CS17–CS19` | Copy in-flight lock blocking duplicate writes/Reset/Calculate/edits and restoring exact previously-enabled controls, timeout unlocking UI with manual fallback and cancellation-limitation notice, and exact simulated clipboard payload verification across two cases. |

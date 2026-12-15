@@ -1,16 +1,25 @@
+import {
+  calculateContractualLeavePayment,
+  calculateStatutoryLeavePayment,
+} from "../modules/annual-leave.js";
 import { createValidation, paymentValidationResult } from "./validation-helpers.js";
 
 function validateLeaveLine({
-  item, days, rate, rateField, rateKey, entitlementVerified, entitlementField,
-  rateVerified, rateVerificationField,
+  item, days, rate, rateRaw, rateField, rateKey, entitlementVerified, entitlementField,
+  rateVerified, rateVerificationField, checkRange,
 }, options) {
   const { issues, addIssue, validateNumber } = createValidation(options);
   const calculationInput = {};
   let hasPayableDays = false;
+  let allDaysValid = true;
 
-  for (const { field, key, value } of days) {
-    if (validateNumber(item, field, value) && value > 0) {
-      hasPayableDays = true;
+  for (const { field, key, value, raw } of days) {
+    if (validateNumber(item, field, value, "ERR003", raw)) {
+      if (value > 0) {
+        hasPayableDays = true;
+      }
+    } else {
+      allDaysValid = false;
     }
     calculationInput[key] = value;
   }
@@ -21,13 +30,26 @@ function validateLeaveLine({
   }
 
   if (hasPayableDays) {
-    if (validateNumber(item, rateField, rate) && rate === 0) {
+    const rateValid = validateNumber(item, rateField, rate, "ERR003", rateRaw);
+    if (rateValid && rate === 0) {
       addIssue(item, rateField, "review", "Verify the applicable rate for the positive leave days.",
         { scope: "entitlement" });
     }
     if (rateVerified !== true) {
       addIssue(item, rateVerificationField, "review", "Verify the applicable daily rate.",
         { ...(item === "statutoryLeave" && { code: "W003" }), scope: "entitlement" });
+    }
+    // S6-M03: Shared Entry & Calculate range/overflow check using core leave calculator.
+    if (allDaysValid && rateValid && rate > 0) {
+      try {
+        checkRange({ ...calculationInput, [rateKey]: rate });
+      } catch (error) {
+        if (error instanceof RangeError) {
+          addIssue(item, rateField, "error", error.message, { code: "ERR003" });
+        } else {
+          throw error;
+        }
+      }
     }
   }
 
@@ -36,33 +58,53 @@ function validateLeaveLine({
 }
 
 export function validateAnnualLeave({ annualLeave }, options) {
+  const raw = annualLeave.numericInputText ?? {};
   return {
     statutoryLeave: validateLeaveLine({
       item: "statutoryLeave",
       days: [
-        { field: "accrued-statutory-days", key: "accruedStatutoryDays", value: annualLeave.accruedStatutoryDays },
-        { field: "pro-rata-statutory-days", key: "proRataStatutoryDays", value: annualLeave.proRataStatutoryDays },
+        {
+          field: "accrued-statutory-days",
+          key: "accruedStatutoryDays",
+          value: annualLeave.accruedStatutoryDays,
+          raw: raw.accruedStatutoryDays,
+        },
+        {
+          field: "pro-rata-statutory-days",
+          key: "proRataStatutoryDays",
+          value: annualLeave.proRataStatutoryDays,
+          raw: raw.proRataStatutoryDays,
+        },
       ],
       rate: annualLeave.statutoryDailyRate,
+      rateRaw: raw.statutoryDailyRate,
       rateField: "leave-average-daily-wages",
       rateKey: "statutoryDailyRate",
       entitlementVerified: annualLeave.entitlementVerified,
       entitlementField: "leave-entitlement-verified",
       rateVerified: annualLeave.wagesVerified,
       rateVerificationField: "leave-wages-verified",
+      checkRange: calculateStatutoryLeavePayment,
     }, options),
     contractualLeave: validateLeaveLine({
       item: "contractualLeave",
       days: [
-        { field: "contractual-leave-days", key: "contractualLeaveDays", value: annualLeave.contractualLeaveDays },
+        {
+          field: "contractual-leave-days",
+          key: "contractualLeaveDays",
+          value: annualLeave.contractualLeaveDays,
+          raw: raw.contractualLeaveDays,
+        },
       ],
       rate: annualLeave.contractualDailyRate,
+      rateRaw: raw.contractualDailyRate,
       rateField: "contractual-daily-rate",
       rateKey: "contractualDailyRate",
       entitlementVerified: annualLeave.contractualEntitlementVerified,
       entitlementField: "contractual-leave-verified",
       rateVerified: annualLeave.contractualRateVerified,
       rateVerificationField: "contractual-rate-verified",
+      checkRange: calculateContractualLeavePayment,
     }, options),
   };
 }
