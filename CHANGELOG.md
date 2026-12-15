@@ -2,6 +2,12 @@
 
 All notable changes to FinalPay HK are documented in this file. Versions below `v1.0.0` are development milestones and not production payroll releases.
 
+## Unreleased
+
+### Fixed
+
+- **Step 6.1.1 (S6-H03, S6-M06)**: Node.js and Chrome validate structured test results against an independent manifest. Both require completion and fail on missing, duplicate, invalid, or failed results. The runners capture uncaught errors and enforce configurable process deadlines. Inline browser tests and the form-controls diagnostic use the same protocol.
+
 ## [0.8.0] - 2026-12-15 (Development Prototype)
 
 ### Milestone

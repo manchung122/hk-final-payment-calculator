@@ -312,6 +312,10 @@ These criteria specify future tests. Use synthetic inputs and assume all unrelat
 
 ## 16. Step 5.5 Delivery Boundary — Technical Debt, Documentation & v0.8.0 Development
 
-- **L02 Portable Test Runners**: Added [tests/run-node-tests.mjs](../tests/run-node-tests.mjs) (with [tests/node-esm-loader.mjs](../tests/node-esm-loader.mjs)) and [tests/run-chrome-tests.mjs](../tests/run-chrome-tests.mjs). Both run from repository-relative paths with zero third-party packages and exit with a non-zero status code on any failure, duplicate test ID or missing test output.
+- **L02 Portable Test Runners**: Added [tests/run-node-tests.mjs](../tests/run-node-tests.mjs) (with [tests/node-esm-loader.mjs](../tests/node-esm-loader.mjs)) and [tests/run-chrome-tests.mjs](../tests/run-chrome-tests.mjs). Both run from repository-relative paths with zero third-party packages. The independent audit identified false-pass and timeout gaps in this baseline.
 - **L01 Documentation Consistency**: Reconciled [README.md](../README.md), [CHANGELOG.md](../CHANGELOG.md), [REQUIREMENTS.md](REQUIREMENTS.md), [BUSINESS_RULES.md](BUSINESS_RULES.md), [VALIDATION_CONTRACT.md](VALIDATION_CONTRACT.md) and [TEST_CASES.md](TEST_CASES.md) so version labels (`v0.8.0 Development`), warning IDs (`W001–W018`), F001–F020 statuses and test records are mutually consistent without altering legal review gates or manual UAT status.
 - **v0.8.0 Development Positioning**: Feature Complete Development Prototype across all 15 Must Have features (F001–F015) and implemented Should Have features (F016, F017, F020). Not production ready; Stage 6 manual UAT, real OS clipboard verification and independent legal review remain required before any production consideration.
+
+## 17. Step 6.1.1 Delivery Boundary — Test Runner Reliability
+
+The runners require a structured completion report and verify the reported IDs and outcomes against an independent manifest. Runtime errors, missing results, and timeouts fail the run. The runner protocol applies to unit suites and inline browser integration pages, including the form-controls diagnostic. See [TEST_CASES.md](TEST_CASES.md) for controls and verification evidence.

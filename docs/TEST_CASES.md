@@ -136,7 +136,7 @@ Real OS system clipboard paste verification and full manual UAT remain pending P
 ## Step 5.5 — Portable Test Runners & v0.8.0 Development regression evidence
 
 ### Repeatable test runner usage (L02)
-- **Requirements**: Node.js 18+ for Node suites; Node.js 18+ and Google Chrome or Chromium (`CHROME_PATH` optional) for Chrome Headless suites. Zero external packages or personal paths required. Both scripts exit non-zero on any failure.
+- **Requirements**: Node.js 18+ for Node suites; Node.js 18+ and Google Chrome or Chromium (`CHROME_PATH` optional) for Chrome Headless suites. Zero external packages or personal paths required. See Step 6.1.1 below for the current failure and timeout controls.
 - **Node.js command**: `node tests/run-node-tests.mjs`
 - **Chrome Headless command**: `node tests/run-chrome-tests.mjs`
 
@@ -145,3 +145,25 @@ Executed via the repository runners above with synthetic inputs (Copy Summary br
 - **Chrome Headless (17 pages)**: **416/416 passed** (`money` 20, `salary` 34, `notice` 19, `annual-leave` 24, `other-payments` 20, `final-payment` 24, `input-validation` 45, `notice-leave-validation` 34, `other-review-validation` 25, `verification-dependencies` 25, `result-builder` 28, `summary-formatter` 16, `input-reader` 46, `calculate-rendering` 16, `reset-invalidation` 16, `copy-summary` 16, `form-controls` 8).
 - **Node.js (12 suites)**: **314/314 passed** (all 12 `.test.js` suites, counted separately).
 - **Pending manual verification (Stage 6)**: Manual end-to-end execution of `TC001–TC015`, `UAT001`, real OS system clipboard paste verification, multi-viewport visual checks, and independent Hong Kong legal review.
+
+## Step 6.1.1 — Test Runner Reliability (S6-H03, S6-M06)
+
+Both commands use [test-manifest.mjs](../tests/test-manifest.mjs) as the independent list of expected suites and test IDs. When adding or renaming a test, update the manifest alongside the test. [test-utils.js](../tests/test-utils.js) records each ID and boolean outcome and publishes an explicit completion signal. The runner derives the counts from these records and requires the exact manifest IDs. Exceptions, unhandled rejections, failed assertions, incomplete output, and invalid records yield a non-zero exit code. The inline form-controls test retains the same eight assertions, now with stable IDs for each field and payroll period.
+
+- Node isolates each suite in a child process. The parent enforces the deadline and checks the child exit status and structured result.
+- Chrome captures browser errors in the test page and its application iframe. It reads the structured result after the browser exits and checks for failed local HTTP requests.
+- Set `FINALPAY_TEST_TIMEOUT_MS` to override the 30,000 ms wall-clock deadline per suite or page. For Chrome, `FINALPAY_CHROME_VIRTUAL_TIME_MS` overrides the 5,000 ms virtual-time budget. Running out of either budget without a complete result fails the page.
+
+Run the protocol and process deadline regression checks with `node --test tests/runner-protocol.test.mjs`. These checks are counted separately from the payroll regression suites.
+
+### Verification on 2026-12-15
+
+| Check | Observed result |
+|---|---|
+| Node.js 18.17.1 regression | 314/314 across 12 suites, exit 0 |
+| Chrome 159 Headless regression | 416/416 across 17 pages, exit 0. Clipboard API simulated |
+| Runner protocol and deadline checks | 8/8, exit 0 |
+| Node fault injection in temporary copies | Failed assertion, missing suite or loader, timeout, missing or wrong IDs, duplicate IDs, contradictory output, incomplete completion state, late exception, and late unhandled rejection all returned exit 1. The timeout fixture confirmed both its worker and child were terminated |
+| Chrome fault injection in temporary copies | Failed assertion, missing HTML or module, missing Chrome binary, wall timeout, virtual-time expiry without completion, partial output followed by a crash, duplicate or wrong IDs, late exception, and unhandled rejection in the test page or application iframe all returned exit 1. The wall timeout fixture verified process tree termination and profile removal |
+
+The fault injection used synthetic fixtures on macOS. Linux and Windows process cleanup were not exercised in this step.

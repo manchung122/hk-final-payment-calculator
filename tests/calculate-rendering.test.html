@@ -13,23 +13,15 @@
     import { createInputRevisionTracker } from "../application/data-dependencies.js";
     import { renderCalculationResult } from "../ui/result-renderer.js";
 
+    import { createTestSession } from "./test-utils.js";
+
     const frame = document.getElementById("app");
     const results = document.getElementById("results");
 
     frame.addEventListener("load", () => {
       const doc = frame.contentDocument;
       const win = frame.contentWindow;
-      const output = [];
-      let passed = 0;
-      let total = 0;
-
-      function test(id, condition) {
-        total++;
-        if (condition) {
-          passed++;
-        }
-        output.push(`${id}: ${condition ? "PASS" : "FAIL"}`);
-      }
+      const { test, finish } = createTestSession(results);
 
       function field(id) {
         return doc.getElementById(id);
@@ -394,11 +386,11 @@
             !field("copy-summary").disabled,
         );
       } catch (error) {
-        output.push(`ERROR: ${error}`);
+        finish(error);
+        return;
       }
 
-      output.push(`\nTotal: ${passed}/${total} passed`);
-      results.textContent = output.join("\n");
+      finish();
     });
 
     frame.src = "../index.html";

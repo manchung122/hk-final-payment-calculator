@@ -18,27 +18,15 @@
         import { validateReviewChecklist } from "../application/review-validation.js";
         import { validateWorkspace } from "../application/validation-coordinator.js";
 
+        import { createTestSession } from "./test-utils.js";
+
         const frame = document.getElementById("app");
         const results = document.getElementById("results");
 
         frame.addEventListener("load", () => {
             const doc = frame.contentDocument;
             const win = frame.contentWindow;
-            const output = [];
-            let passed = 0;
-            let total = 0;
-
-            function test(id, condition) {
-                total++;
-
-                if (condition) {
-                    passed++;
-                }
-
-                output.push(
-                    `${id}: ${condition ? "PASS" : "FAIL"}`
-                );
-            }
+            const { test, finish } = createTestSession(results);
 
             function field(id) {
                 return doc.getElementById(id);
@@ -501,11 +489,11 @@
                     field("copy-summary").disabled);
 
             } catch (error) {
-                output.push(error.toString());
+                finish(error);
+                return;
             }
 
-            output.push(`\nTotal: ${passed}/${total} passed`);
-            results.textContent = output.join("\n");
+            finish();
         });
 
         frame.src = "../index.html";

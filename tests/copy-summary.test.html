@@ -18,15 +18,15 @@
     import { copyPaymentSummary } from "../ui/copy-summary.js";
     import { readFormData } from "../ui/input-reader.js";
 
+    import { createTestSession } from "./test-utils.js";
+
     const frame = document.getElementById("app");
     const results = document.getElementById("results");
 
     frame.addEventListener("load", async () => {
       const doc = frame.contentDocument;
       const win = frame.contentWindow;
-      const output = [];
-      let passed = 0;
-      let total = 0;
+      const { test, finish } = createTestSession(results);
 
       win.confirm = () => true;
 
@@ -64,14 +64,6 @@
         configurable: true,
         get: () => simulatedClipboard,
       });
-
-      function test(id, condition) {
-        total++;
-        if (condition) {
-          passed++;
-        }
-        output.push(`${id}: ${condition ? "PASS" : "FAIL"}`);
-      }
 
       function field(id) {
         return doc.getElementById(id);
@@ -444,11 +436,11 @@
           win.localStorage.length === 0,
         );
       } catch (error) {
-        output.push(`ERROR: ${error}`);
+        finish(error);
+        return;
       }
 
-      output.push(`\nTotal: ${passed}/${total} passed`);
-      results.textContent = output.join("\n");
+      finish();
     });
 
     frame.src = "../index.html";

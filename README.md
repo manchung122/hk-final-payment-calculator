@@ -57,7 +57,15 @@ node tests/run-node-tests.mjs
 
 # Run all 17 browser test pages in Chrome Headless via an ephemeral local HTTP server
 node tests/run-chrome-tests.mjs
+
+# Run the test runner's own protocol and timeout checks
+node --test tests/runner-protocol.test.mjs
 ```
+
+Both regression runners require an explicit completion signal and validate each reported test ID against [the test manifest](tests/test-manifest.mjs). The results shown in a test page are for manual inspection. A failed assertion, missing or duplicate ID, runtime error, missing result, or timeout produces a non-zero exit code.
+
+- `FINALPAY_TEST_TIMEOUT_MS` sets the wall-clock timeout per Node suite or Chrome page (default `30000`).
+- `FINALPAY_CHROME_VIRTUAL_TIME_MS` sets Chrome's virtual-time budget per page (default `5000`). A page that reaches this budget without publishing a complete result fails.
 
 Browser Copy Summary tests (`tests/copy-summary.test.html`) use a simulated Clipboard API. Real OS system clipboard verification and full end-to-end manual UAT (`TC001–TC015`, `UAT001`) remain pending Stage 6.
 
