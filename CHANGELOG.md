@@ -7,6 +7,7 @@ All notable changes to FinalPay HK are documented in this file. Versions below `
 ### Fixed
 
 - **Step 6.1.1 (S6-H03, S6-M06)**: Node.js and Chrome validate structured test results against an independent manifest. Both require completion and fail on missing, duplicate, invalid, or failed results. The runners capture uncaught errors and enforce configurable process deadlines. Inline browser tests and the form-controls diagnostic use the same protocol.
+- **Step 6.1.2 (S6-H01, S6-H02, S6-M02, S6-M07)**: Required independent per-row verification for all Other Payments rows so section completeness no longer substitutes for row accuracy (`S6-H01`); enforced inclusive date-only employed calendar-day cap (`ERR004`) for Calendar Days partial months when payroll month matches termination month (`S6-H02`); added Entitlement Review when PILON notice date precedes employment start date (`S6-M02`); and conservatively held all payment items with no Gross, Subtotal or Copy eligibility when Special Termination Circumstances (`W011`) are `Yes`, `Unsure` or unanswered (`S6-M07`).
 
 ## [0.8.0] - 2026-12-15 (Development Prototype)
 

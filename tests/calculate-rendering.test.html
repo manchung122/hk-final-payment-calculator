@@ -385,6 +385,116 @@
             !field("reset-form").disabled &&
             !field("copy-summary").disabled,
         );
+
+        // CR17 (S6-H01): Verified HK$20,000 salary + unverified HK$1,500 commission -> Subtotal HK$20,000
+        fillUat001();
+        setValue("termination-date", "2026-12-31");
+        setChecked("employment-verified", true);
+        setValue("payroll-period", "full");
+        setValue("monthly-basic-salary", "20000");
+        setValue("salary-already-paid", "0");
+        setValue("previous-outstanding-wages", "0");
+        setChecked("salary-verified", true);
+        setValue("notice-paying-party", "none");
+        setChecked("notice-verified", true);
+        setValue("accrued-statutory-days", "0");
+        setValue("pro-rata-statutory-days", "0");
+        setChecked("leave-entitlement-verified", true);
+        setValue("contractual-leave-days", "0");
+        setChecked("contractual-leave-verified", true);
+        while (doc.querySelectorAll(".other-payment-row").length > 0) {
+          doc.querySelector(".remove-payment").click();
+        }
+        field("add-payment").click();
+        const unverifiedRow = doc.querySelector(".other-payment-row");
+        setPaymentField(unverifiedRow, ".payment-name", "Commission");
+        setPaymentField(unverifiedRow, ".payment-amount", "1500");
+        // Intentionally leave per-row .payment-verified UNCHECKED while checking completeness & core overlap
+        setChecked("other-payments-verified", true);
+        setChecked("other-payments-overlap-verified", true);
+        for (const id of [
+          "severance-review",
+          "long-service-review",
+          "end-of-year-review",
+          "additional-entitlements-review",
+          "deductions-review",
+          "tax-clearance",
+          "special-circumstances",
+        ]) {
+          setValue(id, "no");
+        }
+        field("calculate-payment").click();
+        test(
+          "CR17 - Unverified Commission with section completeness checked yields Subtotal HK$20,000.00",
+          field("calculation-status").textContent === "Review Required" &&
+            field("total-type").textContent === "Calculated Subtotal" &&
+            field("gross-total").textContent === "HK$20,000.00" &&
+            field("worksheet-total").textContent === "HK$20,000.00" &&
+            field("detail-other-payments").textContent.includes("Review Required"),
+        );
+
+        // CR18 (S6-H02): Calendar Days payable days exceeding employed calendar days -> ERR004, no auto-edit
+        fillUat001();
+        setValue("proration-method", "calendar");
+        setValue("proration-divisor", "31");
+        setValue("payable-days", "16");
+        setChecked("proration-verified", true);
+        setChecked("salary-verified", true);
+        setChecked("salary-overlap-verified", true);
+        setChecked("notice-wages-verified", true);
+        setChecked("leave-wages-verified", true);
+        setChecked("contractual-rate-verified", true);
+        setChecked("other-payments-overlap-verified", true);
+        for (const id of ["end-of-year-review", "additional-entitlements-review", "deductions-review"]) {
+          setValue(id, "no");
+        }
+        field("calculate-payment").click();
+        test(
+          "CR18 - Calendar Days exceeding employed calendar days shows Error ERR004 without mutating input",
+          field("calculation-status").textContent === "Error" &&
+            field("gross-total").textContent === "—" &&
+            field("worksheet-total").textContent === "—" &&
+            field("review-warnings").textContent.includes("ERR004") &&
+            field("payable-days").value === "16",
+        );
+
+        // CR19 (S6-M02): Notice date before employment start date holds PILON at Review Required
+        fillUat001();
+        setValue("notice-date", "2023-12-31");
+        setChecked("notice-verified", true);
+        setChecked("notice-wages-verified", true);
+        setChecked("other-payments-overlap-verified", true);
+        setValue("deductions-review", "no");
+        field("calculate-payment").click();
+        test(
+          "CR19 - Notice date before start date holds PILON at Review Required and forms Subtotal HK$16,600.00",
+          field("calculation-status").textContent === "Review Required" &&
+            field("total-type").textContent === "Calculated Subtotal" &&
+            field("gross-total").textContent === "HK$16,600.00" &&
+            field("result-pilon").textContent === "Review Required (—)",
+        );
+
+        // CR20 (S6-M07): Special Termination Circumstances Yes/Unsure holds all payments and blocks Copy
+        fillUat001();
+        setValue("special-circumstances", "yes");
+        field("calculate-payment").click();
+        const heldOnYes =
+          field("calculation-status").textContent === "Review Required" &&
+          field("total-type").textContent === "No Calculable Amount" &&
+          field("gross-total").textContent === "—" &&
+          field("worksheet-total").textContent === "—" &&
+          field("review-warnings").textContent.includes("W011") &&
+          field("copy-summary").disabled;
+        setValue("special-circumstances", "unsure");
+        field("calculate-payment").click();
+        const heldOnUnsure =
+          field("calculation-status").textContent === "Review Required" &&
+          field("gross-total").textContent === "—" &&
+          field("copy-summary").disabled;
+        test(
+          "CR20 - Special Termination Circumstances holds all payments with no total and disables Copy",
+          heldOnYes && heldOnUnsure,
+        );
       } catch (error) {
         finish(error);
         return;

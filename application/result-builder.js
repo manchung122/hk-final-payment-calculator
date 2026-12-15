@@ -51,7 +51,7 @@ function getIssueCodes(issues) {
   return [...new Set(issues.map((issue) => issue.code).filter(Boolean))];
 }
 
-function classifyEmploymentGate(employmentIssues) {
+function classifyEmploymentGate(employmentIssues, specialCircumstancesIssues = []) {
   const hasError = employmentIssues.some((issue) => issue.severity === "error");
   const hasFundamentalReview = employmentIssues.some(
     (issue) =>
@@ -66,13 +66,23 @@ function classifyEmploymentGate(employmentIssues) {
       issue.severity === "review" &&
       (issue.field === "probation-status" || issue.field === "continuous-contract"),
   );
+  // S6-M07: Conservative policy — when Special Termination Circumstances (W011)
+  // are Yes, Unsure or unanswered, hold all payment items until scope is cleared.
+  const hasSpecialCircumstancesHold = specialCircumstancesIssues.length > 0;
 
   return {
     hasError,
     hasFundamentalReview,
     hasStatutoryStatusReview,
-    blocksCoreEntitlements: hasError || hasFundamentalReview || hasStatutoryStatusReview,
-    blocksOtherPayments: hasError || hasFundamentalReview,
+    hasSpecialCircumstancesHold,
+    specialCircumstancesIssues,
+    blocksCoreEntitlements:
+      hasError ||
+      hasFundamentalReview ||
+      hasStatutoryStatusReview ||
+      hasSpecialCircumstancesHold,
+    blocksOtherPayments:
+      hasError || hasFundamentalReview || hasSpecialCircumstancesHold,
   };
 }
 
@@ -219,15 +229,33 @@ function runCalculatorSafely({ id, itemId, group, label, rowIndex = null, comput
 
 function buildPriorWagesPayment(lineValidation, employmentGate, employmentIssues, calc) {
   const meta = { id: "priorWages", itemId: "priorWages", group: "priorWages", label: "Prior Wages" };
-  if (!lineValidation.calculationEligible) {
-    const issues = employmentGate.blocksCoreEntitlements
-      ? [...lineValidation.issues, ...employmentIssues]
-      : lineValidation.issues;
+  if (lineValidation.status === "error") {
     return {
       line: buildErrorOrReviewLine({
         ...meta,
-        status: lineValidation.status === "error" ? "error" : "reviewRequired",
+        status: "error",
+        issues: employmentGate.blocksCoreEntitlements
+          ? [...lineValidation.issues, ...employmentIssues]
+          : lineValidation.issues,
+      }),
+      extraIssues: [],
+      technicalError: false,
+    };
+  }
+  if (!lineValidation.calculationEligible || employmentGate.hasSpecialCircumstancesHold) {
+    const issues = [
+      ...lineValidation.issues,
+      ...(employmentGate.blocksCoreEntitlements ? employmentIssues : []),
+      ...(employmentGate.hasSpecialCircumstancesHold ? employmentGate.specialCircumstancesIssues : []),
+    ];
+    return {
+      line: buildErrorOrReviewLine({
+        ...meta,
+        status: employmentGate.hasError ? "error" : "reviewRequired",
         issues,
+        reason: employmentGate.hasSpecialCircumstancesHold
+          ? "Held for manual review while special termination circumstances (W011) remain unresolved."
+          : null,
       }),
       extraIssues: [],
       technicalError: false,
@@ -253,15 +281,33 @@ function buildPriorWagesPayment(lineValidation, employmentGate, employmentIssues
 
 function buildFinalSalaryPayment(lineValidation, salary, employmentGate, employmentIssues, calc) {
   const meta = { id: "finalSalary", itemId: "finalSalary", group: "finalSalary", label: "Final Salary" };
-  if (!lineValidation.calculationEligible) {
-    const issues = employmentGate.blocksCoreEntitlements
-      ? [...lineValidation.issues, ...employmentIssues]
-      : lineValidation.issues;
+  if (lineValidation.status === "error") {
     return {
       line: buildErrorOrReviewLine({
         ...meta,
-        status: lineValidation.status === "error" ? "error" : "reviewRequired",
+        status: "error",
+        issues: employmentGate.blocksCoreEntitlements
+          ? [...lineValidation.issues, ...employmentIssues]
+          : lineValidation.issues,
+      }),
+      extraIssues: [],
+      technicalError: false,
+    };
+  }
+  if (!lineValidation.calculationEligible || employmentGate.hasSpecialCircumstancesHold) {
+    const issues = [
+      ...lineValidation.issues,
+      ...(employmentGate.blocksCoreEntitlements ? employmentIssues : []),
+      ...(employmentGate.hasSpecialCircumstancesHold ? employmentGate.specialCircumstancesIssues : []),
+    ];
+    return {
+      line: buildErrorOrReviewLine({
+        ...meta,
+        status: employmentGate.hasError ? "error" : "reviewRequired",
         issues,
+        reason: employmentGate.hasSpecialCircumstancesHold
+          ? "Held for manual review while special termination circumstances (W011) remain unresolved."
+          : null,
       }),
       extraIssues: [],
       technicalError: false,
@@ -334,8 +380,14 @@ function buildEmployerPilonPayment(lineValidation, notice, employmentGate, emplo
       line: buildErrorOrReviewLine({
         ...meta,
         status,
-        issues: [...lineValidation.issues, ...employmentIssues],
-        reason: "Employment qualification or verification must be resolved before PILON can be finalized.",
+        issues: [
+          ...lineValidation.issues,
+          ...employmentIssues,
+          ...employmentGate.specialCircumstancesIssues,
+        ],
+        reason: employmentGate.hasSpecialCircumstancesHold
+          ? "Held for manual review while special termination circumstances (W011) remain unresolved."
+          : "Employment qualification or verification must be resolved before PILON can be finalized.",
       }),
       extraIssues: [],
       technicalError: false,
@@ -409,8 +461,14 @@ function buildStatutoryLeavePayment(lineValidation, employmentGate, employmentIs
       line: buildErrorOrReviewLine({
         ...meta,
         status,
-        issues: [...lineValidation.issues, ...employmentIssues],
-        reason: "Employment qualification or verification must be resolved before statutory annual leave can be finalized.",
+        issues: [
+          ...lineValidation.issues,
+          ...employmentIssues,
+          ...employmentGate.specialCircumstancesIssues,
+        ],
+        reason: employmentGate.hasSpecialCircumstancesHold
+          ? "Held for manual review while special termination circumstances (W011) remain unresolved."
+          : "Employment qualification or verification must be resolved before statutory annual leave can be finalized.",
       }),
       extraIssues: [],
       technicalError: false,
@@ -473,8 +531,14 @@ function buildContractualLeavePayment(lineValidation, employmentGate, employment
       line: buildErrorOrReviewLine({
         ...meta,
         status,
-        issues: [...lineValidation.issues, ...employmentIssues],
-        reason: "Employment qualification or verification must be resolved before contractual annual leave can be finalized.",
+        issues: [
+          ...lineValidation.issues,
+          ...employmentIssues,
+          ...employmentGate.specialCircumstancesIssues,
+        ],
+        reason: employmentGate.hasSpecialCircumstancesHold
+          ? "Held for manual review while special termination circumstances (W011) remain unresolved."
+          : "Employment qualification or verification must be resolved before contractual annual leave can be finalized.",
       }),
       extraIssues: [],
       technicalError: false,
@@ -559,8 +623,15 @@ function buildOtherPaymentLines(otherValidation, rawItems, employmentGate, emplo
           label: "Other Payments",
           status: employmentGate.hasError ? "error" : "reviewRequired",
           issues: employmentGate.blocksOtherPayments
-            ? [...otherValidation.issues, ...employmentIssues]
+            ? [
+                ...otherValidation.issues,
+                ...employmentIssues,
+                ...employmentGate.specialCircumstancesIssues,
+              ]
             : otherValidation.issues,
+          reason: employmentGate.hasSpecialCircumstancesHold
+            ? "Held for manual review while special termination circumstances (W011) remain unresolved."
+            : null,
         }),
       ],
       extraIssues: [],
@@ -593,8 +664,14 @@ function buildOtherPaymentLines(otherValidation, rawItems, employmentGate, emplo
         buildErrorOrReviewLine({
           ...meta,
           status: employmentGate.hasError ? "error" : "reviewRequired",
-          issues: [...row.issues, ...employmentIssues],
-          reason: "Employment verification or scope must be resolved before including other payments.",
+          issues: [
+            ...row.issues,
+            ...employmentIssues,
+            ...employmentGate.specialCircumstancesIssues,
+          ],
+          reason: employmentGate.hasSpecialCircumstancesHold
+            ? "Held for manual review while special termination circumstances (W011) remain unresolved."
+            : "Employment verification or scope must be resolved before including other payments.",
         }),
       );
       continue;
@@ -922,7 +999,13 @@ export function buildFinalPaymentResult(
   }
 
   const employmentIssues = workspace.sections.employment.issues;
-  const employmentGate = classifyEmploymentGate(employmentIssues);
+  const specialCircumstancesIssues = workspace.issues.filter(
+    (issue) => issue.severity === "review" && issue.code === "W011",
+  );
+  const employmentGate = classifyEmploymentGate(
+    employmentIssues,
+    specialCircumstancesIssues,
+  );
 
   const priorWagesRes = buildPriorWagesPayment(
     workspace.payments.priorWages,

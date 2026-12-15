@@ -1,5 +1,5 @@
 import { isSupportedNoticeQuantity } from "../modules/notice.js";
-import { createValidation, paymentValidationResult } from "./validation-helpers.js";
+import { createValidation, isValidDate, paymentValidationResult } from "./validation-helpers.js";
 
 export function validateNotice({ notice, employment }, options) {
   const { issues, addIssue, validateChoice, validateDate, validateNumber } =
@@ -41,6 +41,12 @@ export function validateNotice({ notice, employment }, options) {
     if (hasNoticeDate && hasTerminationDate && notice.noticeDate > employment.terminationDate) {
       addIssue(item, "notice-date", "error", "Notice date cannot be after the termination date.",
         { code: "ERR001" });
+    } else if (hasNoticeDate && isValidDate(employment.startDate) && notice.noticeDate < employment.startDate) {
+      review(
+        "notice-date",
+        "Notice date is before employment start date. Manual entitlement review required.",
+        { reason: "noticeDateBeforeStartDate" },
+      );
     }
   } else if (notice.noticeGiven === "no" && notice.basisVerified !== true) {
     review("notice-basis-verified", "HR must verify the applicable calculation basis when no notice was given.");

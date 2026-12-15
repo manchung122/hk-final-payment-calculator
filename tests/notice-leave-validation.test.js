@@ -7,9 +7,14 @@ import {
 } from "../modules/annual-leave.js";
 import { runTests } from "./test-utils.js";
 
-function noticeResult(overrides = {}, mode = "calculate", terminationDate = "2026-12-31") {
+function noticeResult(
+  overrides = {},
+  mode = "calculate",
+  terminationDate = "2026-12-31",
+  startDate = "2024-01-01",
+) {
   return validateNotice({
-    employment: { terminationDate },
+    employment: { startDate, terminationDate },
     notice: {
       payingParty: "employer",
       noticeGiven: "yes",
@@ -153,6 +158,27 @@ const cases = [
   ["NV21", () => hasIssue(noticeResult({ wagesVerified: false }), "notice-wages-verified", "review", "W003") &&
     hasIssue(noticeResult({ noticePeriodUnit: null }), "notice-period-unit", "error", "ERR002") &&
     hasIssue(noticeResult({ noticePeriodUnit: "years" }), "notice-period-unit", "error")],
+  ["NV22", () => {
+    const result = noticeResult({ noticeDate: "2026-05-31" }, "calculate", "2026-12-31", "2026-06-01");
+    return result.status === "reviewRequired" &&
+      result.calculationInput === null &&
+      result.issues.some(issue =>
+        issue.field === "notice-date" &&
+        issue.severity === "review" &&
+        issue.scope === "entitlement" &&
+        issue.reason === "noticeDateBeforeStartDate");
+  }],
+  ["NV23", () => {
+    const result = noticeResult({ noticeDate: "2026-06-01" }, "calculate", "2026-12-31", "2026-06-01");
+    return result.status === "valid" && result.calculationInput !== null;
+  }],
+  ["NV24", () => {
+    const afterTerm = noticeResult({ noticeDate: "2027-01-01" }, "calculate", "2026-12-31", "2026-06-01");
+    const noNoticeUnverified = noticeResult({ noticeGiven: "no", noticeDate: null }, "calculate", "2026-12-31", "2026-06-01");
+    return hasIssue(afterTerm, "notice-date", "error", "ERR001") &&
+      noNoticeUnverified.status === "reviewRequired" &&
+      hasIssue(noNoticeUnverified, "notice-basis-verified", "review");
+  }],
   ["LV01", () => {
     const { statutoryLeave, contractualLeave } = leaveResult();
     return statutoryLeave.status === "valid" && contractualLeave.status === "valid" &&

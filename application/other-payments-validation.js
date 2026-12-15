@@ -73,15 +73,16 @@ export function validateOtherPayments({ otherPayments }, options) {
   const checkedRows = Array.from(items, (row, index) => validateRowFields(row, index, options));
   const duplicateGroups = findDuplicateGroups(checkedRows);
   const pendingRows = new Set(duplicatesVerified === true ? [] : duplicateGroups.flat());
-  const groupEvidenceApplies = verified === true && pendingRows.size === 0 &&
-    checkedRows.every(({ validation }) => validation.issues.length === 0);
 
+  // S6-H01: Every payment row must be independently verified to qualify for calculation.
+  // Section completeness (`verified`) governs list completeness only and never substitutes
+  // for per-row accuracy verification.
   const rows = checkedRows.map(({ row, index, name, validation }) => {
     if (pendingRows.has(index)) {
       validation.addIssue(item, "other-payments-duplicates-verified", "review",
         "HR must verify this matching payment as a separate entitlement.",
         { code: "W014", scope: "entitlement", reason: "duplicatePaymentCandidate" });
-    } else if (validation.issues.length === 0 && row.verified !== true && !groupEvidenceApplies) {
+    } else if (validation.issues.length === 0 && row.verified !== true) {
       validation.addIssue(item, "payment-verified", "review", "Verify this payment before including it.",
         { scope: "entitlement" });
     }

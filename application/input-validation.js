@@ -23,6 +23,33 @@ export function getCalendarDays(payrollMonth) {
   return monthLengths[month - 1];
 }
 
+// Date-only inclusive calendar-day intersection between [startDate, terminationDate]
+// and the specified YYYY-MM payroll month (S6-H02).
+export function getEmployedCalendarDaysInMonth(startDate, terminationDate, payrollMonth) {
+  const calendarDays = getCalendarDays(payrollMonth);
+  if (
+    calendarDays === null ||
+    !isValidDate(startDate) ||
+    !isValidDate(terminationDate) ||
+    startDate > terminationDate
+  ) {
+    return null;
+  }
+
+  const monthStart = `${payrollMonth}-01`;
+  const monthEnd = `${payrollMonth}-${String(calendarDays).padStart(2, "0")}`;
+  const overlapStart = startDate > monthStart ? startDate : monthStart;
+  const overlapEnd = terminationDate < monthEnd ? terminationDate : monthEnd;
+
+  if (overlapStart > overlapEnd) {
+    return 0;
+  }
+
+  const startDay = Number(overlapStart.slice(8, 10));
+  const endDay = Number(overlapEnd.slice(8, 10));
+  return endDay - startDay + 1;
+}
+
 // ========================================
 // Employment and Salary Validation
 // ========================================
@@ -286,6 +313,34 @@ export function validateEmploymentAndSalary(data, options) {
         `Calendar Days requires a divisor of ${calendarDays} for the selected payroll month.`,
         { code: "ERR004" },
       );
+    }
+
+    // S6-H02: For Calendar Days when payroll month matches termination month,
+    // payable days cannot exceed the inclusive employed calendar days in that month.
+    if (
+      usesCalendar &&
+      calendarDays !== null &&
+      isValidDate(employment.startDate) &&
+      isValidDate(employment.terminationDate) &&
+      employment.startDate <= employment.terminationDate &&
+      salary.finalPayrollMonth === employment.terminationDate.slice(0, 7) &&
+      isNonNegativeNumber(salary.payableDays) &&
+      (!hasPositiveDivisor || salary.payableDays <= effectiveDivisor)
+    ) {
+      const employedDaysInMonth = getEmployedCalendarDaysInMonth(
+        employment.startDate,
+        employment.terminationDate,
+        salary.finalPayrollMonth,
+      );
+      if (employedDaysInMonth !== null && salary.payableDays > employedDaysInMonth) {
+        addIssue(
+          "proratedSalary",
+          "payable-days",
+          "error",
+          `Payable days cannot exceed the ${employedDaysInMonth} employed calendar day(s) in ${salary.finalPayrollMonth}.`,
+          { code: "ERR004" },
+        );
+      }
     }
 
     if (salary.prorationMethod === "custom") {

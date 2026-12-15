@@ -12,12 +12,12 @@ const sharedSuites = [
   ["annual-leave", ids("AL", 24, 3)],
   ["other-payments", ids("OP", 20, 3)],
   ["final-payment", ids("FP", 24, 3)],
-  ["input-validation", ids("AV", 45, 3)],
-  ["notice-leave-validation", [...ids("NV", 21), ...ids("LV", 13)]],
-  ["other-review-validation", [...ids("OV", 18), ...ids("RV", 7)]],
+  ["input-validation", ids("AV", 50, 3)],
+  ["notice-leave-validation", [...ids("NV", 24), ...ids("LV", 13)]],
+  ["other-review-validation", [...ids("OV", 20), ...ids("RV", 7)]],
   ["verification-dependencies", ids("VD", 25)],
-  ["result-builder", ids("RB", 28)],
-  ["summary-formatter", ids("SF", 16)],
+  ["result-builder", ids("RB", 34)],
+  ["summary-formatter", ids("SF", 17)],
 ];
 
 const formControlIds = ["full", "partial"].flatMap(period =>
@@ -36,7 +36,7 @@ export const browserSuites = [
     expectedIds,
   })),
   { file: "tests/input-reader.test.html", expectedIds: ids("IR", 46, 3) },
-  { file: "tests/calculate-rendering.test.html", expectedIds: ids("CR", 16) },
+  { file: "tests/calculate-rendering.test.html", expectedIds: ids("CR", 20) },
   { file: "tests/reset-invalidation.test.html", expectedIds: ids("RI", 16) },
   { file: "tests/copy-summary.test.html", expectedIds: ids("CS", 16) },
   { file: "tests/form-controls.debug.html", expectedIds: formControlIds },

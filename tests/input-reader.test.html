@@ -238,6 +238,8 @@
                     field("other-payments-duplicate-message").textContent.includes("1, 2") &&
                     field("verification-progress").value === beforeDuplicate);
 
+                row.querySelector(".payment-verified").click();
+                duplicateRow.querySelector(".payment-verified").click();
                 check("other-payments-duplicates-verified");
                 check("other-payments-overlap-verified");
                 test("IR027 - HR confirms legitimate split without merging rows",

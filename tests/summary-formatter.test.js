@@ -290,6 +290,16 @@ const cases = [
     return !isCopyEligible({ ...res, total: { type: "grossFinalPayment", amount: -1 } }).eligible &&
       !isCopyEligible({ ...res, total: { type: "grossFinalPayment", amount: NaN } }).eligible;
   }],
+  ["SF17", () => ["yes", "unsure", null].every((specialCircumstances) => {
+    const snap = makeUat001({ review: { specialCircumstances } });
+    const res = buildFinalPaymentResult(snap);
+    const out = formatPaymentSummary(res, snap);
+    return res.status === "reviewRequired" &&
+      res.total.amount === null &&
+      !isCopyEligible(res).eligible &&
+      !out.ok &&
+      out.text === null;
+  })],
 ];
 
 runTests(cases.map(([id, calculate]) => ({ id, calculate, expected: true })));

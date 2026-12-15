@@ -167,3 +167,23 @@ Run the protocol and process deadline regression checks with `node --test tests/
 | Chrome fault injection in temporary copies | Failed assertion, missing HTML or module, missing Chrome binary, wall timeout, virtual-time expiry without completion, partial output followed by a crash, duplicate or wrong IDs, late exception, and unhandled rejection in the test page or application iframe all returned exit 1. The wall timeout fixture verified process tree termination and profile removal |
 
 The fault injection used synthetic fixtures on macOS. Linux and Windows process cleanup were not exercised in this step.
+
+## Step 6.1.2 — Payment Eligibility & Date Controls (S6-H01, S6-H02, S6-M02, S6-M07)
+
+Executed on 2026-12-15 with synthetic inputs via the hardened manifest-verified runners (`tests/test-manifest.mjs` updated alongside new assertions).
+
+| Check | Observed result |
+|---|---|
+| Node.js regression (`node tests/run-node-tests.mjs`) | **331/331** across 12 suites, exit 0 |
+| Chrome Headless regression (`node tests/run-chrome-tests.mjs`) | **437/437** across 17 suites, exit 0 (Clipboard API simulated) |
+| Runner protocol tests (`node --test tests/runner-protocol.test.mjs`) | **8/8**, exit 0 |
+
+### Added & policy-aligned test coverage
+
+| Suite | Changes |
+|---|---|
+| `AV028` (aligned), `AV046–AV050` | `AV028` full-month calendar fixture aligned to `terminationDate: YYYY-MM-DD` matching month end under S6-H02; `AV046–AV050` cover inclusive date-only intersection, mid-month hire/termination, single-day employment, leap/non-leap February, payroll-month mismatch preservation (`W018`), and non-application to Fixed 30 / Working Days / Custom. |
+| `NV22–NV24` | `noticeDate < startDate` triggers Entitlement Review (`calculationInput: null`), `noticeDate === startDate` boundary passes, `noticeDate > terminationDate` keeps `ERR001`, and BR014 (`noticeGiven: "no"`) remains unchanged. |
+| `OV07`, `OV10` (aligned), `OV19–OV20` | Aligned to S6-H01 requiring per-row `verified: true` independent of section completeness; `OV19–OV20` cover completeness + duplicates without row checks and mixed verified/unverified rows. |
+| `RB29–RB34`, `SF17` | S6-H01 `HK$20,000` verified salary + `HK$1,500` unverified commission (`Calculated Subtotal HK$20,000`), S6-H02 `ERR004` total suppression, S6-M02 PILON held at `null`, S6-M07 `Yes`/`Unsure`/unanswered `W011` holding all items with `total: null` and blocking `isCopyEligible`, and `No` clearing `W011` only. |
+| `IR027` (aligned), `CR17–CR20` | `IR027` checks per-row `.payment-verified` under S6-H01; `CR17–CR20` verify all four findings end-to-end in the live browser form. |

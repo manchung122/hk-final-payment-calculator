@@ -1,5 +1,6 @@
 import {
     getCalendarDays,
+    getEmployedCalendarDaysInMonth,
     validateEmploymentAndSalary
 } from "../application/input-validation.js";
 
@@ -219,7 +220,16 @@ const cases = [
         ["2026-02", 28], ["2028-02", 29], ["2026-04", 30],
         ["2026-01", 31], ["1900-02", 28], ["2000-02", 29], ["0004-02", 29]
     ].every(([month, days]) => getCalendarDays(month) === days &&
-        calculateIssues(calendarData(month, days, days)).length === 0)],
+        calculateIssues(makeData({
+            startDate: "0001-01-01",
+            terminationDate: `${month}-${days}`
+        }, {
+            ...partialSalary,
+            finalPayrollMonth: month,
+            prorationMethod: "calendar",
+            prorationDivisor: days,
+            payableDays: days
+        })).length === 0)],
     ["AV029", () => hasCalculateIssue(calendarData("2026-02", 31),
         "proration-divisor", "error", "ERR004")],
     ["AV030", () => hasCalculateIssue(calendarData("2028-02", 0),
@@ -297,7 +307,62 @@ const cases = [
     ["AV045", () => hasCalculateIssue(makeData({}, {
         monthlyBasicSalary: 90071992547409.9,
         currencyInputText: { monthlyBasicSalary: "90071992547409.91" }
-    }), "monthly-basic-salary", "error", "ERR003")]
+    }), "monthly-basic-salary", "error", "ERR003")],
+    ["AV046", () =>
+        getEmployedCalendarDaysInMonth("2026-12-10", "2026-12-20", "2026-12") === 11 &&
+        getEmployedCalendarDaysInMonth("2026-12-15", "2026-12-15", "2026-12") === 1 &&
+        getEmployedCalendarDaysInMonth("2028-02-01", "2028-02-29", "2028-02") === 29 &&
+        getEmployedCalendarDaysInMonth("2026-02-10", "2026-02-28", "2026-02") === 19 &&
+        getEmployedCalendarDaysInMonth("2026-01-01", "2026-01-31", "2026-02") === 0 &&
+        getEmployedCalendarDaysInMonth("2026-12-20", "2026-12-10", "2026-12") === null
+    ],
+    ["AV047", () => {
+        const atLimit = makeData(
+            { startDate: "2026-12-10", terminationDate: "2026-12-20" },
+            { ...partialSalary, finalPayrollMonth: "2026-12", prorationMethod: "calendar", prorationDivisor: 31, payableDays: 11 }
+        );
+        const overLimit = makeData(
+            { startDate: "2026-12-10", terminationDate: "2026-12-20" },
+            { ...partialSalary, finalPayrollMonth: "2026-12", prorationMethod: "calendar", prorationDivisor: 31, payableDays: 12 }
+        );
+        return calculateIssues(atLimit).length === 0 &&
+            hasCalculateIssue(overLimit, "payable-days", "error", "ERR004") &&
+            overLimit.salary.payableDays === 12;
+    }],
+    ["AV048", () => {
+        const singleDayOk = makeData(
+            { startDate: "2026-12-15", terminationDate: "2026-12-15" },
+            { ...partialSalary, finalPayrollMonth: "2026-12", prorationMethod: "calendar", prorationDivisor: null, payableDays: 1 }
+        );
+        const singleDayZero = makeData(
+            { startDate: "2026-12-15", terminationDate: "2026-12-15" },
+            { ...partialSalary, finalPayrollMonth: "2026-12", prorationMethod: "calendar", prorationDivisor: null, payableDays: 0 }
+        );
+        const singleDayOver = makeData(
+            { startDate: "2026-12-15", terminationDate: "2026-12-15" },
+            { ...partialSalary, finalPayrollMonth: "2026-12", prorationMethod: "calendar", prorationDivisor: null, payableDays: 2 }
+        );
+        return calculateIssues(singleDayOk).length === 0 &&
+            calculateIssues(singleDayZero).length === 0 &&
+            hasCalculateIssue(singleDayOver, "payable-days", "error", "ERR004");
+    }],
+    ["AV049", () => {
+        const mismatch = makeData(
+            { startDate: "2024-01-01", terminationDate: "2026-12-15" },
+            { ...partialSalary, finalPayrollMonth: "2026-11", prorationMethod: "calendar", prorationDivisor: 30, payableDays: 20 }
+        );
+        const issues = calculateIssues(mismatch);
+        return issues.some(i => i.field === "final-payroll-month" && i.severity === "review") &&
+            issues.every(i => i.code !== "ERR004");
+    }],
+    ["AV050", () => [
+        { prorationMethod: "fixed-30", prorationDivisor: 30, payableDays: 15 },
+        { prorationMethod: "working", prorationDivisor: 22, payableDays: 15 },
+        { prorationMethod: "custom", prorationBasis: "Special policy fixture", prorationDivisor: 20, payableDays: 15 }
+    ].every(salaryOverrides => calculateIssues(makeData(
+        { startDate: "2024-01-01", terminationDate: "2026-12-10" },
+        { ...partialSalary, finalPayrollMonth: "2026-12", ...salaryOverrides }
+    )).length === 0)]
 ];
 
 runTests(cases.map(([id, calculate]) => ({

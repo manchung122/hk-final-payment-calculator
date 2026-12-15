@@ -583,6 +583,99 @@ const cases = [
     return neg.status === "error" && neg.hasTechnicalError && neg.total.amount === null &&
       bad.status === "error" && bad.hasTechnicalError && bad.total.amount === null;
   }],
+  ["RB29", () => {
+    // S6-H01: Verified HK$20,000 salary + unverified HK$1,500 commission -> Review Required, Subtotal HK$20,000
+    const result = buildFinalPaymentResult(
+      makeSimpleGross8000({
+        salary: {
+          monthlyBasicSalary: 20000,
+          salaryAlreadyPaid: 0,
+          previousOutstandingWages: 0,
+          currencyInputText: { monthlyBasicSalary: "20000", salaryAlreadyPaid: "0", previousOutstandingWages: "0" },
+        },
+        otherPayments: {
+          items: [{ name: "Commission", amount: 1500, amountText: "1500", verified: false }],
+          verified: true,
+          duplicatesVerified: false,
+          noCoreOverlapVerified: true,
+        },
+      }),
+    );
+    return result.status === "reviewRequired" &&
+      result.total.type === "calculatedSubtotal" &&
+      result.total.amount === 20000 &&
+      findLine(result, "finalSalary").amount === 20000 &&
+      findLine(result, "otherPayment:0").status === "reviewRequired" &&
+      findLine(result, "otherPayment:0").amount === null;
+  }],
+  ["RB30", () => {
+    // S6-H02: Calendar Days exceeding employed calendar days in final payroll month -> Error, no total
+    const result = buildFinalPaymentResult(
+      makeUat001({
+        employment: { startDate: "2026-12-10", terminationDate: "2026-12-20" },
+        salary: { prorationMethod: "calendar", prorationDivisor: 31, payableDays: 12 },
+      }),
+    );
+    return result.status === "error" &&
+      result.total.type === null &&
+      result.total.amount === null &&
+      result.groups === null &&
+      result.issues.some((i) => i.code === "ERR004" && i.field === "payable-days");
+  }],
+  ["RB31", () => {
+    // S6-M02: Notice date before start date -> Entitlement Review, PILON null, other items form subtotal
+    const result = buildFinalPaymentResult(
+      makeUat001({
+        employment: { startDate: "2026-06-01", terminationDate: "2026-12-15" },
+        notice: { noticeDate: "2026-05-31" },
+      }),
+    );
+    return result.status === "reviewRequired" &&
+      findLine(result, "employerPilon").status === "reviewRequired" &&
+      findLine(result, "employerPilon").amount === null &&
+      result.total.type === "calculatedSubtotal" &&
+      result.total.amount === 16600;
+  }],
+  ["RB32", () => {
+    // S6-M07: Special Termination Circumstances = Yes holds ALL items, no Gross or Subtotal
+    const result = buildFinalPaymentResult(
+      makeUat001({ review: { specialCircumstances: "yes" } }),
+    );
+    return result.status === "reviewRequired" &&
+      result.total.type === null &&
+      result.total.amount === null &&
+      result.groups.annualLeave.amount === null &&
+      result.groups.otherPayments.amount === null &&
+      result.payments.every((line) => line.status === "reviewRequired" && line.amount === null) &&
+      result.issues.some((i) => i.code === "W011" && i.field === "special-circumstances");
+  }],
+  ["RB33", () => {
+    // S6-M07: Unsure or unanswered Special Termination Circumstances holds ALL items with W011
+    return ["unsure", null, ""].every((answer) => {
+      const result = buildFinalPaymentResult(
+        makeUat001({ review: { specialCircumstances: answer } }),
+      );
+      return result.status === "reviewRequired" &&
+        result.total.type === null &&
+        result.total.amount === null &&
+        result.payments.every((line) => line.status === "reviewRequired" && line.amount === null) &&
+        result.issues.some((i) => i.code === "W011" && i.field === "special-circumstances");
+    });
+  }],
+  ["RB34", () => {
+    // S6-M07: specialCircumstances = No clears W011 only and never bypasses other checks
+    const unverifiedSalary = buildFinalPaymentResult(
+      makeSimpleGross8000({ salary: { verified: false }, review: { specialCircumstances: "no" } }),
+    );
+    const withError = buildFinalPaymentResult(
+      makeUat001({ salary: { prorationDivisor: 31 }, review: { specialCircumstances: "yes" } }),
+    );
+    return unverifiedSalary.status === "reviewRequired" &&
+      findLine(unverifiedSalary, "finalSalary").amount === null &&
+      !unverifiedSalary.issues.some((i) => i.code === "W011") &&
+      withError.status === "error" &&
+      withError.total.amount === null;
+  }],
 ];
 
 runTests(cases.map(([id, calculate]) => ({ id, calculate, expected: true })));

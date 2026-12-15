@@ -74,9 +74,16 @@ const cases = [
     return excess.every(amount => payments([{ name: "Commission", ...amount }]).issues[0].code === "ERR003");
   }],
   ["OV07", () => {
-    const result = payments([separatePayment, ...matchingRows.slice(1)], { verified: true });
-    return result.status === "valid" && result.rows.every(row => row.status === "valid") &&
-      result.duplicateGroups.length === 0;
+    const withoutRowChecks = payments([separatePayment, ...matchingRows.slice(1)], { verified: true });
+    const withRowChecks = payments(
+      [separatePayment, ...matchingRows.slice(1)].map(row => ({ ...row, verified: true })),
+      { verified: true },
+    );
+    return withoutRowChecks.status === "reviewRequired" &&
+      withoutRowChecks.rows.every(row => row.status === "reviewRequired" && row.calculationInput === null) &&
+      withRowChecks.status === "valid" &&
+      withRowChecks.rows.every(row => row.status === "valid") &&
+      withRowChecks.duplicateGroups.length === 0;
   }],
   ["OV08", () => {
     const result = payments([...matchingRows, separatePayment], { verified: true });
@@ -91,7 +98,8 @@ const cases = [
       result.rows[2].calculationInput.amount === separatePayment.amount;
   }],
   ["OV10", () => {
-    const result = payments(matchingRows, { verified: true, duplicatesVerified: true });
+    const verifiedRows = matchingRows.map(row => ({ ...row, verified: true }));
+    const result = payments(verifiedRows, { verified: true, duplicatesVerified: true });
     return result.status === "valid" && result.rows.length === 2 &&
       result.rows[0].calculationInput.name === "Commission" &&
       result.rows[1].calculationInput.name === "cOMMISSION" &&
@@ -141,6 +149,23 @@ const cases = [
     return result.status === "reviewRequired" && result.completenessVerified === true &&
       result.issues.filter(issue => issue.code === "W014").length === 2 &&
       result.rows.every(row => row.status === "reviewRequired" && row.calculationInput === null);
+  }],
+  ["OV19", () => {
+    const result = payments(matchingRows, { verified: true, duplicatesVerified: true });
+    return result.status === "reviewRequired" &&
+      result.rows.every(row =>
+        row.status === "reviewRequired" &&
+        row.calculationInput === null &&
+        row.issues.some(issue => issue.field === "payment-verified"));
+  }],
+  ["OV20", () => {
+    const result = payments(
+      [{ ...separatePayment, verified: true }, { name: "Commission", amount: 1500, amountText: "1500", verified: false }],
+      { verified: true },
+    );
+    return result.status === "reviewRequired" &&
+      result.rows[0].status === "valid" && result.rows[0].calculationInput.amount === 15.5 &&
+      result.rows[1].status === "reviewRequired" && result.rows[1].calculationInput === null;
   }],
   ["RV01", () => review().status === "valid" && review().issues.length === 0],
   ["RV02", () => Object.entries(scopes).every(([key, scope]) => ["yes", "unsure", null, ""].every(answer => {

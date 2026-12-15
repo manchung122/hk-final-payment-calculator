@@ -51,6 +51,8 @@ Step 5.4.2 enables `#reset-form` with confirmation when data exists, restores al
 
 Step 5.4.3 enables `#copy-summary` for current eligible `completed` or `reviewRequired` results with a valid non-negative Gross or Subtotal amount via DOM-decoupled `application/summary-formatter.js` and `ui/copy-summary.js` (including manual copy fallback and async stale-revision protection, without external transmission or `localStorage` storage).
 
+Step 6.1.2 tightens four payment-eligibility and date controls: every Other Payments row requires individual verification independent of section completeness (`S6-H01`), Calendar Days partial-month `payableDays` cannot exceed inclusive employed calendar days when payroll month matches termination month (`ERR004`, `S6-H02`), a notice date earlier than employment start date holds PILON in Entitlement Review (`S6-M02`), and unresolved Special Termination Circumstances (`W011`) conservatively hold all payment items with no Gross, Subtotal or Copy eligibility (`S6-M07`).
+
 Approved gap-analysis additions: Continuous Contract Status; Notice Given (Yes/No); Full/Partial Payroll Month; Salary Proration Verified; Average Wages Verified; Annual Leave Entitlements Verified; Tax Clearance Required; Special Termination Circumstances. Verification fields are independent, not assumed true. Continuous contract and other eligibility checks may be uncertain. Employee-payable PILON not deducted automatically. No name/HKID/employee ID required.
 
 ## Outputs
