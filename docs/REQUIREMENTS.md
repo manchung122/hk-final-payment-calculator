@@ -45,6 +45,8 @@ Step 5.2.4 connects all six sections of Verification Progress to application val
 
 Step 5.3 introduces the pure application-layer Final Payment Result Builder (`application/result-builder.js`) with Calculate-mode validation, per-line calculation breakdown, H04 gross/subtotal/error aggregation controls, informational `W005` MPF notice separation, Global Employment Gate, and `inputRevision` stale-result protection. UI result rendering, Calculate, Reset and Copy Summary remain disabled until the next UI integration step.
 
+Step 5.4.1 enables `#calculate-payment`, renders the unified Result Object across Payment Summary, Calculation Details, Final Payment Worksheet, Calculation Status and Review & Warnings via `ui/result-renderer.js` using safe DOM APIs, and clears stale rendered results immediately upon input changes while preserving results across navigation. Reset and Copy Summary remain disabled for Step 5.4.2.
+
 Approved gap-analysis additions: Continuous Contract Status; Notice Given (Yes/No); Full/Partial Payroll Month; Salary Proration Verified; Average Wages Verified; Annual Leave Entitlements Verified; Tax Clearance Required; Special Termination Circumstances. Verification fields are independent, not assumed true. Continuous contract and other eligibility checks may be uncertain. Employee-payable PILON not deducted automatically. No name/HKID/employee ID required.
 
 ## Outputs

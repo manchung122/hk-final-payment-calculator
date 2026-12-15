@@ -1,8 +1,16 @@
+import { buildFinalPaymentResult } from "./application/result-builder.js";
 import { initializeFormControls } from "./ui/form-controls.js";
-
+import { readFormData } from "./ui/input-reader.js";
 import { initializeOtherPayments } from "./ui/other-payments.js";
-
-import { initializeVerificationProgress } from "./ui/verification.js";
+import {
+  renderCalculationFailure,
+  renderCalculationResult,
+  renderStaleResult,
+} from "./ui/result-renderer.js";
+import {
+  getInputRevisionTracker,
+  initializeVerificationProgress,
+} from "./ui/verification.js";
 
 // ========================================
 // Application Navigation
@@ -15,6 +23,8 @@ const workspaceSections = [
 ];
 
 const paymentForm = document.getElementById("final-payment-form");
+
+const calculateButton = document.getElementById("calculate-payment");
 
 const defaultSection = "employment";
 
@@ -66,6 +76,34 @@ function getCurrentSection() {
 }
 
 // ========================================
+// Calculate & Stale Result Control
+// ========================================
+
+let hasDisplayedResult = false;
+
+function handleCalculate() {
+  const revisionTracker = getInputRevisionTracker();
+  const snapshotRevision = revisionTracker.getRevision();
+
+  try {
+    const snapshot = readFormData();
+    const result = buildFinalPaymentResult(snapshot, {
+      inputRevision: snapshotRevision,
+      revisionTracker,
+    });
+    hasDisplayedResult = true;
+    renderCalculationResult(result, snapshot, { revisionTracker });
+  } catch (error) {
+    hasDisplayedResult = true;
+    renderCalculationFailure(
+      error instanceof Error
+        ? error.message
+        : "Calculation failed unexpectedly. No payment total is shown.",
+    );
+  }
+}
+
+// ========================================
 // Initialise Application
 // ========================================
 
@@ -76,6 +114,17 @@ function initializeApp() {
   initializeOtherPayments();
   initializeVerificationProgress();
 
+  const revisionTracker = getInputRevisionTracker();
+  revisionTracker.subscribe(({ invalidated }) => {
+    if (invalidated || hasDisplayedResult) {
+      hasDisplayedResult = false;
+      renderStaleResult();
+    }
+  });
+
+  calculateButton.addEventListener("click", handleCalculate);
+  calculateButton.disabled = false;
+
   window.addEventListener("hashchange", () => {
     showSection(getCurrentSection());
     window.scrollTo(0, 0);
@@ -83,6 +132,7 @@ function initializeApp() {
 
   paymentForm.addEventListener("submit", (event) => {
     event.preventDefault();
+    handleCalculate();
   });
 
   console.log("FinalPay HK initialized successfully.");

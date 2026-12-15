@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Calculate and Result Rendering Integration Tests</title>
+</head>
+<body>
+  <h1>Calculate and Result Rendering Integration Tests</h1>
+  <pre id="results">Running tests...</pre>
+  <iframe id="app" hidden></iframe>
+
+  <script type="module">
+    import { createInputRevisionTracker } from "../application/data-dependencies.js";
+    import { renderCalculationResult } from "../ui/result-renderer.js";
+
+    const frame = document.getElementById("app");
+    const results = document.getElementById("results");
+
+    frame.addEventListener("load", () => {
+      const doc = frame.contentDocument;
+      const win = frame.contentWindow;
+      const output = [];
+      let passed = 0;
+      let total = 0;
+
+      function test(id, condition) {
+        total++;
+        if (condition) {
+          passed++;
+        }
+        output.push(`${id}: ${condition ? "PASS" : "FAIL"}`);
+      }
+
+      function field(id) {
+        return doc.getElementById(id);
+      }
+
+      function setValue(id, value) {
+        const el = field(id);
+        el.value = value;
+        el.dispatchEvent(new win.Event("change", { bubbles: true }));
+      }
+
+      function setChecked(id, checked) {
+        const el = field(id);
+        el.checked = checked;
+        el.dispatchEvent(new win.Event("change", { bubbles: true }));
+      }
+
+      function setPaymentField(row, selector, value) {
+        const input = row.querySelector(selector);
+        input.value = value;
+        input.dispatchEvent(new win.Event("change", { bubbles: true }));
+      }
+
+      function fillUat001() {
+        while (doc.querySelectorAll(".other-payment-row").length > 0) {
+          doc.querySelector(".remove-payment").click();
+        }
+
+        // Employment
+        setValue("employment-start", "2024-01-01");
+        setValue("termination-date", "2026-12-15");
+        setValue("termination-reason", "termination");
+        setValue("probation-status", "no");
+        setValue("continuous-contract", "yes");
+        setChecked("employment-verified", true);
+
+        // Salary (Fixed 30: 20,000 * 15 / 30 - 2,000 = 8,000; Prior = 1,000)
+        setValue("monthly-basic-salary", "20000");
+        setValue("final-payroll-month", "2026-12");
+        setValue("payroll-period", "partial");
+        setValue("proration-method", "fixed-30");
+        setValue("payable-days", "15");
+        setValue("proration-divisor", "30");
+        setValue("salary-already-paid", "2000");
+        setValue("previous-outstanding-wages", "1000");
+        setChecked("proration-verified", true);
+        setChecked("salary-verified", true);
+        setChecked("salary-overlap-verified", true);
+
+        // PILON (21,000 * 1 = 21,000)
+        setValue("notice-paying-party", "employer");
+        setValue("notice-given", "yes");
+        setValue("notice-date", "2026-12-01");
+        setValue("notice-period-unit", "months");
+        setValue("outstanding-notice-months", "1");
+        setValue("average-monthly-wages", "21000");
+        setChecked("notice-verified", true);
+        setChecked("notice-wages-verified", true);
+
+        // Annual Leave (Statutory (3+2)*690 = 3,450; Contractual 1*650 = 650)
+        setValue("accrued-statutory-days", "3");
+        setValue("pro-rata-statutory-days", "2");
+        setValue("leave-average-daily-wages", "690");
+        setChecked("leave-entitlement-verified", true);
+        setChecked("leave-wages-verified", true);
+        setChecked("leave-overlap-verified", true);
+        setValue("contractual-leave-days", "1");
+        setValue("contractual-daily-rate", "650");
+        setChecked("contractual-leave-verified", true);
+        setChecked("contractual-rate-verified", true);
+
+        // Other Payments (Commission 1,500 + Bonus 2,000 = 3,500)
+        field("add-payment").click();
+        field("add-payment").click();
+        const [row1, row2] = doc.querySelectorAll(".other-payment-row");
+        setPaymentField(row1, ".payment-name", "Commission");
+        setPaymentField(row1, ".payment-amount", "1500");
+        setPaymentField(row2, ".payment-name", "Bonus");
+        setPaymentField(row2, ".payment-amount", "2000");
+        row1.querySelector(".payment-verified").click();
+        row2.querySelector(".payment-verified").click();
+        setChecked("other-payments-verified", true);
+        setChecked("other-payments-overlap-verified", true);
+
+        // Re-confirm average wages cleared conservatively by Other Payments edits
+        setChecked("notice-wages-verified", true);
+        setChecked("leave-wages-verified", true);
+
+        // Review checklist all No
+        for (const id of [
+          "severance-review",
+          "long-service-review",
+          "end-of-year-review",
+          "additional-entitlements-review",
+          "deductions-review",
+          "tax-clearance",
+          "special-circumstances",
+        ]) {
+          setValue(id, "no");
+        }
+      }
+
+      try {
+        fillUat001();
+        field("calculate-payment").click();
+
+        const worksheetRows = [...doc.querySelectorAll("#worksheet-items tr")];
+        const worksheetAmounts = worksheetRows.map((tr) => tr.lastElementChild.textContent);
+
+        test(
+          "CR01 - UAT001 end-to-end calculates HK$37,600.00 across summary and worksheet without double counting",
+          field("total-type").textContent === "Gross Final Payment" &&
+            field("gross-total").textContent === "HK$37,600.00" &&
+            field("calculation-status").textContent === "Completed" &&
+            field("worksheet-total-label").textContent === "Gross Final Payment" &&
+            field("worksheet-total").textContent === "HK$37,600.00" &&
+            worksheetRows.length === 7 &&
+            worksheetAmounts.join("|") ===
+              "HK$1,000.00|HK$8,000.00|HK$21,000.00|HK$3,450.00|HK$650.00|HK$1,500.00|HK$2,000.00",
+        );
+
+        const warningsText = field("review-warnings").textContent;
+        test(
+          "CR02 - Summary breakdown, roll-ups, employment summary and W005 notice stay consistent with Completed status",
+          field("result-outstanding-salary").textContent === "HK$1,000.00" &&
+            field("result-prorated-salary").textContent === "HK$8,000.00" &&
+            field("result-pilon").textContent === "HK$21,000.00" &&
+            field("result-statutory-leave").textContent === "HK$3,450.00" &&
+            field("result-contractual-leave").textContent === "HK$650.00" &&
+            field("result-annual-leave").textContent.includes("HK$4,100.00") &&
+            field("result-other-payments").textContent.includes("HK$3,500.00") &&
+            field("summary-start-date").textContent === "2024-01-01" &&
+            field("summary-termination-date").textContent === "2026-12-15" &&
+            field("summary-length-of-service").textContent.includes("informational only") &&
+            field("summary-monthly-salary").textContent === "HK$20,000.00" &&
+            warningsText.includes("W005") &&
+            field("calculation-status").textContent === "Completed",
+        );
+
+        const salaryDetailText = field("detail-prorated-salary").textContent;
+        const leaveDetailText = field("detail-statutory-leave").textContent;
+        test(
+          "CR03 - Calculation details display formula, actual inputs and calculation steps",
+          salaryDetailText.includes("Formula:") &&
+            salaryDetailText.includes("HK$20,000.00") &&
+            salaryDetailText.includes("Payable days: 15") &&
+            salaryDetailText.includes("10000.00 − 2000.00 = 8000.00") &&
+            leaveDetailText.includes("(3 + 2) × 690 = 3450.00"),
+        );
+
+        // CR04: Unverified statutory leave -> Calculated Subtotal (37,600 - 3,450 = 34,150)
+        setChecked("leave-entitlement-verified", false);
+        field("calculate-payment").click();
+        test(
+          "CR04 - Unverified statutory leave produces Calculated Subtotal without treating null as zero",
+          field("total-type").textContent === "Calculated Subtotal" &&
+            field("gross-total").textContent === "HK$34,150.00" &&
+            field("worksheet-total").textContent === "HK$34,150.00" &&
+            field("calculation-status").textContent === "Review Required" &&
+            field("result-statutory-leave").textContent === "Review Required (—)" &&
+            field("result-contractual-leave").textContent === "HK$650.00",
+        );
+
+        // CR05: Deduction-only Review keeps Gross Final Payment
+        setChecked("leave-entitlement-verified", true);
+        setValue("deductions-review", "yes");
+        field("calculate-payment").click();
+        test(
+          "CR05 - Deduction-only review retains Gross Final Payment and shows W008 warning",
+          field("total-type").textContent === "Gross Final Payment" &&
+            field("gross-total").textContent === "HK$37,600.00" &&
+            field("calculation-status").textContent === "Review Required" &&
+            field("review-warnings").textContent.includes("W008"),
+        );
+
+        // CR06: Payment Release-only Review keeps Gross Final Payment
+        setValue("deductions-review", "no");
+        setValue("tax-clearance", "yes");
+        field("calculate-payment").click();
+        test(
+          "CR06 - Payment Release-only review retains Gross Final Payment and shows W010 warning",
+          field("total-type").textContent === "Gross Final Payment" &&
+            field("gross-total").textContent === "HK$37,600.00" &&
+            field("calculation-status").textContent === "Review Required" &&
+            field("review-warnings").textContent.includes("W010"),
+        );
+
+        // CR07: Blocking Error suppresses totals in every region
+        setValue("tax-clearance", "no");
+        setValue("proration-divisor", "31");
+        field("calculate-payment").click();
+        test(
+          "CR07 - Blocking Error suppresses gross, subtotal and roll-up totals across all views",
+          field("calculation-status").textContent === "Error" &&
+            field("gross-total").textContent === "—" &&
+            field("worksheet-total").textContent === "—" &&
+            field("result-annual-leave").textContent.includes("—") &&
+            field("result-other-payments").textContent.includes("—") &&
+            field("review-warnings").textContent.includes("ERR004"),
+        );
+
+        // CR08: Verified zero vs Not Applicable vs Unknown (Review Required)
+        setValue("termination-date", "2026-12-31");
+        setChecked("employment-verified", true);
+        setValue("payroll-period", "full");
+        setValue("monthly-basic-salary", "20000");
+        setValue("salary-already-paid", "20000");
+        setValue("previous-outstanding-wages", "0");
+        setChecked("salary-verified", true);
+        setValue("notice-paying-party", "none");
+        setChecked("notice-verified", true);
+        setValue("accrued-statutory-days", "0");
+        setValue("pro-rata-statutory-days", "0");
+        setChecked("leave-entitlement-verified", true);
+        setValue("contractual-leave-days", "0");
+        setChecked("contractual-leave-verified", true);
+        while (doc.querySelectorAll(".other-payment-row").length > 0) {
+          doc.querySelector(".remove-payment").click();
+        }
+        setChecked("other-payments-verified", true);
+        for (const id of [
+          "severance-review",
+          "long-service-review",
+          "end-of-year-review",
+          "additional-entitlements-review",
+          "deductions-review",
+          "tax-clearance",
+          "special-circumstances",
+        ]) {
+          setValue(id, "no");
+        }
+        field("calculate-payment").click();
+        const zeroGrossOk =
+          field("calculation-status").textContent === "Completed" &&
+          field("gross-total").textContent === "HK$0.00" &&
+          field("result-prorated-salary").textContent === "HK$0.00" &&
+          field("result-pilon").textContent === "Not Applicable" &&
+          field("result-other-payments").textContent === "Not Applicable";
+
+        setChecked("salary-verified", false);
+        field("calculate-payment").click();
+        const unknownNotZeroOk =
+          field("calculation-status").textContent === "Review Required" &&
+          field("result-prorated-salary").textContent === "Review Required (—)" &&
+          field("result-prorated-salary").textContent !== "HK$0.00";
+        test(
+          "CR08 - Verified zero, Not Applicable and unknown Review Required display distinct states",
+          zeroGrossOk && unknownNotZeroOk,
+        );
+
+        // CR09: Editing input immediately invalidates displayed result
+        fillUat001();
+        field("calculate-payment").click();
+        const beforeEditGross = field("gross-total").textContent;
+        setValue("monthly-basic-salary", "21000");
+        test(
+          "CR09 - Input change immediately clears old totals and shows Recalculation Required",
+          beforeEditGross === "HK$37,600.00" &&
+            field("total-type").textContent === "Recalculation Required" &&
+            field("gross-total").textContent === "—" &&
+            field("worksheet-total").textContent === "—" &&
+            field("calculation-status").textContent === "Recalculation Required" &&
+            field("final-summary").dataset.renderedRevision === undefined,
+        );
+
+        // CR10: Navigation preserves valid calculated result
+        fillUat001();
+        field("calculate-payment").click();
+        const revBeforeNav = field("final-summary").dataset.renderedRevision;
+        for (const hash of ["#final-summary", "#salary", "#notice", "#employment"]) {
+          win.location.hash = hash;
+          win.dispatchEvent(new win.HashChangeEvent("hashchange"));
+        }
+        test(
+          "CR10 - Navigation preserves valid rendered result and revision",
+          field("gross-total").textContent === "HK$37,600.00" &&
+            field("worksheet-total").textContent === "HK$37,600.00" &&
+            field("calculation-status").textContent === "Completed" &&
+            field("final-summary").dataset.renderedRevision === revBeforeNav,
+        );
+
+        // CR11: Fix data after invalidation and recalculate accurately
+        setValue("previous-outstanding-wages", "2500");
+        setChecked("salary-verified", true);
+        setChecked("proration-verified", true);
+        setChecked("salary-overlap-verified", true);
+        setChecked("notice-wages-verified", true);
+        setChecked("leave-wages-verified", true);
+        setChecked("contractual-rate-verified", true);
+        setChecked("other-payments-overlap-verified", true);
+        for (const id of ["end-of-year-review", "additional-entitlements-review", "deductions-review"]) {
+          setValue(id, "no");
+        }
+        field("calculate-payment").click();
+        test(
+          "CR11 - Fixing inputs and recalculating refreshes result to HK$39,100.00",
+          field("calculation-status").textContent === "Completed" &&
+            field("gross-total").textContent === "HK$39,100.00" &&
+            field("worksheet-total").textContent === "HK$39,100.00" &&
+            Number(field("final-summary").dataset.renderedRevision) > Number(revBeforeNav),
+        );
+
+        // CR12: Safe DOM rendering for user-entered payment description (XSS protection)
+        const payload = '<img src=x onerror="window.__xss=1"><script>window.__xss=2<\/script>';
+        field("add-payment").click();
+        const rowsAfterAdd = doc.querySelectorAll(".other-payment-row");
+        const xssRow = rowsAfterAdd[rowsAfterAdd.length - 1];
+        setPaymentField(xssRow, ".payment-name", payload);
+        setPaymentField(xssRow, ".payment-amount", "250");
+        xssRow.querySelector(".payment-verified").click();
+        setChecked("other-payments-verified", true);
+        setChecked("other-payments-overlap-verified", true);
+        setChecked("notice-wages-verified", true);
+        setChecked("leave-wages-verified", true);
+        field("calculate-payment").click();
+        test(
+          "CR12 - Malicious payment name renders as plain text without HTML injection",
+          field("gross-total").textContent === "HK$39,350.00" &&
+            field("worksheet-items").textContent.includes(payload) &&
+            field("detail-other-payments").textContent.includes(payload) &&
+            doc.querySelectorAll("#worksheet-items img, #worksheet-items script, #detail-other-payments img, #detail-other-payments script").length === 0 &&
+            win.__xss === undefined,
+        );
+
+        // CR13: Direct stale revision rejection in renderCalculationResult
+        const tracker = createInputRevisionTracker(5);
+        const acceptedStale = renderCalculationResult(
+          { inputRevision: 4, isStale: false, status: "completed", total: { type: "grossFinalPayment", label: "Gross Final Payment", amount: 999 }, payments: [], issues: [], notices: [] },
+          null,
+          { root: doc, revisionTracker: tracker },
+        );
+        test(
+          "CR13 - renderCalculationResult rejects stale inputRevision and clears totals",
+          acceptedStale === false &&
+            field("gross-total").textContent === "—" &&
+            field("total-type").textContent === "Recalculation Required",
+        );
+
+        // CR14: Unchecked Other Payments completeness shows Calculated Subtotal + W013
+        setChecked("other-payments-verified", false);
+        field("calculate-payment").click();
+        test(
+          "CR14 - Unchecked Other Payments completeness renders Calculated Subtotal and W013",
+          field("total-type").textContent === "Calculated Subtotal" &&
+            field("gross-total").textContent === "HK$39,350.00" &&
+            field("calculation-status").textContent === "Review Required" &&
+            field("review-warnings").textContent.includes("W013"),
+        );
+
+        // CR15: Reference-only and payment deadline disclaimer visible
+        test(
+          "CR15 - Reference-only and payment deadline reminders are displayed",
+          field("review-warnings").textContent.includes("payment deadlines") &&
+            field("final-summary").textContent.includes("Reference only"),
+        );
+
+        // CR16: Reset and Copy Summary remain disabled while Calculate is enabled
+        test(
+          "CR16 - Calculate is enabled while Reset and Copy Summary remain disabled",
+          !field("calculate-payment").disabled &&
+            field("reset-form").disabled &&
+            field("copy-summary").disabled,
+        );
+      } catch (error) {
+        output.push(`ERROR: ${error}`);
+      }
+
+      output.push(`\nTotal: ${passed}/${total} passed`);
+      results.textContent = output.join("\n");
+    });
+
+    frame.src = "../index.html";
+  </script>
+</body>
+</html>

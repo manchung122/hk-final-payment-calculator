@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — Step 5.4.1
+
+- Enabled `Calculate Final Payment` in `app.js`, wiring `readFormData()` → `buildFinalPaymentResult()` → `ui/result-renderer.js` with the shared `inputRevision` tracker.
+- Added `ui/result-renderer.js` to render one Result Object consistently across Payment Summary, Calculation Details, Final Payment Worksheet, Calculation Status and Review & Warnings using HKD two-decimal formatting and XSS-safe DOM APIs.
+- Displayed independent statutory and contractual annual leave lines, individual Other Payments rows, display-only roll-ups without double counting, `W005` MPF scope notice, payment-deadline reminder and reference-only disclaimer while suppressing totals on Blocking or Technical Errors.
+- Connected minimum stale-result protection so calculation-affecting edits immediately clear all rendered amounts to `Recalculation Required`, while navigation preserves valid results and stale `inputRevision` results are rejected.
+- Kept `Reset Form` and `Copy Payment Summary` disabled pending Step 5.4.2.
+
 ## Unreleased — Step 5.3
 
 - Added DOM-decoupled Final Payment Result Builder (`application/result-builder.js`) orchestrating Calculate-mode validation (`validateWorkspace`), Global Employment Gate and existing core calculation modules (`salary.js`, `notice.js`, `annual-leave.js`, `other-payments.js`, `money.js`).

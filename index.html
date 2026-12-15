@@ -602,15 +602,26 @@
 
             <dt>Termination Reason</dt>
             <dd id="summary-termination-reason">—</dd>
+
+            <dt>Probation Status</dt>
+            <dd id="summary-probation-status">—</dd>
+
+            <dt>Monthly Basic Salary</dt>
+            <dd id="summary-monthly-salary">—</dd>
+
+            <dt>Final Payroll Month</dt>
+            <dd id="summary-payroll-month">—</dd>
           </dl>
 
           <h3>Payment Breakdown</h3>
+          <p id="worksheet-status" aria-live="polite">Awaiting Calculation</p>
 
           <div class="table-container">
             <table class="payment-worksheet">
               <thead>
                 <tr>
                   <th scope="col">Payment Item</th>
+                  <th scope="col">Status</th>
                   <th scope="col">Calculation / Formula</th>
                   <th scope="col">Amount (HKD)</th>
                 </tr>
@@ -618,45 +629,57 @@
 
               <tbody id="worksheet-items">
                 <tr>
-                  <td>Outstanding Salary</td>
+                  <td>Prior Wages</td>
                   <td>Pending</td>
+                  <td>Awaiting calculation</td>
                   <td>—</td>
                 </tr>
                 <tr>
-                  <td>Salary Proration</td>
+                  <td>Final Salary</td>
                   <td>Pending</td>
+                  <td>Awaiting calculation</td>
                   <td>—</td>
                 </tr>
                 <tr>
-                  <td>Payment in Lieu of Notice</td>
+                  <td>Employer PILON</td>
                   <td>Pending</td>
+                  <td>Awaiting calculation</td>
                   <td>—</td>
                 </tr>
                 <tr>
                   <td>Statutory Annual Leave</td>
                   <td>Pending</td>
+                  <td>Awaiting calculation</td>
                   <td>—</td>
                 </tr>
                 <tr>
                   <td>Contractual Annual Leave</td>
                   <td>Pending</td>
+                  <td>Awaiting calculation</td>
                   <td>—</td>
                 </tr>
                 <tr>
                   <td>Other Payments</td>
                   <td>Pending</td>
+                  <td>Awaiting calculation</td>
                   <td>—</td>
                 </tr>
               </tbody>
 
               <tfoot>
                 <tr>
-                  <th colspan="2" id="worksheet-total-label">Total</th>
+                  <th colspan="3" id="worksheet-total-label">Total</th>
                   <td id="worksheet-total">—</td>
                 </tr>
               </tfoot>
             </table>
           </div>
+
+          <p class="worksheet-disclaimer">
+            Reference only — gross amounts before applicable deductions. Verify
+            statutory entitlements, MPF obligations and payment deadlines
+            independently.
+          </p>
 
           <button type="button" id="copy-summary" disabled>
             Copy Payment Summary
@@ -683,10 +706,16 @@
             <dt>Payment in Lieu of Notice</dt>
             <dd id="result-pilon">Pending</dd>
 
-            <dt>Annual Leave Payment</dt>
+            <dt>Statutory Annual Leave</dt>
+            <dd id="result-statutory-leave">Pending</dd>
+
+            <dt>Contractual Annual Leave</dt>
+            <dd id="result-contractual-leave">Pending</dd>
+
+            <dt>Annual Leave (Roll-up)</dt>
             <dd id="result-annual-leave">Pending</dd>
 
-            <dt>Other Payments</dt>
+            <dt>Other Payments (Roll-up)</dt>
             <dd id="result-other-payments">Pending</dd>
           </dl>
         </section>
@@ -695,28 +724,38 @@
           <h2>Calculation Details</h2>
 
           <details>
-            <summary>Outstanding Salary</summary>
-            <p id="detail-outstanding-salary">Pending</p>
+            <summary>Prior Wages</summary>
+            <div id="detail-outstanding-salary"><p>Pending</p></div>
           </details>
 
           <details>
-            <summary>Salary Proration</summary>
-            <p id="detail-prorated-salary">Pending</p>
+            <summary>Final Salary</summary>
+            <div id="detail-prorated-salary"><p>Pending</p></div>
           </details>
 
           <details>
-            <summary>Payment in Lieu of Notice</summary>
-            <p id="detail-pilon">Pending</p>
+            <summary>Employer PILON</summary>
+            <div id="detail-pilon"><p>Pending</p></div>
           </details>
 
           <details>
-            <summary>Annual Leave Payment</summary>
-            <p id="detail-annual-leave">Pending</p>
+            <summary>Statutory Annual Leave</summary>
+            <div id="detail-statutory-leave"><p>Pending</p></div>
+          </details>
+
+          <details>
+            <summary>Contractual Annual Leave</summary>
+            <div id="detail-contractual-leave"><p>Pending</p></div>
+          </details>
+
+          <details>
+            <summary>Annual Leave (Roll-up)</summary>
+            <div id="detail-annual-leave"><p>Pending</p></div>
           </details>
 
           <details>
             <summary>Other Payments</summary>
-            <p id="detail-other-payments">Pending</p>
+            <div id="detail-other-payments"><p>Pending</p></div>
           </details>
         </section>
 
@@ -727,7 +766,11 @@
             <li>Calculation has not been completed.</li>
           </ul>
 
-          <p>Gross amounts only. Net final payment is not calculated.</p>
+          <p>
+            Reference only — gross amounts before applicable deductions. Net
+            final payment is not calculated; verify payment deadlines
+            independently.
+          </p>
         </section>
       </aside>
     </div>

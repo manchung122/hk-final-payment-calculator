@@ -97,3 +97,14 @@ Executed on 2026-12-15 with synthetic inputs. Chrome headless passed **351/351**
 | RB01–RB28 | UAT001 numeric acceptance fixture (HK$37,600.00, VC01), full-month with Not Applicable PILON/Other Payments, partial review subtotal and qualified zero subtotal (VC06), all unknown (`null` total), all Not Applicable (`null` total), verified zero gross and unanswered checklist block (VC03/VC07), F002 overpayment boundary and exclusion without recovery (VC12), Blocking Error precedence over Review (VC09), Deduction-only (`W006`/`W008`), Payment Release-only (`W010`) and combined multi-scope reviews (VC08), Other Payments unconfirmed completeness (`W013`) and duplicate holds (`W014`, VC11), cross-module overlap holds (`W015`–`W017`), independent statutory/contractual leave, zero leave days with blank rates and weekly PILON (VC15), high-precision rates and anti-double-counting leaf sum, proration method policies (VC13), payroll/date mismatches (VC14), Global Employment Gate, `inputRevision` stale rejection, technical vs domain errors, aggregation overflow protection, and informational `W005` MPF scope notice separation. |
 
 UI result rendering, Calculate, Reset and Copy Summary end-to-end browser flows remain pending for the next step.
+
+## Step 5.4.1 — Calculate & Result Rendering regression evidence
+
+Executed on 2026-12-15 with synthetic inputs. Chrome headless passed **367/367** assertions across all fourteen test pages. Node.js passed **297/297** assertions across eleven JavaScript suites, counted separately.
+
+| Suite | Checks |
+|---|---|
+| CR01–CR16 | Live browser UAT001 form entry and Calculate producing HK$37,600.00 across Payment Summary, Calculation Details and Final Payment Worksheet without double counting, formula/input/step display, `W005` informational notice with `Completed` status, unverified statutory leave producing Calculated Subtotal (`HK$34,150.00`), Deduction-only (`W008`) and Payment Release-only (`W010`) retaining Gross Final Payment, Blocking Error suppressing totals across all regions, verified zero versus Not Applicable versus unknown Review Required distinction, immediate stale-result clearing (`Recalculation Required`) on input edit, navigation preserving valid rendered results, recalculation after fixing inputs, XSS-safe plain-text rendering of malicious payment descriptions, stale `inputRevision` rejection, unchecked Other Payments completeness (`W013`), reference-only/payment-deadline disclaimers, and disabled Reset/Copy Summary controls. |
+| IR046 (aligned to Step 5.4.1) | Confirms `#calculate-payment` is enabled while `#reset-form` and `#copy-summary` remain disabled. |
+
+Reset and Copy Summary end-to-end flows (AC014, AC015, VC16) remain pending for Step 5.4.2.

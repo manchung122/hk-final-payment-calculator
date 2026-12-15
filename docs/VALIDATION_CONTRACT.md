@@ -2,7 +2,7 @@
 
 **Product Owner-approved design policies — Legal review pending**
 
-FinalPay HK · Steps 5.2.0–5.3 · 2026-12-15
+FinalPay HK · Steps 5.2.0–5.4.1 · 2026-12-15
 
 This contract covers validation, payment eligibility for aggregation, and result visibility. It records the confirmed Step 5.2.0 design policies and maps Code Audit findings H01–H05 and M01–M06. The [requirements](REQUIREMENTS.md) and [business rules](BUSINESS_RULES.md) remain the baseline for comparison. §7 distinguishes unresolved legal questions and remaining Product Owner decisions from the confirmed design. All examples use synthetic data.
 
@@ -170,7 +170,7 @@ These criteria specify future tests. Use synthetic inputs and assume all unrelat
 | [REQUIREMENTS.md](REQUIREMENTS.md) | S001–S007 and AC002–003 support verified proration and same-period deduction from salary entitlement. AC007 and AC009–016 support rounded line reconciliation, error and review handling, gross/subtotal labels, warnings, and stale-result controls. | Requirements list tax clearance as an input but do not specify Payment Release Review in O007. They leave per-line states, no calculable amount, precision and detailed cross-field invalidation unspecified. Record these as approved design refinements, with unresolved edge cases in §7. |
 | [application/input-validation.js](../application/input-validation.js) | Step 5.2.1 implements entry and Calculate modes for Employment and Salary, including applicable blanks, method-specific evidence, Calendar Days, currency precision, and F002 review. Step 5.2.4 adds consistent `scope` and warning IDs (`W009`, `W011`, `W012`, `W018`) and checks salary overpayment whenever F002 numeric inputs are usable. | Result aggregation and UI error/result rendering remain for the Result Builder step. |
 | [modules/final-payment.js](../modules/final-payment.js) | Tracks explicit null items and sums rounded cents. A deduction-only review can retain the gross label. | Retained for backward caller compatibility. Step 5.3 introduces [application/result-builder.js](../application/result-builder.js) above the core calculation modules for per-line statuses, Error/no-total suppression, Payment Release Review, W005 informational separation, and `inputRevision` binding. |
-| [ui/verification.js](../ui/verification.js) | Step 5.2.4 connects all six sections to [validateWorkspace](../application/validation-coordinator.js), applies centralized invalidation from [data-dependencies.js](../application/data-dependencies.js), and tracks `inputRevision`. | Result Builder binding, result rendering, Calculate, Reset and Copy Summary remain pending. |
+| [ui/verification.js](../ui/verification.js) | Step 5.2.4 connects all six sections to [validateWorkspace](../application/validation-coordinator.js), applies centralized invalidation from [data-dependencies.js](../application/data-dependencies.js), and tracks `inputRevision`. Step 5.4.1 wires `Calculate` and stale-result clearing via [app.js](../app.js) and [ui/result-renderer.js](../ui/result-renderer.js). | Reset and Copy Summary remain disabled pending Step 5.4.2. |
 
 ## 7. Outstanding Reviews and Decisions
 
@@ -282,3 +282,12 @@ These criteria specify future tests. Use synthetic inputs and assume all unrelat
 - Emits `W005` (MPF not calculated automatically) in `result.notices` with `severity: "info"` and `scope: "informational"`, distinct from actual unresolved Deduction Review (`W006`, `W008`), so `W005` never degrades a `completed` result.
 - Binds every result to `inputRevision`, rejects stale revisions (`isStale: true`, `ERR_STALE_REVISION`) without overwriting `revisionTracker`, and distinguishes expected domain errors (`SalaryOverpaymentError`, `RangeError`) from unexpected technical errors (`ERR_TECHNICAL`, `hasTechnicalError: true`), suppressing all totals on any error.
 - UI result rendering, Calculate, Reset and Copy Summary remain disabled and out of scope for Step 5.3.
+
+## 13. Step 5.4.1 Delivery Boundary — Calculate & Result Rendering
+
+- [app.js](../app.js) enables `#calculate-payment` and wires it to `readFormData()` → `buildFinalPaymentResult(snapshot, { inputRevision, revisionTracker })` → `renderCalculationResult(...)` using the shared `inputRevision` tracker from [ui/verification.js](../ui/verification.js).
+- [ui/result-renderer.js](../ui/result-renderer.js) renders the single Result Object across Payment Summary, Calculation Details, Final Payment Worksheet, Calculation Status and Review & Warnings using safe DOM APIs (`createElement`, `textContent`, `replaceChildren`; never `innerHTML`) and `HK$#,##0.00` formatting.
+- `null` amounts are never formatted as `HK$0.00`; `Calculated`, `Not Applicable`, `Review Required` and `Error` remain visually and textually distinct. Statutory and contractual annual leave render independently, individual Other Payments render per row, presentation roll-ups are labelled display-only and never double-counted, and all totals/roll-ups are suppressed on Blocking or Technical Errors.
+- `W005` MPF informational notice, payment-deadline reminder and reference-only disclaimer render in Review & Warnings without altering `Completed` status.
+- Minimum stale-result protection subscribes to `revisionTracker`: any effective calculation/verification/review/row edit immediately clears all rendered amounts and details to `Recalculation Required`, while navigation (`hashchange`) preserves valid rendered results and `renderCalculationResult` rejects stale `inputRevision` objects.
+- `#reset-form` and `#copy-summary` remain disabled until Step 5.4.2.

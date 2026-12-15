@@ -441,6 +441,50 @@ button:disabled {
   color: var(--color-error);
 }
 
+.status-neutral {
+  color: var(--color-muted);
+}
+
+.detail-item-block {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border);
+}
+
+.detail-item-block:first-child {
+  margin-top: 6px;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.detail-item-heading {
+  font-weight: 600;
+}
+
+.detail-issues-list {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 12px;
+}
+
+.detail-rollup-note,
+.worksheet-meta,
+.worksheet-disclaimer {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.worksheet-formula {
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+
+#worksheet-status {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
 .payment-breakdown,
 #employment-summary {
   display: grid;
