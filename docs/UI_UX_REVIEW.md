@@ -59,10 +59,10 @@
 
 ---
 
-## 4. Items Not Verified in This Automated / Headless Review (Remaining Pending)
+## 4. Items Not Verified in This Automated / Headless Review (Updated Stage 6.6)
 
-1. **Physical Mobile / Tablet Handheld Testing**: Real iOS Safari / Android Chrome touch scrolling, virtual keyboard behaviour on `type="number"` / `type="date"` / `type="month"`, and physical thumb reachability.
-2. **Real OS System Clipboard Paste Test**: Verifying `Copy Payment Summary` writes to and pastes cleanly from macOS/Windows system clipboard (`S6-M04` native-write non-cancellation Residual Risk retained).
-3. **Live External Official Link Click-Through**: All 9 F019 URLs are verified statically as valid HTTPS links with `rel="noopener noreferrer"` and zero data leakage; live external HTTP reachability was not queried in the offline audit environment.
-4. **Screen-Reader Assistive Technology Testing**: Live VoiceOver / NVDA walkthrough beyond DOM ARIA/label structural verification.
-5. **Independent Hong Kong Legal Professional Review**: Statutory verification remains pending per [LEGAL_REVIEW.md](LEGAL_REVIEW.md).
+1. **Physical Mobile / Tablet Handheld Testing**: Still **pending** (no live iOS Safari / Android Chrome handheld testing; desktop Safari & narrowed-window checks were reported working in Stage 6.5 [MANUAL_UAT.md](MANUAL_UAT.md)).
+2. **Real OS System Clipboard Paste Test**: **Completed manually by Product Owner in Stage 6.5** ([MANUAL_UAT.md](MANUAL_UAT.md)); `S6-M04` native-write non-cancellation Residual Risk retained.
+3. **Live External Official Link Click-Through**: Reported working by Product Owner in Stage 6.5 ([MANUAL_UAT.md](MANUAL_UAT.md)); static HTTPS / `rel="noopener noreferrer"` / zero-transmission attributes verified in `CR30` & `AT16`.
+4. **Screen-Reader Assistive Technology Testing**: Still **pending** (no live VoiceOver / NVDA walkthrough beyond DOM ARIA/label structural verification).
+5. **Independent Hong Kong Legal Professional Review**: Still **pending** per [LEGAL_REVIEW.md](LEGAL_REVIEW.md) and [RELEASE_READINESS.md](RELEASE_READINESS.md).

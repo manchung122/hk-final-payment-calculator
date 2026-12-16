@@ -1,0 +1,36 @@
+# Manual UAT Record — Stage 6.5
+
+> **Integrity Notice**: This document records the Product Owner's actual manual UAT execution on **FinalPay HK (`v0.8.0 Development`, Git HEAD `6d3cc8f`)** using synthetic fictional data only. It strictly separates (1) **directly verified test evidence**, (2) **Product Owner reported results**, and (3) **items not manually tested**. No test evidence has been fabricated or extrapolated.
+
+## 1. Test Context
+
+- **Application Version**: `v0.8.0 Development` (Git HEAD `6d3cc8f`)
+- **Tester**: Product Owner (HR Business Reviewer)
+- **Data Policy**: Synthetic fictional data (`F021 UAT001` and synthetic error/review inputs); no live employee data used.
+- **Automated Baseline Alongside Manual UAT**: Node.js `361/361`, Chrome Headless `508/508`, Runner Protocol `8/8` (see [TEST_CASES.md](TEST_CASES.md)).
+
+## 2. Directly Verified Evidence
+
+| Item | Scenario Executed | Observed Result | Notes |
+|---|---|---|---|
+| **UAT001 End-to-End** | Loaded `UAT001` synthetic case and ran `Calculate Final Payment`. | **Passed** — `Completed`, `Gross Final Payment HK$37,600.00`, all payment breakdown lines accurate (`Prior Wages HK$1,000.00`, `Final Salary HK$8,000.00`, `Employer PILON HK$21,000.00`, `Statutory AL HK$3,450.00`, `Contractual AL HK$650.00`, `Commission HK$1,500.00`, `Bonus HK$2,000.00`). | Matches independent hardcoded numeric fixture. |
+| **Copy Payment Summary (Real OS Clipboard)** | Clicked `Copy Payment Summary` and pasted into external text target to inspect actual OS clipboard output. | **Passed** — Actual pasted plain-text output verified complete: Synthetic Sample Data marker (`UAT001`), Gross Final Payment `HK$37,600.00`, breakdown lines, warnings/notices, and Reference Only Disclaimer all intact. | Closes the manual real-OS-clipboard paste check; `S6-M04` native Clipboard API non-cancellation limitation remains a documented Residual Risk. |
+| **ERR001 (Invalid Date Order)** | Entered invalid date order (start date after termination date) and calculated. | **Passed** — Correctly triggered `Error` and blocked total display (`—`). | Initial test attempt did not trigger due to tester input mistake; passed upon correcting input. Confirmed **not** a software bug. |
+
+## 3. Product Owner Reported Results (Interactive Checks)
+
+The following items were executed manually by the Product Owner and reported as working normally without independent log/screenshot capture:
+
+| Item | Reported Result | Caveat / Verification Boundary |
+|---|---|---|
+| **W001 (Severance Payment Review)** | Showed `Review Required` and `Calculated Subtotal HK$37,600.00`. | Specific warning code `W001` was **not independently confirmed** during this manual check (verified in automated E2E tests `AT09` and `AT15`). |
+| **Reset Form & Sample Data Overwrite / Cancel** | Reported working normally (overwrite confirmation, cancel preserving state, Reset clearing sample and form). | Automated coverage also verified in `RI01–RI16` and `SD01–SD10`. |
+| **Safari Browser & Narrowed Desktop Window** | Reported working normally in macOS Safari and narrowed browser window. | Does not substitute for physical mobile/tablet handheld testing. |
+| **HR Guidance (`F018`), Worksheet, Copy & Official Links (`F019`)** | Reported working normally (expandable HR guidance, Final Payment Worksheet display, Copy action, and official reference links). | Static link attributes and offline isolation also verified in `CR30` and `AT16`. |
+
+## 4. Items Not Manually Tested (Remaining Open)
+
+1. **Physical Mobile & Tablet Handheld Testing**: No live testing on physical iOS Safari or Android Chrome devices (touch keyboard behaviour, thumb reach, real handheld scrolling).
+2. **Screen-Reader Assistive Technology Testing**: No live VoiceOver / NVDA walkthrough.
+3. **Full Manual Case-by-Case Execution of `TC001–TC015`**: Automated end-to-end browser coverage exists in `tests/acceptance-e2e.test.html` (`AT01–AT16`), while manual UAT focused on `UAT001`, `W001`, `ERR001`, Reset, Sample Data, Copy, Safari, and narrowed-window checks.
+4. **Independent Hong Kong Legal Professional Review**: Statutory verification under Cap. 57, Cap. 608, Cap. 485, and Cap. 112 remains pending qualified legal review (see [LEGAL_REVIEW.md](LEGAL_REVIEW.md)).

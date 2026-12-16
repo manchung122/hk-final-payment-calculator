@@ -295,4 +295,11 @@ Executed on 2026-12-16 in Google Chrome (`Chrome/159.0.8154.59`) across 6 viewpo
 |---|---|
 | `AT17–AT18` (`tests/acceptance-e2e.test.html`) | `Review & Warnings` positioned immediately below `Payment Summary` above `Calculation Details` (`UX-01`), semantic badge classes distinguishing Gross (`status-completed`), Subtotal (`status-review`) and Error (`status-error`) (`UX-02`), sidebar per-section `data-section-status="confirmed|review|error"` indicators (`UX-05`), keyboard-focusable `.table-container` region (`UX-04`), zero unlabeled inputs, zero broken `aria-describedby`, and zero horizontal overflow. |
 
-Pending manual Stage 6 verification remains explicitly open (NOT marked passed): real OS system clipboard paste testing, physical mobile/tablet touch & screen-reader testing, live click-through of external official links, manual HR UAT walkthroughs, and independent Hong Kong legal professional review.
+## Stage 6.5 & Stage 6.6 — Manual UAT & Final Portfolio Regression
+
+- **Stage 6.5 Product Owner Manual UAT**: Recorded in [MANUAL_UAT.md](MANUAL_UAT.md) (direct verification of `UAT001` `HK$37,600.00`, real OS clipboard paste, and `ERR001`; PO-reported interactive verification of `W001` Subtotal, Reset, Sample Data overwrite/cancel, Safari, narrowed window, HR Guidance, Worksheet, Copy & Official Links).
+- **Stage 6.6 Final Regression Re-verification (2026-12-16)**:
+  - Node.js regression (`node tests/run-node-tests.mjs`): **361/361** across 12 suites, exit 0
+  - Chrome Headless regression (`node tests/run-chrome-tests.mjs`): **508/508** across 19 suites, exit 0 (Clipboard API simulated; real OS clipboard verified manually in Stage 6.5)
+  - Runner protocol tests (`node --test tests/runner-protocol.test.mjs`): **8/8**, exit 0
+- **Remaining Open Gates** (NOT marked passed; see [RELEASE_READINESS.md](RELEASE_READINESS.md)): physical mobile/tablet handheld testing, live screen-reader testing, full manual case-by-case walkthrough of every individual `TC001–TC015`, and independent Hong Kong legal professional review.

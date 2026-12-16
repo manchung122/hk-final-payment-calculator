@@ -53,5 +53,7 @@ All official URLs listed below are provided in-app as static, offline-safe refer
   - Excludes part-time, hourly/daily-paid, domestic helpers, ORSO schemes, redundancy, summary dismissal, retirement, and death in service from automatic full calculation.
 - **Retained Technical Residual Risk (`S6-M04`)**:
   - The native Web Clipboard API (`navigator.clipboard.writeText`) provides no cancellation or `AbortSignal` mechanism. Although the app enforces an explicit `copyInFlight` UI lock, a 5,000 ms timeout guard, `copyAttemptId` + `inputRevision` stale-settlement filtering, and a revision-bound manual copy fallback, an already-initiated native clipboard write cannot be recalled if it resolves after timeout.
-- **Pending Stage 6 Manual Gates**:
-  - Real OS system clipboard paste test, manual end-to-end UAT (`TC001–TC015`, `UAT001`), and multi-viewport visual UAT remain pending prior to any `v1.0.0` consideration.
+- **Average Wages Reference Period Clarification**:
+  - The 12 preceding full calendar months (or shorter employment period) reference window displayed by `modules/date-utils.js` is an **informational HR guide only** aligned with Labour Department practical illustrations and **must not** be represented as the sole statutory calculation period. Actual statutory lookback boundaries, shorter-period cut-offs, and disregarding provisions depend on the employee's wage period and Cap. 57 terms and must be verified manually by HR.
+- **Pending Stage 6 Manual & Legal Gates (Updated Stage 6.6)**:
+  - Stage 6.5 Product Owner Manual UAT completed `UAT001`, real OS clipboard paste, `ERR001`, `W001` Subtotal, Reset/Sample Data, Safari, and narrowed-window checks (see [MANUAL_UAT.md](MANUAL_UAT.md)). Physical mobile/tablet handheld testing, live screen-reader testing, and independent Hong Kong legal professional review remain pending (see [RELEASE_READINESS.md](RELEASE_READINESS.md)).

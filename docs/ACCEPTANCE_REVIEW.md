@@ -101,7 +101,7 @@
   - **Automated Pass** (full E2E software coverage with no remaining non-automated gate on that item): **35 items** (13 AC, 12 VC, 10 TC)
   - **Partial Coverage** (automated software/browser verification passed; explicit Manual Verification and/or Legal Review gate remains): **15 items** (`AC002`, `AC004`, `AC008`, `AC013`, `AC015`, `VC01`, `VC12`, `VC13`, `VC16`, `TC001`, `TC004`, `TC011`, `TC014`, `TC015`, `UAT001`)
   - **Failed**: **0 items**
-- **Non-Automated Gates Explicitly Remaining Pending (NOT marked Passed)**:
-  1. **Real OS System Clipboard Paste Test**: Verify `Copy Payment Summary` writes accurate plain text into macOS/Windows system clipboard and pastes cleanly into external editors/email (and verify `S6-M04` native-write non-cancellation Residual Risk documentation remains accurate).
-  2. **Manual Visual, Responsive & UX Inspection**: Verify Desktop, Tablet and Mobile layouts (`F016`), `<details>` HR Guidance readability (`F018`), external static link clicks (`F019`), `window.confirm` prompts for Reset & Load Sample Data (`F021`), and Firefox/Safari interactive usability.
-  3. **Independent Hong Kong Legal Professional Review**: Section-by-section Cap. 57 review, `BR014` no-notice statutory confirmation, proration & Round Half Up legal adequacy, 2025-05-01 MPF offsetting abolition handling, and IR56F/IR56G obligations (see [LEGAL_REVIEW.md](LEGAL_REVIEW.md)).
+- **Non-Automated Gates & Stage 6.5/6.6 Updates**:
+  1. **Real OS System Clipboard Paste Test (`AC015`, `VC16`)**: **Completed manually by Product Owner in Stage 6.5** (see [MANUAL_UAT.md](MANUAL_UAT.md)); `S6-M04` native-write non-cancellation remains a documented Residual Risk.
+  2. **Manual Visual, Responsive & UX Inspection**: Chrome 6-viewport visual review completed in Stage 6.4 ([UI_UX_REVIEW.md](UI_UX_REVIEW.md), `90.0/100`) and Safari/narrowed-window/HR Guidance/Official Links reported working by PO in Stage 6.5. **Physical mobile/tablet handheld testing and live screen-reader testing remain pending.**
+  3. **Independent Hong Kong Legal Professional Review**: Remains **pending** (see [LEGAL_REVIEW.md](LEGAL_REVIEW.md) and [RELEASE_READINESS.md](RELEASE_READINESS.md)).

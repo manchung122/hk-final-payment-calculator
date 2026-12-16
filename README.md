@@ -2,8 +2,8 @@
 
 A portfolio project for Hong Kong HR, Compensation & Benefits and Payroll practitioners. English-language, browser-based, HKD, built with native HTML, CSS and ES Modules (zero frameworks, zero third-party runtime packages, zero backend or employee-data transmission).
 
-- **Current Version**: `v0.8.0 Development` (**Feature Complete Development Prototype** — not production ready)
-- **Target Release**: `v1.0.0` (pending Stage 6 manual UAT, real OS clipboard verification, and independent legal review)
+- **Current Version**: `v0.8.0 Development` (**Portfolio Release Candidate** — not production payroll ready)
+- **Target Release**: `v1.0.0` Portfolio / Educational Demonstration Release (pending Product Owner version-bump sign-off; see [RELEASE_READINESS.md](docs/RELEASE_READINESS.md); independent Hong Kong legal review remains required before any production payroll use)
 
 ## Scope
 
@@ -69,7 +69,7 @@ Both regression runners require an explicit completion signal and validate each 
 - `FINALPAY_TEST_TIMEOUT_MS` sets the wall-clock timeout per Node suite or Chrome page (default `30000`).
 - `FINALPAY_CHROME_VIRTUAL_TIME_MS` sets Chrome's virtual-time budget per page (default `5000`). A page that reaches this budget without publishing a complete result fails.
 
-Browser Copy Summary tests (`tests/copy-summary.test.html`) use a simulated Clipboard API. Real OS system clipboard verification, full end-to-end manual UAT (`TC001–TC015`, `UAT001`), and independent Hong Kong legal review remain pending Stage 6. Note that the Web Clipboard API provides no cancellation mechanism once a native write is initiated (documented as S6-M04 Residual Risk in [VALIDATION_CONTRACT.md](docs/VALIDATION_CONTRACT.md)).
+Browser Copy Summary automated tests (`tests/copy-summary.test.html`) use a simulated Clipboard API, while real OS system clipboard paste verification was completed by the Product Owner during Stage 6.5 Manual UAT (see [MANUAL_UAT.md](docs/MANUAL_UAT.md)). Physical mobile/tablet handheld testing, screen-reader testing, and independent Hong Kong legal professional review remain pending (see [RELEASE_READINESS.md](docs/RELEASE_READINESS.md)). Note that the Web Clipboard API provides no cancellation mechanism once a native write is initiated (documented as S6-M04 Residual Risk in [VALIDATION_CONTRACT.md](docs/VALIDATION_CONTRACT.md)).
 
 ## Project Documents
 
@@ -80,6 +80,8 @@ Browser Copy Summary tests (`tests/copy-summary.test.html`) use a simulated Clip
 - [Validation & Result Contract](docs/VALIDATION_CONTRACT.md)
 - [Automated Acceptance Review & Traceability Matrix](docs/ACCEPTANCE_REVIEW.md)
 - [UI/UX & Responsive Design Review](docs/UI_UX_REVIEW.md)
+- [Manual UAT Record](docs/MANUAL_UAT.md)
+- [Portfolio Release Readiness Review](docs/RELEASE_READINESS.md)
 - [Test Cases & Regression Evidence](docs/TEST_CASES.md)
 - [Changelog](CHANGELOG.md)
 
