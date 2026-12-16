@@ -84,7 +84,7 @@ Should: F016 Responsive Design; F017 Expand/Collapse Details; F018 Tooltips; F01
 
 Could: F021 Sample Data; F022 Dark Mode; F023 Copy Detailed Calculation; F024 Print-friendly Layout. No PDF/Excel export, batch processing or history in v1.
 
-### Implementation & verification status (v0.8.0 Development)
+### Implementation & verification status (v1.0.0 Portfolio Release)
 
 | Feature | Priority | Implementation | Automated tests | Stage 6 manual UAT / legal gate |
 |---|---|---|---|---|
@@ -94,7 +94,7 @@ Could: F021 Sample Data; F022 Dark Mode; F023 Copy Detailed Calculation; F024 Pr
 | F017 Expand/Collapse Details | Should | Implemented (`<details>` breakdown) | Verified in `calculate-rendering` | Verified in Stage 6.4 & Stage 6.5 PO UAT |
 | F018 Tooltips / HR Guidance | Should | Implemented (Stage 6.2.7 inline help & expandable HR guidance across Sections 01–06) | Verified in `CR30` (non-interfering with amounts/revision) | PO UAT reported working; legal review pending |
 | F019 Official Links | Should | Implemented (Stage 6.2.7 static, offline-safe 9 official Hong Kong links card) | Verified in `CR30` (static hrefs, `noopener noreferrer`, zero external auto-load) | PO UAT reported working |
-| F020 Version Display | Should | Implemented (`v0.8.0 Development` in header, footer & Copy Summary) | Verified in `summary-formatter` & `copy-summary` | Verified consistent across UI & docs |
+| F020 Version Display | Should | Implemented (`v1.0.0 Portfolio Release` in header, footer & Copy Summary) | Verified in `summary-formatter` & `copy-summary` | Verified consistent across UI & docs |
 | F021 Sample Data | Could | Implemented (Stage 6.3.1 reusable synthetic `UAT001` fixture, overwrite confirmation, persistent banner & Copy marker) | Verified in `SF22–SF23` & `SD01–SD10` | Stage 6.5 PO UAT passed |
 | F022–F024 Dark Mode / Copy Detailed / Print Layout | Could | **Deferred** (formally deferred beyond v1.0.0 portfolio release) | Not applicable | See [RELEASE_READINESS.md](RELEASE_READINESS.md) |
 

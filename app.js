@@ -51,7 +51,7 @@ const sampleDataBanner = document.getElementById("sample-data-banner");
 
 const versionLabel =
   document.querySelector(".app-header .version")?.textContent.trim() ||
-  "v0.8.0 Development";
+  "v1.0.0 Portfolio Release";
 
 const defaultSection = "employment";
 

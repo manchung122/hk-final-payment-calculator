@@ -139,10 +139,10 @@ const cases = [
   ["SF01", () => {
     const snap = makeUat001();
     const res = buildFinalPaymentResult(snap, { inputRevision: 3 });
-    const out = formatPaymentSummary(res, snap, { currentRevision: 3, version: "v0.8.0 Development" });
+    const out = formatPaymentSummary(res, snap, { currentRevision: 3, version: "v1.0.0 Portfolio Release" });
     return out.ok &&
       out.text.includes("FinalPay HK") &&
-      out.text.includes("v0.8.0 Development") &&
+      out.text.includes("v1.0.0 Portfolio Release") &&
       out.text.includes("2024-01-01") &&
       out.text.includes("Calculation Status: Completed") &&
       out.text.includes("Gross Final Payment: HK$37,600.00") &&

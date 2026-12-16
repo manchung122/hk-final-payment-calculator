@@ -303,3 +303,13 @@ Executed on 2026-12-16 in Google Chrome (`Chrome/159.0.8154.59`) across 6 viewpo
   - Chrome Headless regression (`node tests/run-chrome-tests.mjs`): **508/508** across 19 suites, exit 0 (Clipboard API simulated; real OS clipboard verified manually in Stage 6.5)
   - Runner protocol tests (`node --test tests/runner-protocol.test.mjs`): **8/8**, exit 0
 - **Remaining Open Gates** (NOT marked passed; see [RELEASE_READINESS.md](RELEASE_READINESS.md)): physical mobile/tablet handheld testing, live screen-reader testing, full manual case-by-case walkthrough of every individual `TC001–TC015`, and independent Hong Kong legal professional review.
+
+## Stage 7.1 — v1.0.0 Portfolio Release Preparation
+
+Executed on 2026-12-16 after upgrading current version strings to `v1.0.0 Portfolio Release` (only version-string expectations in `SF01` and `CS01` updated; zero formula or validation changes).
+
+| Check | Observed result |
+|---|---|
+| Node.js regression (`node tests/run-node-tests.mjs`) | **361/361** across 12 suites, exit 0 |
+| Chrome Headless regression (`node tests/run-chrome-tests.mjs`) | **508/508** across 19 suites, exit 0 (Clipboard API simulated; real OS clipboard verified manually in Stage 6.5) |
+| Runner protocol tests (`node --test tests/runner-protocol.test.mjs`) | **8/8**, exit 0 |

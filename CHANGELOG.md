@@ -2,9 +2,13 @@
 
 All notable changes to FinalPay HK are documented in this file. Versions below `v1.0.0` are development milestones and not production payroll releases.
 
-## Unreleased
+## [1.0.0] - 2026-12-16 (Portfolio Release)
 
-### Fixed
+### Milestone
+- **v1.0.0 Portfolio Release**: Educational and portfolio demonstration only. Not a production payroll system.
+- Completes `F001–F021` (`F022–F024` formally Deferred), Stage 6.1–6.6 remediation, legal review documentation, automated end-to-end acceptance testing, real-browser UI/UX review, Product Owner manual UAT (including real OS clipboard paste), and pre-publication privacy/security/path review.
+
+### Added & Fixed (Since v0.8.0 Development)
 
 - **Step 6.1.1 (S6-H03, S6-M06)**: Node.js and Chrome validate structured test results against an independent manifest. Both require completion and fail on missing, duplicate, invalid, or failed results. The runners capture uncaught errors and enforce configurable process deadlines. Inline browser tests and the form-controls diagnostic use the same protocol.
 - **Step 6.1.2 (S6-H01, S6-H02, S6-M02, S6-M07)**: Required independent per-row verification for all Other Payments rows so section completeness no longer substitutes for row accuracy (`S6-H01`); enforced inclusive date-only employed calendar-day cap (`ERR004`) for Calendar Days partial months when payroll month matches termination month (`S6-H02`); added Entitlement Review when PILON notice date precedes employment start date (`S6-M02`); and conservatively held all payment items with no Gross, Subtotal or Copy eligibility when Special Termination Circumstances (`W011`) are `Yes`, `Unsure` or unanswered (`S6-M07`).
@@ -14,7 +18,13 @@ All notable changes to FinalPay HK are documented in this file. Versions below `
 - **Stage 6.3.1 (F021 Synthetic Sample Data)**: Added reusable `UAT001` synthetic fixture (`application/sample-data.js`), form loader (`ui/sample-loader.js`), and `Load Sample Data (UAT001)` action button with overwrite confirmation, duplicate-row prevention, real validation & `inputRevision` synchronization (requiring explicit Calculate), Clipboard in-flight blocking, and persistent Synthetic Sample Data marker across UI and Copy Summary until Reset.
 - **Stage 6.3.2 (Automated Acceptance Testing)**: Added `tests/acceptance-e2e.test.html` (`AT01–AT16`) exercising real-form end-to-end acceptance workflows against independent hardcoded expected results (including UAT001 `1000+8000+21000+4100+3500 = 37600` and `AC017` network/storage privacy checks), registered in `tests/test-manifest.mjs`, and added full item-by-item requirements traceability in `docs/ACCEPTANCE_REVIEW.md` (keeping real OS clipboard, multi-viewport visual inspection, and independent legal review explicitly pending).
 - **Stage 6.4 (UI/UX & Responsive Design Review)**: Conducted real-Chrome 6-viewport (`1920×1080` to `320×568`) and 6-state visual review documented in `docs/UI_UX_REVIEW.md` (weighted UX score improved from 80.8 to 90.0/100); promoted `Review & Warnings` directly below `Payment Summary`, added semantic pill differentiation for Gross vs Subtotal vs Error, added per-section sidebar status indicators (`✓`/`!`/`×`), fixed Tablet `#employment-summary` label wrapping, added mobile worksheet scroll hint and keyboard-focusable table region, tightened Sample Data banner copy, and added UI regression tests `AT17–AT18`.
-- **Stage 6.5 & Stage 6.6 (Manual UAT Record & Portfolio Release Readiness Review)**: Documented Product Owner manual UAT results in `docs/MANUAL_UAT.md` (distinguishing direct evidence—UAT001 `HK$37,600.00`, real OS clipboard paste, `ERR001`—from PO-reported interactive checks and untested items), added `docs/RELEASE_READINESS.md` covering `F001–F021` implemented / `F022–F024` formally Deferred, Stage 6.1–6.5 summary, `S6-M04` Residual Risk, average-wages informational reference period scope clarification, Portfolio vs Production Payroll distinction, and static deployment readiness, and reconciled all core project documents at `v0.8.0 Development`.
+- **Stage 6.5 & Stage 6.6 (Manual UAT Record & Portfolio Release Readiness Review)**: Documented Product Owner manual UAT results in `docs/MANUAL_UAT.md` (distinguishing direct evidence—UAT001 `HK$37,600.00`, real OS clipboard paste, `ERR001`—from PO-reported interactive checks and untested items), added `docs/RELEASE_READINESS.md` covering `F001–F021` implemented / `F022–F024` formally Deferred, Stage 6.1–6.5 summary, `S6-M04` Residual Risk, average-wages informational reference period scope clarification, Portfolio vs Production Payroll distinction, and static deployment readiness.
+- **Stage 7.1 (`v1.0.0 Portfolio Release` Preparation)**: Upgraded active version display across header, footer, Copy Summary, tests and core docs to `v1.0.0 Portfolio Release`; completed pre-publication security, privacy, Git history and GitHub Pages subpath compatibility audit.
+
+### Retained Known Limitations
+- Educational and portfolio demonstration only; **not** a production payroll system.
+- `S6-M04` Residual Risk: native Web Clipboard API cannot cancel an already-initiated write.
+- Physical iOS/Android handheld testing, live screen-reader testing, and independent Hong Kong legal professional review remain pending.
 
 ## [0.8.0] - 2026-12-15 (Development Prototype)
 

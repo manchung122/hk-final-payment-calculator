@@ -112,7 +112,7 @@ export function formatPaymentSummary(
   result,
   snapshot = {},
   {
-    version = "v0.8.0 Development",
+    version = "v1.0.0 Portfolio Release",
     revisionTracker = null,
     currentRevision = null,
     sampleData = null,

@@ -1,7 +1,7 @@
 # Portfolio Release Readiness Review — Stage 6.6
 
-> **Current Version**: `v0.8.0 Development` (Git HEAD `6d3cc8f` + Stage 6.6 documentation review; version not yet bumped)
-> **Positioning**: Candidate for **Portfolio / Educational Demonstration Release** upon Product Owner sign-off. **NOT Production Payroll Ready.**
+> **Current Version**: `v1.0.0 Portfolio Release` (Stage 7.1 Release Preparation)
+> **Positioning**: **Educational and portfolio demonstration only. Not a production payroll system.**
 
 ## 1. Feature Completion & Deferral Matrix (`F001–F024`)
 
@@ -13,7 +13,7 @@
 | `F017` | Expand/Collapse Calculation Details (Should Have) | **Implemented** | Verified in `calculate-rendering.test.html`, Stage 6.4 visual review & Stage 6.5 PO UAT. |
 | `F018` | Tooltips / Inline & Expandable HR Guidance (Should Have) | **Implemented** (Stage 6.2.7) | 11 legal/payroll guidance topics across Sections 01–06 (`CR30` + Stage 6.5 PO UAT); informational only, no auto-eligibility judgment. |
 | `F019` | Official Reference Links (Should Have) | **Implemented** (Stage 6.2.7) | 9 static offline-safe HTTPS links (Labour Dept, MPFA, IRD) (`CR30` + Stage 6.5 PO UAT); zero data transmission or tracking. |
-| `F020` | Version Display (Should Have) | **Implemented** | Consistent `v0.8.0 Development` across header, footer, Copy Summary & docs. |
+| `F020` | Version Display (Should Have) | **Implemented** | Consistent `v1.0.0 Portfolio Release` across header, footer, Copy Summary & docs. |
 | `F021` | Sample Data (`Load Sample Data (UAT001)`) (Could Have) | **Implemented** (Stage 6.3.1) | Reusable synthetic fixture (`SD01–SD10`, `SF22–SF23`) + Stage 6.5 PO UAT; persistent synthetic marker retained across edits until Reset. |
 | **`F022`** | Dark Mode (Could Have) | **Deferred** | Formally deferred beyond v1.0.0 portfolio release. |
 | **`F023`** | Copy Detailed Calculation (Could Have) | **Deferred** | Formally deferred beyond v1.0.0 portfolio release. |

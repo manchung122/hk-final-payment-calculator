@@ -2,8 +2,8 @@
 
 A portfolio project for Hong Kong HR, Compensation & Benefits and Payroll practitioners. English-language, browser-based, HKD, built with native HTML, CSS and ES Modules (zero frameworks, zero third-party runtime packages, zero backend or employee-data transmission).
 
-- **Current Version**: `v0.8.0 Development` (**Portfolio Release Candidate** — not production payroll ready)
-- **Target Release**: `v1.0.0` Portfolio / Educational Demonstration Release (pending Product Owner version-bump sign-off; see [RELEASE_READINESS.md](docs/RELEASE_READINESS.md); independent Hong Kong legal review remains required before any production payroll use)
+- **Current Version**: `v1.0.0 Portfolio Release` (**Educational and portfolio demonstration only. Not a production payroll system.**)
+- **Release Scope**: Complete portfolio release (`F001–F021` implemented; `F022–F024` deferred; see [RELEASE_READINESS.md](docs/RELEASE_READINESS.md)). Independent Hong Kong legal professional review, physical handheld testing, and screen-reader testing remain required before any production payroll consideration.
 
 ## Scope
 
@@ -87,4 +87,4 @@ Browser Copy Summary automated tests (`tests/copy-summary.test.html`) use a simu
 
 ## Disclaimer
 
-**Educational and portfolio prototype only — not legal advice and not a production payroll system.** All statutory rules, Employment Ordinance (Cap. 57) section interpretations, company proration/rounding policies, MPF obligations, tax clearance rules and termination payment deadlines require independent verification and professional legal review before any real-world payroll use.
+**Educational and portfolio demonstration only. Not a production payroll system — not legal advice.** All statutory rules, Employment Ordinance (Cap. 57) section interpretations, company proration/rounding policies, MPF obligations, tax clearance rules and termination payment deadlines require independent verification and professional legal review before any real-world payroll use.

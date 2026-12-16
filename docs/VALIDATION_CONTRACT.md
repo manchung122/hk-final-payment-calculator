@@ -2,7 +2,7 @@
 
 **Product Owner-approved design policies — Legal review pending**
 
-FinalPay HK · v0.8.0 Development (Steps 5.2.0–6.1.4) · 2026-12-15
+FinalPay HK · v1.0.0 Portfolio Release · 2026-12-16
 
 This contract covers validation, payment eligibility for aggregation, and result visibility. It records the confirmed Step 5.2.0 design policies and maps Code Audit findings H01–H05 and M01–M06. The [requirements](REQUIREMENTS.md) and [business rules](BUSINESS_RULES.md) remain the baseline for comparison. §7 distinguishes unresolved legal questions and remaining Product Owner decisions from the confirmed design. All examples use synthetic data.
 
