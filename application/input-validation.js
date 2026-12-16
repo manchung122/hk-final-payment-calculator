@@ -1,3 +1,4 @@
+import { getDaysInMonth } from "../modules/date-utils.js";
 import {
   calculateProratedSalary,
   SalaryOverpaymentError,
@@ -19,9 +20,7 @@ export function getCalendarDays(payrollMonth) {
   }
 
   const [year, month] = payrollMonth.split("-").map(Number);
-  const leapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
-  const monthLengths = [31, leapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-  return monthLengths[month - 1];
+  return getDaysInMonth(year, month);
 }
 
 // Date-only inclusive calendar-day intersection between [startDate, terminationDate]

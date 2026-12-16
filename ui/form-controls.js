@@ -1,3 +1,9 @@
+import {
+  formatAverageWagesReferenceText,
+  getPilonAverageWagesReference,
+  getStatutoryLeaveAverageWagesReference,
+} from "../modules/date-utils.js";
+
 function getField(id) {
   const field = document.getElementById(id);
 
@@ -112,6 +118,43 @@ function updateAnnualLeaveFields() {
 }
 
 // ========================================
+// Average Wages Reference Guidance (Stage 6.2.7)
+// ========================================
+
+function updateReferenceGuidance() {
+  const startDate = document.getElementById("employment-start")?.value || null;
+  const terminationDate = document.getElementById("termination-date")?.value || null;
+
+  const noticeGuideEl = document.getElementById("notice-reference-guidance");
+  if (noticeGuideEl) {
+    const pilonRef = getPilonAverageWagesReference({
+      startDate,
+      terminationDate,
+      payingParty: document.getElementById("notice-paying-party")?.value || null,
+      noticeGiven: document.getElementById("notice-given")?.value || null,
+      noticeDate: document.getElementById("notice-date")?.value || null,
+    });
+    noticeGuideEl.textContent = formatAverageWagesReferenceText(pilonRef);
+  }
+
+  const leaveGuideEl = document.getElementById("leave-reference-guidance");
+  if (leaveGuideEl) {
+    const accruedEl = document.getElementById("accrued-statutory-days");
+    const proRataEl = document.getElementById("pro-rata-statutory-days");
+    const accruedIsZero = accruedEl && accruedEl.value !== "" && accruedEl.valueAsNumber === 0;
+    const proRataIsZero = proRataEl && proRataEl.value !== "" && proRataEl.valueAsNumber === 0;
+    const leaveRef = getStatutoryLeaveAverageWagesReference({
+      startDate,
+      terminationDate,
+      accruedStatutoryDays: accruedIsZero ? 0 : null,
+      proRataStatutoryDays: proRataIsZero ? 0 : null,
+      treatZeroDaysAsNotApplicable: accruedIsZero && proRataIsZero,
+    });
+    leaveGuideEl.textContent = formatAverageWagesReferenceText(leaveRef);
+  }
+}
+
+// ========================================
 // Field Visibility Bindings
 // ========================================
 
@@ -130,6 +173,7 @@ export function syncFormControls() {
   updateSalaryFields();
   updateNoticeFields();
   updateAnnualLeaveFields();
+  updateReferenceGuidance();
 }
 
 // ========================================
@@ -137,9 +181,16 @@ export function syncFormControls() {
 // ========================================
 
 export function initializeFormControls() {
+  bindSectionVisibility("employment", updateReferenceGuidance);
   bindSectionVisibility("salary", updateSalaryFields);
-  bindSectionVisibility("notice", updateNoticeFields);
-  bindSectionVisibility("statutory-leave", updateAnnualLeaveFields);
+  bindSectionVisibility("notice", () => {
+    updateNoticeFields();
+    updateReferenceGuidance();
+  });
+  bindSectionVisibility("statutory-leave", () => {
+    updateAnnualLeaveFields();
+    updateReferenceGuidance();
+  });
   bindSectionVisibility("contractual-leave", updateAnnualLeaveFields);
 
   syncFormControls();

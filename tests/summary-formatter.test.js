@@ -1,6 +1,10 @@
 import {
+  formatAverageWagesReferenceText,
   formatInformationalLengthOfService,
+  getAverageWagesReferencePeriod,
   getInclusiveCalendarDays,
+  getPilonAverageWagesReference,
+  getStatutoryLeaveAverageWagesReference,
 } from "../modules/date-utils.js";
 import { createInputRevisionTracker } from "../application/data-dependencies.js";
 import { buildFinalPaymentResult } from "../application/result-builder.js";
@@ -322,6 +326,64 @@ const cases = [
     const out = formatPaymentSummary(res, snap);
     return out.ok &&
       out.text.includes("Length of Service: 1,080 calendar days (informational only; not a statutory service determination)");
+  }],
+  ["SF20", () => {
+    // Stage 6.2.7: Pure date-only 12-month reference period helper (normal, shorter, same-month,
+    // cross-year, leap/non-leap, invalid/reversed dates, PILON notice vs no-notice BR014).
+    const crossYear = getAverageWagesReferencePeriod("2020-01-01", "2026-01-15");
+    const leapYear = getAverageWagesReferencePeriod("2020-01-01", "2024-03-10");
+    const nonLeap = getAverageWagesReferencePeriod("2020-01-01", "2025-03-10");
+    const shorter = getAverageWagesReferencePeriod("2026-06-15", "2026-12-15");
+    const oneDayPriorMonth = getAverageWagesReferencePeriod("2026-11-30", "2026-12-15");
+    const sameMonth = getAverageWagesReferencePeriod("2026-12-01", "2026-12-15");
+    const invalidRef = getAverageWagesReferencePeriod("2024-01-01", "2026-02-30");
+    const missingStart = getAverageWagesReferencePeriod(null, "2026-12-15");
+    const reversed = getAverageWagesReferencePeriod("2026-12-20", "2026-12-15");
+    const badNoticeOrder = getPilonAverageWagesReference({
+      startDate: "2024-01-01",
+      terminationDate: "2026-12-15",
+      payingParty: "employer",
+      noticeGiven: "yes",
+      noticeDate: "2026-12-20",
+    });
+    const noNotice = getPilonAverageWagesReference({
+      startDate: "2024-01-01",
+      terminationDate: "2026-12-15",
+      payingParty: "employer",
+      noticeGiven: "no",
+    });
+    const empPays = getPilonAverageWagesReference({ payingParty: "employee" });
+    const leaveZero = getStatutoryLeaveAverageWagesReference({
+      startDate: "2024-01-01",
+      terminationDate: "2026-12-15",
+      accruedStatutoryDays: 0,
+      proRataStatutoryDays: 0,
+      treatZeroDaysAsNotApplicable: true,
+    });
+    return crossYear.status === "available" && crossYear.periodStart === "2025-01-01" && crossYear.periodEnd === "2025-12-31" &&
+      leapYear.status === "available" && leapYear.periodStart === "2023-03-01" && leapYear.periodEnd === "2024-02-29" &&
+      nonLeap.status === "available" && nonLeap.periodStart === "2024-03-01" && nonLeap.periodEnd === "2025-02-28" &&
+      shorter.status === "available" && shorter.isShorterPeriod === true && shorter.periodStart === "2026-06-15" && shorter.periodEnd === "2026-11-30" &&
+      oneDayPriorMonth.status === "available" && oneDayPriorMonth.periodStart === "2026-11-30" && oneDayPriorMonth.periodEnd === "2026-11-30" &&
+      sameMonth.status === "manualReview" && sameMonth.periodStart === null && sameMonth.periodEnd === null &&
+      invalidRef.status === "manualReview" && invalidRef.periodStart === null && invalidRef.periodEnd === null &&
+      missingStart.status === "manualReview" && missingStart.periodStart === null && missingStart.periodEnd === null &&
+      reversed.status === "manualReview" && reversed.periodStart === null && reversed.periodEnd === null &&
+      badNoticeOrder.status === "manualReview" && badNoticeOrder.periodStart === null && badNoticeOrder.periodEnd === null &&
+      noNotice.status === "available" && noNotice.referenceDate === "2026-12-15" && noNotice.periodStart === "2025-12-01" && noNotice.periodEnd === "2026-11-30" &&
+      empPays.status === "notApplicable" &&
+      leaveZero.status === "notApplicable" &&
+      formatAverageWagesReferenceText(leapYear).includes("2023-03-01 to 2024-02-29");
+  }],
+  ["SF21", () => {
+    const snap = makeUat001({ notice: { noticeDate: "2026-11-16" } });
+    const res = buildFinalPaymentResult(snap);
+    const out = formatPaymentSummary(res, snap);
+    return out.ok &&
+      out.text.includes("Gross Final Payment: HK$37,600.00") &&
+      out.text.includes("Average Wages Reference Guidance (Informational Only)") &&
+      out.text.includes("2025-11-01 to 2026-10-31") &&
+      out.text.includes("2025-12-01 to 2026-11-30");
   }],
 ];
 

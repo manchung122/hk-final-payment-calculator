@@ -30,6 +30,14 @@ function normalizeIssue(issue) {
   };
 }
 
+function isStatutoryStatusReview(issue) {
+  return (
+    issue.severity === "review" &&
+    issue.code === "W012" &&
+    (issue.field === "probation-status" || issue.field === "continuous-contract")
+  );
+}
+
 function summarizeStatus(issues, { notApplicable = false } = {}) {
   if (issues.some((issue) => issue.severity === "error")) {
     return "error";
@@ -40,10 +48,10 @@ function summarizeStatus(issues, { notApplicable = false } = {}) {
   return notApplicable ? "notApplicable" : "valid";
 }
 
-function buildPriorWagesLine(salary, employmentIssues, priorWagesIssues, overlapCheck) {
+function buildPriorWagesLine(salary, blockingEmploymentIssues, priorWagesIssues, overlapCheck) {
   const overlapIssues = overlapCheck.status === "reviewRequired" ? overlapCheck.issues : [];
   const lineIssues = [...priorWagesIssues, ...overlapIssues];
-  const blockingIssues = [...employmentIssues, ...lineIssues];
+  const blockingIssues = [...blockingEmploymentIssues, ...lineIssues];
   const status = summarizeStatus(blockingIssues);
   const calculationEligible = status === "valid";
 
@@ -58,10 +66,10 @@ function buildPriorWagesLine(salary, employmentIssues, priorWagesIssues, overlap
   };
 }
 
-function buildFinalSalaryLine(salary, employmentIssues, finalSalaryIssues, overlapCheck) {
+function buildFinalSalaryLine(salary, blockingEmploymentIssues, finalSalaryIssues, overlapCheck) {
   const overlapIssues = overlapCheck.status === "reviewRequired" ? overlapCheck.issues : [];
   const lineIssues = [...finalSalaryIssues, ...overlapIssues];
-  const blockingIssues = [...employmentIssues, ...lineIssues];
+  const blockingIssues = [...blockingEmploymentIssues, ...lineIssues];
   const status = summarizeStatus(blockingIssues);
   const calculationEligible = status === "valid";
 
@@ -140,15 +148,22 @@ export function validateWorkspace(data, options = {}) {
     (issue) => issue.itemId === "finalSalary",
   );
 
+  // Stage 6.2.7: When only probation or continuous-contract status is unsure (W012),
+  // independently verified F001 and F002 remain eligible for Calculated Subtotal
+  // while W012 stays active and blocks Completed status, F003 and F004.
+  const salaryBlockingEmploymentIssues = employmentIssues.filter(
+    (issue) => !isStatutoryStatusReview(issue),
+  );
+
   const priorWages = buildPriorWagesLine(
     data.salary,
-    employmentIssues,
+    salaryBlockingEmploymentIssues,
     priorWagesIssues,
     { status: overlapResult.checks.salaryOverlap.status, issues: salaryOverlapIssues },
   );
   const finalSalary = buildFinalSalaryLine(
     data.salary,
-    employmentIssues,
+    salaryBlockingEmploymentIssues,
     finalSalaryIssues,
     { status: overlapResult.checks.salaryOverlap.status, issues: salaryOverlapIssues },
   );

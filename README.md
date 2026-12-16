@@ -15,6 +15,7 @@ Full-time monthly-paid Hong Kong employees (permanent, fixed-term and probationa
 - **F004** Unused annual leave payment (independent statutory accrued/pro-rata and additional contractual lines)
 - **F005** Manually verified Other Payments (individual accuracy verification, section completeness verification, duplicate-payment detection and core-module overlap control)
 - **F006** Gross Final Payment or qualified Calculated Subtotal (never Net Pay), with `W005` informational MPF scope notice, `inputRevision` stale-result protection, Reset Form and Copy Payment Summary
+- **F018 & F019** Inline/expandable HR Guidance (informational only; no automatic legal determination), date-only 12-month average wages reference period guidance, and 9 static, offline-safe Hong Kong official reference links (Labour Department, MPFA, IRD)
 
 Average wages, leave entitlements, notice requirements, proration policy legality and other-payment eligibility are manually verified HR inputs. No automatic MPF, deductions, severance/long service payment, MPF offsetting, tax clearance or annual leave accrual. Special or uncertain cases are held in `Review Required`.
 
@@ -74,6 +75,7 @@ Browser Copy Summary tests (`tests/copy-summary.test.html`) use a simulated Clip
 - [Development Guidelines (AGENTS.md)](AGENTS.md)
 - [Requirements](docs/REQUIREMENTS.md)
 - [Business Rules](docs/BUSINESS_RULES.md)
+- [Legal Review & Software Control Record](docs/LEGAL_REVIEW.md)
 - [Validation & Result Contract](docs/VALIDATION_CONTRACT.md)
 - [Test Cases & Regression Evidence](docs/TEST_CASES.md)
 - [Changelog](CHANGELOG.md)

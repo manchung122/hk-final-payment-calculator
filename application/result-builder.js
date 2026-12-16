@@ -2,6 +2,10 @@ import {
   calculateContractualLeavePayment,
   calculateStatutoryLeavePayment,
 } from "../modules/annual-leave.js";
+import {
+  getPilonAverageWagesReference,
+  getStatutoryLeaveAverageWagesReference,
+} from "../modules/date-utils.js";
 import { fromCents, prorateMoney, toRoundedCents } from "../modules/money.js";
 import { calculatePaymentInLieuOfNotice } from "../modules/notice.js";
 import { calculateOtherPayments } from "../modules/other-payments.js";
@@ -76,6 +80,11 @@ function classifyEmploymentGate(employmentIssues, specialCircumstancesIssues = [
     hasStatutoryStatusReview,
     hasSpecialCircumstancesHold,
     specialCircumstancesIssues,
+    // Stage 6.2.7: W012 alone (unsure probation or continuous contract) does not block
+    // independently verified F001/F002 from contributing to Calculated Subtotal, while
+    // F003/F004 remain conservatively held and W012 continues to prevent Completed status.
+    blocksSalaryEntitlements:
+      hasError || hasFundamentalReview || hasSpecialCircumstancesHold,
     blocksCoreEntitlements:
       hasError ||
       hasFundamentalReview ||
@@ -234,7 +243,7 @@ function buildPriorWagesPayment(lineValidation, employmentGate, employmentIssues
       line: buildErrorOrReviewLine({
         ...meta,
         status: "error",
-        issues: employmentGate.blocksCoreEntitlements
+        issues: employmentGate.blocksSalaryEntitlements
           ? [...lineValidation.issues, ...employmentIssues]
           : lineValidation.issues,
       }),
@@ -242,10 +251,10 @@ function buildPriorWagesPayment(lineValidation, employmentGate, employmentIssues
       technicalError: false,
     };
   }
-  if (!lineValidation.calculationEligible || employmentGate.hasSpecialCircumstancesHold) {
+  if (!lineValidation.calculationEligible || employmentGate.blocksSalaryEntitlements) {
     const issues = [
       ...lineValidation.issues,
-      ...(employmentGate.blocksCoreEntitlements ? employmentIssues : []),
+      ...(employmentGate.blocksSalaryEntitlements ? employmentIssues : []),
       ...(employmentGate.hasSpecialCircumstancesHold ? employmentGate.specialCircumstancesIssues : []),
     ];
     return {
@@ -286,7 +295,7 @@ function buildFinalSalaryPayment(lineValidation, salary, employmentGate, employm
       line: buildErrorOrReviewLine({
         ...meta,
         status: "error",
-        issues: employmentGate.blocksCoreEntitlements
+        issues: employmentGate.blocksSalaryEntitlements
           ? [...lineValidation.issues, ...employmentIssues]
           : lineValidation.issues,
       }),
@@ -294,10 +303,10 @@ function buildFinalSalaryPayment(lineValidation, salary, employmentGate, employm
       technicalError: false,
     };
   }
-  if (!lineValidation.calculationEligible || employmentGate.hasSpecialCircumstancesHold) {
+  if (!lineValidation.calculationEligible || employmentGate.blocksSalaryEntitlements) {
     const issues = [
       ...lineValidation.issues,
-      ...(employmentGate.blocksCoreEntitlements ? employmentIssues : []),
+      ...(employmentGate.blocksSalaryEntitlements ? employmentIssues : []),
       ...(employmentGate.hasSpecialCircumstancesHold ? employmentGate.specialCircumstancesIssues : []),
     ];
     return {
@@ -778,6 +787,7 @@ export function aggregatePaymentResult({
   issues,
   notices = [MPF_SCOPE_NOTICE, PAYMENT_DEADLINE_NOTICE],
   otherValidation = null,
+  averageWagesReferences = null,
   technicalError = false,
 }) {
   const allIssues = [...issues];
@@ -896,6 +906,7 @@ export function aggregatePaymentResult({
     },
     payments,
     groups,
+    averageWagesReferences,
     issues: allIssues,
     notices,
   };
@@ -924,6 +935,7 @@ export function buildFinalPaymentResult(
       reviewScopes: { entitlement: false, deduction: false, paymentRelease: false },
       payments: [],
       groups: null,
+      averageWagesReferences: null,
       issues: [
         {
           item: null,
@@ -952,6 +964,7 @@ export function buildFinalPaymentResult(
       reviewScopes: { entitlement: false, deduction: false, paymentRelease: false },
       payments: [],
       groups: null,
+      averageWagesReferences: null,
       issues: [
         {
           item: null,
@@ -987,6 +1000,7 @@ export function buildFinalPaymentResult(
       reviewScopes: { entitlement: false, deduction: false, paymentRelease: false },
       payments: [],
       groups: null,
+      averageWagesReferences: null,
       issues: [
         {
           item: null,
@@ -1038,6 +1052,31 @@ export function buildFinalPaymentResult(
     employmentIssues,
     calc,
   );
+
+  // Stage 6.2.7: Attach pure date-only average wages reference info (never auto-computes AMW/ADW).
+  const pilonReference = getPilonAverageWagesReference({
+    startDate: data?.employment?.startDate,
+    terminationDate: data?.employment?.terminationDate,
+    payingParty: data?.notice?.payingParty,
+    noticeGiven: data?.notice?.noticeGiven,
+    noticeDate: data?.notice?.noticeDate,
+  });
+  const statutoryLeaveReference = getStatutoryLeaveAverageWagesReference({
+    startDate: data?.employment?.startDate,
+    terminationDate: data?.employment?.terminationDate,
+    accruedStatutoryDays: data?.annualLeave?.accruedStatutoryDays,
+    proRataStatutoryDays: data?.annualLeave?.proRataStatutoryDays,
+    treatZeroDaysAsNotApplicable:
+      statutoryLeaveRes.line.status === "calculated" &&
+      data?.annualLeave?.accruedStatutoryDays === 0 &&
+      data?.annualLeave?.proRataStatutoryDays === 0,
+  });
+  employerPilonRes.line.averageWagesReference = pilonReference;
+  statutoryLeaveRes.line.averageWagesReference = statutoryLeaveReference;
+  const averageWagesReferences = {
+    employerPilon: pilonReference,
+    statutoryLeave: statutoryLeaveReference,
+  };
   const contractualLeaveRes = buildContractualLeavePayment(
     workspace.payments.contractualLeave,
     employmentGate,
@@ -1084,6 +1123,7 @@ export function buildFinalPaymentResult(
     issues: [...workspace.issues, ...extraIssues],
     notices: [MPF_SCOPE_NOTICE, PAYMENT_DEADLINE_NOTICE],
     otherValidation: workspace.payments.otherPayments,
+    averageWagesReferences,
     technicalError,
   });
 

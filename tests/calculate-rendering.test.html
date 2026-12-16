@@ -686,6 +686,130 @@
           "CR27 - Payroll month exposes YYYY-MM hint and validates text-fallback inputs cleanly",
           hasMonthHint && invalidFormatErr && invalidMonthErr && validTextMonthOk,
         );
+
+        // CR28 (Stage 6.2.7): Average wages reference guidance banners, Calculation Details & Worksheet
+        fillUat001();
+        setValue("notice-date", "2026-11-16");
+        setChecked("notice-verified", true);
+        setChecked("notice-wages-verified", true);
+        const pilonBannerWithNotice = field("notice-reference-guidance").textContent;
+        const leaveBannerUat = field("leave-reference-guidance").textContent;
+        field("calculate-payment").click();
+        const detailsHaveSplitPeriods =
+          field("detail-pilon").textContent.includes("2025-11-01 to 2026-10-31") &&
+          field("detail-statutory-leave").textContent.includes("2025-12-01 to 2026-11-30") &&
+          field("worksheet-items").textContent.includes("2025-11-01 to 2026-10-31") &&
+          field("worksheet-items").textContent.includes("2025-12-01 to 2026-11-30");
+        setValue("notice-given", "no");
+        const pilonBannerNoNotice = field("notice-reference-guidance").textContent;
+        setValue("employment-start", "2026-12-01");
+        const sameMonthBanner = field("leave-reference-guidance").textContent;
+        test(
+          "CR28 - Average wages reference periods display accurately in input guidance, Details and Worksheet",
+          pilonBannerWithNotice.includes("2026-11-16") &&
+            pilonBannerWithNotice.includes("2025-11-01 to 2026-10-31") &&
+            leaveBannerUat.includes("2026-12-15") &&
+            leaveBannerUat.includes("2025-12-01 to 2026-11-30") &&
+            detailsHaveSplitPeriods &&
+            pilonBannerNoNotice.includes("BR014") &&
+            pilonBannerNoNotice.includes("2025-12-01 to 2026-11-30") &&
+            sameMonthBanner.includes("Manual Review") &&
+            !sameMonthBanner.includes("2025-12-01"),
+        );
+
+        // CR29 (Stage 6.2.7): W012 permits verified F001/F002 in Calculated Subtotal while W011 holds all
+        fillUat001();
+        setValue("continuous-contract", "unsure");
+        setChecked("employment-verified", true);
+        setChecked("salary-verified", true);
+        setChecked("proration-verified", true);
+        setChecked("salary-overlap-verified", true);
+        setChecked("notice-verified", true);
+        setChecked("notice-wages-verified", true);
+        setChecked("leave-entitlement-verified", true);
+        setChecked("leave-wages-verified", true);
+        setChecked("leave-overlap-verified", true);
+        setChecked("contractual-leave-verified", true);
+        setChecked("contractual-rate-verified", true);
+        setChecked("other-payments-verified", true);
+        setChecked("other-payments-overlap-verified", true);
+        doc.querySelectorAll(".payment-verified").forEach((cb) => {
+          cb.checked = true;
+          cb.dispatchEvent(new win.Event("change", { bubbles: true }));
+        });
+        for (const id of [
+          "severance-review",
+          "long-service-review",
+          "end-of-year-review",
+          "additional-entitlements-review",
+          "deductions-review",
+          "tax-clearance",
+          "special-circumstances",
+        ]) {
+          setValue(id, "no");
+        }
+        field("calculate-payment").click();
+        const w012SubtotalOk =
+          field("calculation-status").textContent === "Review Required" &&
+          field("total-type").textContent === "Calculated Subtotal" &&
+          field("gross-total").textContent === "HK$12,500.00" &&
+          field("result-outstanding-salary").textContent === "HK$1,000.00" &&
+          field("result-prorated-salary").textContent === "HK$8,000.00" &&
+          field("result-pilon").textContent === "Review Required (—)" &&
+          field("review-warnings").textContent.includes("W012");
+        setValue("special-circumstances", "yes");
+        field("calculate-payment").click();
+        const w011HoldOk =
+          field("calculation-status").textContent === "Review Required" &&
+          field("total-type").textContent === "No Calculable Amount" &&
+          field("gross-total").textContent === "—" &&
+          field("copy-summary").disabled === true;
+        test(
+          "CR29 - W012 allows verified F001/F002 into Calculated Subtotal while W011 still holds all payments",
+          w012SubtotalOk && w011HoldOk,
+        );
+
+        // CR30 (Stage 6.2.7): F018 HR Guidance and F019 Official Links preserve amounts, privacy and revision
+        fillUat001();
+        field("calculate-payment").click();
+        const revBefore = field("final-payment-form").dataset.inputRevision;
+        const expectedOfficialUrls = [
+          "https://www.labour.gov.hk/eng/faq/cap57b_whole.htm",
+          "https://www.labour.gov.hk/eng/faq/cap57c_whole.htm",
+          "https://www.labour.gov.hk/eng/faq/cap57d_whole.htm",
+          "https://www.labour.gov.hk/eng/labour/avgMonthSalaryCalculator.htm",
+          "https://www.labour.gov.hk/eng/faq/cap57i_whole.htm",
+          "https://www.labour.gov.hk/eng/labour/Statutory_Employment_Entitlements_Reference_Calculator.htm",
+          "https://www.op.labour.gov.hk/en/",
+          "https://www.mpfa.org.hk/en/mpf-system/mandatory-contributions/employees",
+          "https://www.ird.gov.hk/eng/tax/ere_obl.htm",
+        ];
+        const linkEls = [...doc.querySelectorAll("#official-references a")];
+        const linkHrefs = linkEls.map((a) => a.href);
+        const allLinksSafe =
+          expectedOfficialUrls.every((url) => linkHrefs.includes(url)) &&
+          linkEls.every(
+            (a) =>
+              a.getAttribute("target") === "_blank" &&
+              a.getAttribute("rel") === "noopener noreferrer",
+          );
+        const noExternalAutoLoad =
+          doc.querySelectorAll('script[src^="http"], link[href^="http"], iframe, img[src^="http"]').length === 0;
+        const guidanceDetails = [...doc.querySelectorAll(".hr-guidance, #official-references details")];
+        guidanceDetails.forEach((el) => {
+          el.open = true;
+          el.querySelector("summary")?.click();
+        });
+        const revAfter = field("final-payment-form").dataset.inputRevision;
+        test(
+          "CR30 - F018 HR Guidance and F019 Official Links are static, offline-safe and do not alter amounts or revision",
+          guidanceDetails.length >= 6 &&
+            allLinksSafe &&
+            noExternalAutoLoad &&
+            revBefore === revAfter &&
+            field("calculation-status").textContent === "Completed" &&
+            field("gross-total").textContent === "HK$37,600.00",
+        );
       } catch (error) {
         finish(error);
         return;

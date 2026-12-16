@@ -1,4 +1,7 @@
-import { formatInformationalLengthOfService } from "../modules/date-utils.js";
+import {
+  formatAverageWagesReferenceText,
+  formatInformationalLengthOfService,
+} from "../modules/date-utils.js";
 import { MPF_SCOPE_NOTICE } from "./result-builder.js";
 
 const hkdFormatter = new Intl.NumberFormat("en-HK", {
@@ -172,6 +175,23 @@ export function formatPaymentSummary(
   }
   if (rollupLines.length > 0) {
     lines.push("", "Group Display Roll-ups (for reference only — already included in leaf items above)", ...rollupLines);
+  }
+
+  if (result.averageWagesReferences) {
+    const refLines = [];
+    if (result.averageWagesReferences.employerPilon) {
+      refLines.push(
+        `- Employer PILON: ${formatAverageWagesReferenceText(result.averageWagesReferences.employerPilon)}`,
+      );
+    }
+    if (result.averageWagesReferences.statutoryLeave) {
+      refLines.push(
+        `- Statutory Annual Leave: ${formatAverageWagesReferenceText(result.averageWagesReferences.statutoryLeave)}`,
+      );
+    }
+    if (refLines.length > 0) {
+      lines.push("", "Average Wages Reference Guidance (Informational Only)", ...refLines);
+    }
   }
 
   lines.push("", "Review Issues & Warnings");

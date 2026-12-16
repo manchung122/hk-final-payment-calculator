@@ -499,19 +499,23 @@ const cases = [
       specialTerm.payments.every((line) => line.status === "reviewRequired" && line.amount === null);
   }],
   ["RB23", () => {
+    // Stage 6.2.7 (Global Employment Gate): When only continuous-contract status is unsure (W012),
+    // independently verified F001/F002 and F005 contribute to Calculated Subtotal while F003/F004
+    // remain held and W012 prevents Completed status.
     const unsureCont = buildFinalPaymentResult(
       makeUat001({ employment: { continuousContractStatus: "unsure" } }),
     );
     return unsureCont.status === "reviewRequired" &&
-      findLine(unsureCont, "priorWages").amount === null &&
-      findLine(unsureCont, "finalSalary").amount === null &&
+      unsureCont.issues.some((i) => i.code === "W012") &&
+      findLine(unsureCont, "priorWages").amount === 1000 &&
+      findLine(unsureCont, "finalSalary").amount === 8000 &&
       findLine(unsureCont, "employerPilon").amount === null &&
       findLine(unsureCont, "statutoryLeave").amount === null &&
       findLine(unsureCont, "contractualLeave").amount === null &&
       findLine(unsureCont, "otherPayment:0").amount === 1500 &&
       findLine(unsureCont, "otherPayment:1").amount === 2000 &&
       unsureCont.total.type === "calculatedSubtotal" &&
-      unsureCont.total.amount === 3500;
+      unsureCont.total.amount === 12500;
   }],
   ["RB24", () => {
     const tracker = createInputRevisionTracker(0);
@@ -744,6 +748,114 @@ const cases = [
       customLine.calculation.inputs.prorationBasis === "Contract clause 4.2 custom basis" &&
       customLine.calculation.formula === fixedLine.calculation.formula &&
       !("prorationBasis" in fixedLine.calculation.inputs);
+  }],
+  ["RB38", () => {
+    // Stage 6.2.7: Probation unsure (W012) also permits verified F001/F002 into Subtotal,
+    // never Completed, while unverified employment and W011 still hold all payments.
+    const unsureProb = buildFinalPaymentResult(
+      makeSimpleGross8000({ employment: { probationStatus: "unsure" } }),
+    );
+    const w011Hold = buildFinalPaymentResult(
+      makeUat001({ review: { specialCircumstances: "yes" } }),
+    );
+    const unverifiedEmp = buildFinalPaymentResult(
+      makeUat001({ employment: { verified: false, continuousContractStatus: "unsure" } }),
+    );
+    return unsureProb.status === "reviewRequired" &&
+      unsureProb.issues.some((i) => i.code === "W012") &&
+      findLine(unsureProb, "priorWages").amount === 0 &&
+      findLine(unsureProb, "finalSalary").amount === 8000 &&
+      findLine(unsureProb, "employerPilon").amount === null &&
+      findLine(unsureProb, "statutoryLeave").amount === null &&
+      findLine(unsureProb, "contractualLeave").amount === null &&
+      unsureProb.total.type === "calculatedSubtotal" &&
+      unsureProb.total.amount === 8000 &&
+      w011Hold.status === "reviewRequired" &&
+      w011Hold.total.amount === null &&
+      w011Hold.payments.every((line) => line.amount === null) &&
+      unverifiedEmp.status === "reviewRequired" &&
+      unverifiedEmp.total.amount === null &&
+      unverifiedEmp.payments.every((line) => line.amount === null);
+  }],
+  ["RB39", () => {
+    // Stage 6.2.7: Distinct PILON (Notice Date) vs Statutory AL (Termination Date) reference periods,
+    // no-notice BR014 Termination Date reference, and Not Applicable cases.
+    const splitDates = buildFinalPaymentResult(
+      makeUat001({ notice: { noticeGiven: "yes", noticeDate: "2026-11-16" } }),
+    );
+    const noNotice = buildFinalPaymentResult(
+      makeUat001({ notice: { noticeGiven: "no", noticeDate: null, basisVerified: true } }),
+    );
+    const notApp = buildFinalPaymentResult(makeSimpleGross8000());
+    const pilonSplit = findLine(splitDates, "employerPilon").averageWagesReference;
+    const leaveSplit = findLine(splitDates, "statutoryLeave").averageWagesReference;
+    const pilonNoNotice = findLine(noNotice, "employerPilon").averageWagesReference;
+    return pilonSplit.status === "available" &&
+      pilonSplit.referenceDate === "2026-11-16" &&
+      pilonSplit.periodStart === "2025-11-01" &&
+      pilonSplit.periodEnd === "2026-10-31" &&
+      leaveSplit.status === "available" &&
+      leaveSplit.referenceDate === "2026-12-15" &&
+      leaveSplit.periodStart === "2025-12-01" &&
+      leaveSplit.periodEnd === "2026-11-30" &&
+      pilonNoNotice.status === "available" &&
+      pilonNoNotice.referenceDate === "2026-12-15" &&
+      pilonNoNotice.referenceDateSource === "terminationDate" &&
+      pilonNoNotice.periodStart === "2025-12-01" &&
+      pilonNoNotice.periodEnd === "2026-11-30" &&
+      splitDates.averageWagesReferences.employerPilon === pilonSplit &&
+      notApp.averageWagesReferences.employerPilon.status === "notApplicable" &&
+      notApp.averageWagesReferences.statutoryLeave.status === "notApplicable";
+  }],
+  ["RB40", () => {
+    // Stage 6.2.7: Shorter employment period & same-month join/terminate never fabricate misleading dates.
+    const shorter = buildFinalPaymentResult(
+      makeUat001({ employment: { startDate: "2026-06-15", terminationDate: "2026-12-15" } }),
+    );
+    const sameMonth = buildFinalPaymentResult(
+      makeUat001({
+        employment: { startDate: "2026-12-01", terminationDate: "2026-12-15" },
+        notice: { noticeDate: "2026-12-10" },
+      }),
+    );
+    const shorterRef = findLine(shorter, "statutoryLeave").averageWagesReference;
+    const sameMonthLeaveRef = findLine(sameMonth, "statutoryLeave").averageWagesReference;
+    const sameMonthPilonRef = findLine(sameMonth, "employerPilon").averageWagesReference;
+    return shorterRef.status === "available" &&
+      shorterRef.isShorterPeriod === true &&
+      shorterRef.periodStart === "2026-06-15" &&
+      shorterRef.periodEnd === "2026-11-30" &&
+      sameMonthLeaveRef.status === "manualReview" &&
+      sameMonthLeaveRef.periodStart === null &&
+      sameMonthLeaveRef.periodEnd === null &&
+      sameMonthPilonRef.status === "manualReview" &&
+      sameMonthPilonRef.periodStart === null &&
+      sameMonthPilonRef.periodEnd === null;
+  }],
+  ["RB41", () => {
+    // Stage 6.2.7: W001/W002 hold Entitlement Review; verified EOY in Other Payments without keyword
+    // blocking allows Completed when endOfYearPayment is "no" and never double-counts.
+    const withW001 = buildFinalPaymentResult(makeUat001({ review: { severancePayment: "yes" } }));
+    const withW002 = buildFinalPaymentResult(makeUat001({ review: { longServicePayment: "unsure" } }));
+    const verifiedEoy = buildFinalPaymentResult(
+      makeSimpleGross8000({
+        otherPayments: {
+          items: [{ name: "End-of-Year Payment", amount: 5000, amountText: "5000", verified: true }],
+          verified: true,
+          noCoreOverlapVerified: true,
+        },
+        review: { endOfYearPayment: "no" },
+      }),
+    );
+    return withW001.status === "reviewRequired" &&
+      withW001.total.type === "calculatedSubtotal" &&
+      withW001.issues.some((i) => i.code === "W001" && i.scope === "entitlement") &&
+      withW002.status === "reviewRequired" &&
+      withW002.total.type === "calculatedSubtotal" &&
+      withW002.issues.some((i) => i.code === "W002" && i.scope === "entitlement") &&
+      verifiedEoy.status === "completed" &&
+      verifiedEoy.total.type === "grossFinalPayment" &&
+      verifiedEoy.total.amount === 13000;
   }],
 ];
 

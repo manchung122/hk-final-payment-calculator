@@ -57,6 +57,8 @@ Step 6.1.3 adds exact decimal precision & underflow rejection (`S6-M01`), shared
 
 Step 6.1.4 surfaces verified Custom Proration Basis in Calculation Details and Final Payment Worksheet (`S6-L01`), standardizes informational Length of Service to inclusive calendar days via shared `modules/date-utils.js` (`S6-L02`), adds `YYYY-MM` format guidance for browsers without a native month picker (`S6-L03`), and reconciles all project documentation (`S6-L04`).
 
+Stage 6.2.7 (Legal Review Remediation) refines the Global Employment Gate so that when only probation or continuous-contract status is `Unsure` (`W012`), independently verified `F001` and `F002` may form a `Calculated Subtotal` while `F003`/`F004` remain held and `Completed` is blocked (retaining full-hold behaviour for unverified employment and `W011`); adds pure date-only 12-month average wages reference period guidance (`modules/date-utils.js`) across input banners, Result Object, Calculation Details, Worksheet and Summary without fabricating missing/invalid periods or auto-computing AMW/ADW; delivers `F018` inline and expandable HR Guidance and `F019` static, offline-safe Official Reference Links; clarifies Other Payments supported-gross scope prohibition (no keyword inference) and unincluded End-of-Year Payment review wording; and records legal review findings in [LEGAL_REVIEW.md](LEGAL_REVIEW.md).
+
 Approved gap-analysis additions: Continuous Contract Status; Notice Given (Yes/No); Full/Partial Payroll Month; Salary Proration Verified; Average Wages Verified; Annual Leave Entitlements Verified; Tax Clearance Required; Special Termination Circumstances. Verification fields are independent, not assumed true. Continuous contract and other eligibility checks may be uncertain. Employee-payable PILON not deducted automatically. No name/HKID/employee ID required.
 
 ## Outputs
@@ -88,8 +90,8 @@ Could: F021 Sample Data; F022 Dark Mode; F023 Copy Detailed Calculation; F024 Pr
 | F015 Copy Summary | Must | Implemented (with manual fallback) | Passed (simulated Clipboard API) | Real OS clipboard test & UAT pending |
 | F016 Responsive Design | Should | Implemented (`styles.css` breakpoints) | Layout baseline verified in v0.7.0 | Multi-viewport visual UAT pending |
 | F017 Expand/Collapse Details | Should | Implemented (`<details>` breakdown) | Verified in `calculate-rendering` | Manual UX UAT pending |
-| F018 Tooltips | Should | Pending / deferred (basic inline help only) | Not applicable | Decide in Stage 6 / post-v0.8.0 |
-| F019 Official Links | Should | Pending / deferred (documented in `docs/` only) | Not applicable | Decide in Stage 6 / post-v0.8.0 |
+| F018 Tooltips / HR Guidance | Should | Implemented (Stage 6.2.7 inline help & expandable HR guidance across Sections 01–06) | Verified in `CR30` (non-interfering with amounts/revision) | Manual UX & legal review pending |
+| F019 Official Links | Should | Implemented (Stage 6.2.7 static, offline-safe 9 official Hong Kong links card) | Verified in `CR30` (static hrefs, `noopener noreferrer`, zero external auto-load) | Manual link check in Stage 6 |
 | F020 Version Display | Should | Implemented (`v0.8.0 Development` in header, footer & Copy Summary) | Verified in `summary-formatter` & `copy-summary` | Manual check in Stage 6 |
 
 ## Acceptance criteria

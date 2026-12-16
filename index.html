@@ -81,26 +81,41 @@
 
               <div class="form-field">
                 <label for="probation-status"> Probation Status </label>
-                <select id="probation-status">
+                <select id="probation-status" aria-describedby="probation-status-help">
                   <option value="">Select status</option>
                   <option value="yes">Under Probation</option>
                   <option value="no">Not Under Probation</option>
                   <option value="unsure">Unsure</option>
                 </select>
+                <small id="probation-status-help" class="field-help">
+                  Verify probation terms and statutory/contractual notice rules (e.g. first month vs subsequent months of probation).
+                </small>
               </div>
 
               <div class="form-field">
                 <label for="continuous-contract">
                   Continuous Contract Status
                 </label>
-                <select id="continuous-contract">
+                <select id="continuous-contract" aria-describedby="continuous-contract-help">
                   <option value="">Select status</option>
                   <option value="yes">Yes</option>
                   <option value="no">No</option>
                   <option value="unsure">Unsure</option>
                 </select>
+                <small id="continuous-contract-help" class="field-help">
+                  From 18 Jan 2026: revised "468" threshold (17 hrs/week or 68 hrs across 4 consecutive weeks). Pre-18 Jan 2026 periods use the former "418" threshold (18 hrs/week for 4 consecutive weeks).
+                </small>
               </div>
             </div>
+
+            <details class="hr-guidance">
+              <summary>HR Guidance: Continuous Contract &amp; Probation Rules (Informational Only)</summary>
+              <ul>
+                <li><strong>Continuous Contract (Cap. 57):</strong> Effective <strong>18 January 2026</strong>, the continuous contract threshold changed to the "468" rule (working at least 17 hours per week for 4 consecutive weeks, or an aggregate of 68 hours across 4 consecutive weeks). For employment periods before <strong>18 January 2026</strong>, check applicability under the former "418" rule (18 hours per week for 4 consecutive weeks).</li>
+                <li><strong>Probation &amp; Notice Period Conditions:</strong> Under Cap. 57, termination within the first month of probation generally requires no notice or PILON; after the first month of probation, the contractual notice period (not less than 7 days) or at least 7 days applies. Verify contract terms and dates manually.</li>
+                <li>This app does not automatically determine statutory eligibility. If Probation or Continuous Contract status is <em>Unsure</em> (W012), PILON and Annual Leave remain held for manual review while verified salary items may form a Calculated Subtotal.</li>
+              </ul>
+            </details>
 
             <label class="verification">
               <input type="checkbox" id="employment-verified" />
@@ -205,9 +220,21 @@
                   id="previous-outstanding-wages"
                   min="0"
                   step="0.01"
+                  aria-describedby="previous-outstanding-wages-help"
                 />
+                <small id="previous-outstanding-wages-help" class="field-help">
+                  Prior wage periods only (exclude final-period salary). Verify any statutory interest on overdue wages separately.
+                </small>
               </div>
             </div>
+
+            <details class="hr-guidance">
+              <summary>HR Guidance: Salary Proration, Minimum Wage, Paid Leave &amp; Overdue Wage Interest</summary>
+              <ul>
+                <li><strong>Salary Proration Policy &amp; Paid Leave:</strong> Hong Kong Cap. 57 does not mandate a single proration divisor. Confirm the contractual or company proration policy, ensure compliance with the Statutory Minimum Wage (Cap. 608), and verify paid statutory holidays, rest days and sickness allowance falling in the final period.</li>
+                <li><strong>Overdue Wages Interest:</strong> If prior wages were paid past the statutory due date (generally within 7 days after the end of a wage period), verify separately whether statutory interest on overdue wages applies (not calculated automatically).</li>
+              </ul>
+            </details>
 
             <label class="verification">
               <input type="checkbox" id="proration-verified" />
@@ -231,6 +258,14 @@
           <section class="form-section" id="notice">
             <h2>Payment in Lieu of Notice</h2>
             <p>Enter the applicable notice information.</p>
+
+            <div
+              id="notice-reference-guidance"
+              class="reference-banner"
+              aria-live="polite"
+            >
+              Confirm paying party before determining the PILON average wages reference period.
+            </div>
 
             <div class="form-grid">
               <div class="form-field">
@@ -290,7 +325,11 @@
                   id="normally-payable-days"
                   min="0"
                   step="any"
+                  aria-describedby="normally-payable-days-help"
                 />
+                <small id="normally-payable-days-help" class="field-help">
+                  Normally payable days are not necessarily equal to working days (check whether rest days or statutory holidays in the notice period are normally paid).
+                </small>
               </div>
 
               <div class="form-field">
@@ -318,6 +357,16 @@
               </div>
             </div>
 
+            <details class="hr-guidance">
+              <summary>HR Guidance: Statutory Wages Definition, Disregarding Provisions &amp; Reference Period</summary>
+              <ul>
+                <li><strong>Statutory Wages &amp; Disregarding Provisions (Cap. 57):</strong> Statutory wages for 12-month average wages (AMW/ADW) can include commission, allowances, attendance bonuses and other contractual wage components—not basic salary alone. Exclude periods and corresponding sums where the employee was not paid full wages (such as statutory leave or rest days paid at less than full pay) under the disregarding provisions.</li>
+                <li><strong>Reference Date &amp; Period:</strong> Use Notice Given Date when notice was given, or Termination Date when no notice was given (BR014 — supported by Labour Department guidance; HR basis confirmation and legal review still required). For shorter service under 12 months, verify the actual shorter-period cut-off manually.</li>
+                <li><strong>Normally Payable Days vs Working Days:</strong> For day/week notice units, count days on which wages would normally have been payable during the notice period—which may include paid rest days or holidays and therefore differ from scheduled working days.</li>
+                <li>This app never automatically computes AMW/ADW from payroll history; HR must enter independently verified figures.</li>
+              </ul>
+            </details>
+
             <label class="verification">
               <input type="checkbox" id="notice-verified" />
               Notice entitlement and paying party verified
@@ -338,6 +387,14 @@
           <section class="form-section" id="annual-leave">
             <h2>Annual Leave Payment</h2>
             <p>Enter verified unused annual leave entitlements.</p>
+
+            <div
+              id="leave-reference-guidance"
+              class="reference-banner"
+              aria-live="polite"
+            >
+              Enter a valid Termination Date to display the Statutory Annual Leave reference period (BR021). Verify manually.
+            </div>
 
             <fieldset id="statutory-leave">
               <legend>Statutory Annual Leave</legend>
@@ -431,12 +488,33 @@
                 Applicable contractual daily rate verified
               </label>
             </fieldset>
+
+            <details class="hr-guidance">
+              <summary>HR Guidance: Statutory Annual Leave, Pro-rata Rules, Common Leave Year &amp; Days Handling</summary>
+              <ul>
+                <li><strong>Statutory Annual Leave &amp; Pro-rata Entitlement:</strong> Verify continuous contract status and service length. Pro-rata statutory annual leave in the current leave year generally requires at least 3 months' service in that leave year and does not apply on lawful summary dismissal (Cap. 57 s.41D).</li>
+                <li><strong>Common Leave Year &amp; Fractional Days:</strong> If the employer elects a Common Leave Year, verify the transitional pro-rata calculation separately. Confirm statutory rounding-up or contractual day-handling rules—this app preserves verified fractional days as entered without automatic day rounding.</li>
+                <li><strong>Average Daily Wages (ADW):</strong> Statutory annual leave uses the Employment Termination Date as the reference date (BR021), applying Cap. 57 statutory wages and disregarding provisions. Additional contractual annual leave is calculated separately using verified contract terms.</li>
+              </ul>
+            </details>
           </section>
 
           <!-- 05. Other Payments -->
           <section class="form-section" id="other-payments">
             <h2>Other Payments</h2>
-            <p>Add other verified payments without duplication.</p>
+            <p>
+              Add other verified gross payments within supported scope without
+              duplication (e.g. verified commission, allowances, or verified
+              End-of-Year Payment not already counted elsewhere).
+            </p>
+            <p class="scope-warning">
+              <strong>Out-of-Scope Prohibition:</strong> Do <strong>not</strong>
+              enter Severance Payment (SP), Long Service Payment (LSP), MPF
+              offsetting amounts, deductions, or employee-payable PILON here.
+              The app does not infer legal nature from payment description
+              keywords; HR must confirm every row is within supported gross
+              scope.
+            </p>
 
             <div id="other-payment-items"></div>
 
@@ -461,7 +539,9 @@
 
                 <label class="verification payment-row-verification">
                   <input type="checkbox" class="payment-verified" />
-                  This payment independently verified
+                  This payment is within supported gross scope and independently
+                  verified (not SP/LSP, MPF offsetting, a deduction, or
+                  employee-payable PILON)
                 </label>
               </div>
             </template>
@@ -472,8 +552,9 @@
 
             <label class="verification">
               <input type="checkbox" id="other-payments-verified" />
-              All applicable other payments have been declared (including no
-              payments if applicable)
+              All applicable supported gross other payments have been declared
+              (excluding SP/LSP, MPF offsetting, deductions and
+              employee-payable PILON; or none due)
             </label>
 
             <label
@@ -509,40 +590,49 @@
             <div class="form-grid">
               <div class="form-field">
                 <label for="severance-review">
-                  Severance Payment requires review
+                  Severance Payment (SP) requires review
                 </label>
-                <select id="severance-review">
+                <select id="severance-review" aria-describedby="severance-review-help">
                   <option value="unsure">Unsure</option>
                   <option value="yes">Yes</option>
                   <option value="no">No</option>
                 </select>
+                <small id="severance-review-help" class="field-help">
+                  Out of calculation scope (W001). Do not enter SP under Other Payments.
+                </small>
               </div>
 
               <div class="form-field">
                 <label for="long-service-review">
-                  Long Service Payment requires review
+                  Long Service Payment (LSP) requires review
                 </label>
-                <select id="long-service-review">
+                <select id="long-service-review" aria-describedby="long-service-review-help">
                   <option value="unsure">Unsure</option>
                   <option value="yes">Yes</option>
                   <option value="no">No</option>
                 </select>
+                <small id="long-service-review-help" class="field-help">
+                  Out of calculation scope (W002). Do not enter LSP under Other Payments.
+                </small>
               </div>
 
               <div class="form-field">
                 <label for="end-of-year-review">
-                  End-of-Year Payment requires review
+                  Any unincluded End-of-Year Payment entitlement still requires review?
                 </label>
-                <select id="end-of-year-review">
+                <select id="end-of-year-review" aria-describedby="end-of-year-review-help">
                   <option value="unsure">Unsure</option>
                   <option value="yes">Yes</option>
                   <option value="no">No</option>
                 </select>
+                <small id="end-of-year-review-help" class="field-help">
+                  Select No if none is due, or if the verified End-of-Year Payment has already been included in Other Payments without duplication.
+                </small>
               </div>
 
               <div class="form-field">
                 <label for="additional-entitlements-review">
-                  Other Entitlements require review
+                  Any other unincluded entitlements still require review?
                 </label>
                 <select id="additional-entitlements-review">
                   <option value="unsure">Unsure</option>
@@ -553,35 +643,56 @@
 
               <div class="form-field">
                 <label for="deductions-review">
-                  Deductions require review
+                  Deductions / MPF / Recoveries require review
                 </label>
-                <select id="deductions-review">
+                <select id="deductions-review" aria-describedby="deductions-review-help">
                   <option value="unsure">Unsure</option>
                   <option value="yes">Yes</option>
                   <option value="no">No</option>
                 </select>
+                <small id="deductions-review-help" class="field-help">
+                  Gross amounts only (W008). Do not enter deductions or employee-payable PILON under Other Payments.
+                </small>
               </div>
 
               <div class="form-field">
-                <label for="tax-clearance"> Tax Clearance Required </label>
-                <select id="tax-clearance">
+                <label for="tax-clearance">
+                  Tax Clearance / IR56G Required
+                </label>
+                <select id="tax-clearance" aria-describedby="tax-clearance-help">
                   <option value="unsure">Unsure</option>
                   <option value="yes">Yes</option>
                   <option value="no">No</option>
                 </select>
+                <small id="tax-clearance-help" class="field-help">
+                  Payment Release Review (W010): applies when an employee leaves Hong Kong permanently or for a substantial period (IR56G, withholding &amp; Letter of Release).
+                </small>
               </div>
 
               <div class="form-field">
                 <label for="special-circumstances">
                   Special Termination Circumstances
                 </label>
-                <select id="special-circumstances">
+                <select id="special-circumstances" aria-describedby="special-circumstances-help">
                   <option value="unsure">Unsure</option>
                   <option value="yes">Yes</option>
                   <option value="no">No</option>
                 </select>
+                <small id="special-circumstances-help" class="field-help">
+                  E.g. summary dismissal, maternity/sick-leave/work-injury protection, or disputed terms. Conservatively holds all payment items until cleared (W011).
+                </small>
               </div>
             </div>
+
+            <details class="hr-guidance">
+              <summary>HR Guidance: SP/LSP (2025-05-01 Transition), MPF Relevant Income, 7-Day Deadline &amp; IRD Tax Obligations</summary>
+              <ul>
+                <li><strong>SP/LSP Eligibility &amp; 1 May 2025 Abolition of MPF Offsetting:</strong> SP generally applies on redundancy/lay-off with at least 24 months' continuous service; LSP generally applies on qualifying dismissal, age 65+ resignation, ill health or death with at least 5 years' continuous service. From <strong>1 May 2025</strong> (transition date), employer mandatory MPF contributions can no longer offset post-transition SP/LSP, while pre-transition portions follow grandfathering rules. Handle SP/LSP and offsetting outside this app.</li>
+                <li><strong>MPF Relevant Income vs Gross Final Payment (W005):</strong> MPF "Relevant Income" (Cap. 485) is not identical to Gross Final Payment—statutory SP/LSP are excluded from Relevant Income, and minimum/maximum relevant income levels and caps apply. Calculate MPF separately before determining net pay.</li>
+                <li><strong>7-Day Payment Deadline &amp; Exceptions:</strong> Under Cap. 57, termination payments are generally due as soon as practicable and in any case <strong>not later than 7 days</strong> after termination, subject to specific statutory exceptions (such as certain SP or end-of-year payment timing rules). Verify applicable deadlines independently.</li>
+                <li><strong>IRD Tax Obligations (IR56F, IR56G, Withholding &amp; Letter of Release):</strong> File <strong>IR56F</strong> at least 1 month before cessation for ordinary departures. If the employee is leaving Hong Kong permanently or for a substantial period, file <strong>IR56G</strong> at least 1 month before expected departure, <strong>withhold all final monies</strong> for 1 month after filing IR56G or until receipt of the IRD <strong>Letter of Release</strong> (whichever is earlier), and confirm release clearance (W010).</li>
+              </ul>
+            </details>
           </section>
 
           <div class="form-actions">
@@ -789,6 +900,101 @@
             final payment is not calculated; verify payment deadlines
             independently.
           </p>
+        </section>
+
+        <section class="summary-card" id="official-references">
+          <h2>Official Reference Links</h2>
+          <p class="official-links-note">
+            Static external links only — no data is transmitted, no external
+            scripts or tracking are loaded, and all calculations work offline.
+          </p>
+
+          <details>
+            <summary>Hong Kong Official Guidance (Labour Dept, MPFA, IRD)</summary>
+            <ul class="official-links-list">
+              <li>
+                <a
+                  href="https://www.labour.gov.hk/eng/faq/cap57b_whole.htm"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Labour Department — Continuous Contract of Employment (Cap. 57 FAQ)
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://www.labour.gov.hk/eng/faq/cap57c_whole.htm"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Labour Department — Wages &amp; Payment of Wages (Cap. 57 FAQ)
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://www.labour.gov.hk/eng/faq/cap57d_whole.htm"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Labour Department — Rest Days, Holidays &amp; Annual Leave (Cap. 57 FAQ)
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://www.labour.gov.hk/eng/labour/avgMonthSalaryCalculator.htm"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Labour Department — 12-Month Average Wages Reference Calculator
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://www.labour.gov.hk/eng/faq/cap57i_whole.htm"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Labour Department — Termination of Employment &amp; PILON (Cap. 57 FAQ)
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://www.labour.gov.hk/eng/labour/Statutory_Employment_Entitlements_Reference_Calculator.htm"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Labour Department — Statutory Employment Entitlements Reference Calculator
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://www.op.labour.gov.hk/en/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Labour Department — Abolition of MPF Offsetting Arrangement (SP/LSP Transition)
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://www.mpfa.org.hk/en/mpf-system/mandatory-contributions/employees"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  MPFA — Mandatory Contributions &amp; Relevant Income for Employees
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://www.ird.gov.hk/eng/tax/ere_obl.htm"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  IRD — Employer's Tax Obligations (IR56F / IR56G / Letter of Release)
+                </a>
+              </li>
+            </ul>
+          </details>
         </section>
       </aside>
     </div>

@@ -1,4 +1,7 @@
-import { formatInformationalLengthOfService } from "../modules/date-utils.js";
+import {
+  formatAverageWagesReferenceText,
+  formatInformationalLengthOfService,
+} from "../modules/date-utils.js";
 import { MPF_SCOPE_NOTICE } from "../application/result-builder.js";
 
 const hkdFormatter = new Intl.NumberFormat("en-HK", {
@@ -175,6 +178,17 @@ function buildLineDetailBlock(doc, line) {
     block.appendChild(createTextElement(doc, "p", `Note: ${line.reason}`));
   }
 
+  if (line.averageWagesReference) {
+    block.appendChild(
+      createTextElement(
+        doc,
+        "p",
+        formatAverageWagesReferenceText(line.averageWagesReference),
+        "detail-reference-note",
+      ),
+    );
+  }
+
   if (Array.isArray(line.issues) && line.issues.length > 0) {
     const list = doc.createElement("ul");
     list.className = "detail-issues-list";
@@ -225,6 +239,17 @@ function buildWorksheetCalculationCell(doc, line) {
     } else if (!line.reason) {
       cell.appendChild(createTextElement(doc, "div", "Pending review or correction.", "worksheet-meta"));
     }
+  }
+
+  if (line.averageWagesReference) {
+    cell.appendChild(
+      createTextElement(
+        doc,
+        "div",
+        formatAverageWagesReferenceText(line.averageWagesReference),
+        "worksheet-meta",
+      ),
+    );
   }
 
   return cell;

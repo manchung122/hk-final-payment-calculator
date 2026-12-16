@@ -58,8 +58,13 @@ export function validateOtherPayments({ otherPayments }, options) {
 
   if (items.length === 0) {
     if (verified !== true) {
-      addIssue(item, "other-payments-verified", "review", "Confirm that no other payments are due.",
-        { code: "W013", scope: "entitlement", reason: "otherPaymentsCompletenessUnverified" });
+      addIssue(
+        item,
+        "other-payments-verified",
+        "review",
+        "Confirm that no other supported gross payments are due (excluding SP/LSP, MPF offsetting, deductions and employee-payable PILON).",
+        { code: "W013", scope: "entitlement", reason: "otherPaymentsCompletenessUnverified" },
+      );
     }
     return {
       status: verified === true ? "notApplicable" : "reviewRequired",
@@ -83,8 +88,13 @@ export function validateOtherPayments({ otherPayments }, options) {
         "HR must verify this matching payment as a separate entitlement.",
         { code: "W014", scope: "entitlement", reason: "duplicatePaymentCandidate" });
     } else if (validation.issues.length === 0 && row.verified !== true) {
-      validation.addIssue(item, "payment-verified", "review", "Verify this payment before including it.",
-        { scope: "entitlement" });
+      validation.addIssue(
+        item,
+        "payment-verified",
+        "review",
+        "Verify that this payment is within supported gross scope (not SP/LSP, MPF offsetting, a deduction, or employee-payable PILON) before including it.",
+        { scope: "entitlement" },
+      );
     }
 
     const rowIssues = validation.issues.map(issue => ({ ...issue, rowIndex: index }));
@@ -122,7 +132,7 @@ export function validateOtherPayments({ otherPayments }, options) {
       item,
       "other-payments-verified",
       "review",
-      "Confirm that all applicable other payments have been declared.",
+      "Confirm that all applicable supported gross other payments have been declared (excluding SP/LSP, MPF offsetting, deductions and employee-payable PILON).",
       { code: "W013", scope: "entitlement", reason: "otherPaymentsCompletenessUnverified" },
     );
   }

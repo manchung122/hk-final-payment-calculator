@@ -178,6 +178,23 @@ const cases = [
       entry.issues.some(issue => issue.code === "ERR003" && issue.field === "other-payment-items") &&
       calc.status === "error";
   }],
+  ["OV22", () => {
+    // Stage 6.2.7: No keyword-based legal inference — descriptions are never auto-blocked or auto-cleared;
+    // per-row supported-scope verification and completeness controls govern eligibility.
+    const unverifiedKeyword = payments(
+      [{ name: "Severance Payment", amount: 5000, amountText: "5000", verified: false }],
+      { verified: true },
+    );
+    const verifiedEoy = payments(
+      [{ name: "End-of-Year Payment", amount: 5000, amountText: "5000", verified: true }],
+      { verified: true },
+    );
+    return unverifiedKeyword.status === "reviewRequired" &&
+      unverifiedKeyword.rows[0].calculationInput === null &&
+      unverifiedKeyword.rows[0].issues.some(i => i.field === "payment-verified" && i.message.includes("supported gross scope")) &&
+      verifiedEoy.status === "valid" &&
+      verifiedEoy.rows[0].calculationInput.amount === 5000;
+  }],
   ["RV01", () => review().status === "valid" && review().issues.length === 0],
   ["RV02", () => Object.entries(scopes).every(([key, scope]) => ["yes", "unsure", null, ""].every(answer => {
     const result = review({ [key]: answer }, { mode: "calculate" });
@@ -212,6 +229,16 @@ const cases = [
     const result = review({ taxClearance: "yes" });
     return result.issues.length === 1 && result.issues[0].scope === "paymentRelease" &&
       !("amount" in result.issues[0]);
+  }],
+  ["RV08", () => {
+    // Stage 6.2.7: W001/W002 keep Entitlement Review; end-of-year wording targets unincluded entitlement.
+    const sp = review({ severancePayment: "yes" });
+    const lsp = review({ longServicePayment: "unsure" });
+    const eoy = review({ endOfYearPayment: "unsure" });
+    return sp.issues[0].code === "W001" && sp.issues[0].scope === "entitlement" &&
+      lsp.issues[0].code === "W002" && lsp.issues[0].scope === "entitlement" &&
+      eoy.issues[0].code === "W007" && eoy.issues[0].scope === "entitlement" &&
+      eoy.issues[0].message.includes("unincluded end-of-year payment");
   }],
 ];
 

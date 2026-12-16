@@ -226,4 +226,24 @@ Executed on 2026-12-15 with synthetic inputs via the manifest-verified runners (
 | `SF18–SF19`, `CR26` | `S6-L02` shared `modules/date-utils.js` inclusive calendar-day counts across same-day (`1`), month-end (`29`), cross-year (`2`), leap year (`366` / `29`), non-leap year (`365`), UAT001 (`1,080`) and invalid/reversed dates (`—`), labelled informational only. |
 | `AV053`, `CR27`, Firefox check | `S6-L03` `YYYY-MM` placeholder, help hint, and text-fallback validation rejecting malformed formats (`12/2026`, `2026-2`, `abc`) and invalid months (`2026-00`, `2026-13`) while preserving valid `YYYY-MM` Calendar Days rules. |
 
-Pending manual Stage 6 verification remains unchanged: real OS system clipboard paste testing, manual `TC001–TC015` / `UAT001` walkthroughs, multi-viewport visual checks, and independent Hong Kong legal review.
+## Stage 6.2.7 — Legal Review Remediation
+
+Executed on 2026-12-15 with synthetic inputs via the manifest-verified runners (`tests/test-manifest.mjs` updated alongside new assertions), plus a real Firefox 149 Headless compatibility re-check.
+
+| Check | Observed result |
+|---|---|
+| Node.js regression (`node tests/run-node-tests.mjs`) | **359/359** across 12 suites, exit 0 |
+| Chrome Headless regression (`node tests/run-chrome-tests.mjs`) | **478/478** across 17 suites, exit 0 (Clipboard API simulated) |
+| Runner protocol tests (`node --test tests/runner-protocol.test.mjs`) | **8/8**, exit 0 |
+| Firefox 149 Headless compatibility check (payroll month `YYYY-MM` + Calendar Days) | **4/4**, exit 0 (macOS Gecko/149.0) |
+
+### Added & policy-aligned test coverage
+
+| Suite | Changes |
+|---|---|
+| `RB23` (policy-aligned), `RB38` | `RB23` updated for Stage 6.2.7 Section A policy: when only continuous-contract status is `Unsure` (`W012`), verified `F001` (`HK$1,000`) + `F002` (`HK$8,000`) + `F005` (`HK$3,500`) form `Calculated Subtotal HK$12,500.00` while `F003`/`F004` stay `null` and `W012` prevents `Completed`. `RB38` verifies probation `Unsure` (`W012`) permits `F001`/`F002` into Subtotal while unverified employment and `W011` still hold all items (`total: null`). |
+| `RB39–RB40`, `SF20–SF21` | Pure date-only 12-month average wages reference period helper and Result Object / Summary Formatter coverage: PILON with notice (`Notice Given Date`) vs no notice (`Termination Date`, `BR014`), distinct PILON vs Statutory AL (`BR021`) periods, shorter employment period (< 12 months), same-month join/terminate (`manualReview`, `periodStart/End: null`), cross-year, leap/non-leap February, invalid/missing/reversed dates (never fabricating dates), and Not Applicable cases. |
+| `OV22`, `RV08`, `RB41` | Other Payments & Review controls: no keyword-based legal inference on descriptions, supported-gross scope verification wording, `W001`/`W002` remaining Entitlement Review, unincluded End-of-Year Payment review wording (`W007`), and verified End-of-Year Payment via Other Payments reaching `Completed` without double-counting. |
+| `CR28–CR30` | Live browser verification of dynamic `#notice-reference-guidance` & `#leave-reference-guidance` banners, Calculation Details & Worksheet reference period display, `W012` Subtotal vs `W011` global hold, and `F018` HR Guidance + `F019` 9 static official reference links (`target="_blank"`, `rel="noopener noreferrer"`, zero external auto-loading, no change to amounts or `inputRevision`). |
+
+Pending manual Stage 6 verification remains unchanged: real OS system clipboard paste testing, manual `TC001–TC015` / `UAT001` walkthroughs, multi-viewport visual checks, and independent Hong Kong legal professional review.
