@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Stage 6.3.2 Automated End-to-End Acceptance Tests (AT01-AT16)</title>
+</head>
+<body>
+  <h1>Stage 6.3.2 Automated End-to-End Acceptance Tests</h1>
+  <pre id="results">Running tests...</pre>
+  <iframe id="app" hidden></iframe>
+
+  <script type="module">
+    import { ALL_REVIEW_SELECT_IDS } from "../application/data-dependencies.js";
+    import { createTestSession } from "./test-utils.js";
+
+    const frame = document.getElementById("app");
+    const results = document.getElementById("results");
+
+    frame.addEventListener("load", async () => {
+      const doc = frame.contentDocument;
+      const win = frame.contentWindow;
+      const { test, finish } = createTestSession(results);
+
+      win.confirm = () => true;
+
+      // Privacy / network spies for AC017 (installed before any user interaction)
+      let outboundRequests = 0;
+      const origFetch = win.fetch;
+      win.fetch = (...args) => {
+        outboundRequests += 1;
+        return origFetch.apply(win, args);
+      };
+      const origXhrOpen = win.XMLHttpRequest.prototype.open;
+      win.XMLHttpRequest.prototype.open = function (...args) {
+        outboundRequests += 1;
+        return origXhrOpen.apply(this, args);
+      };
+      if (win.navigator && typeof win.navigator.sendBeacon === "function") {
+        const origBeacon = win.navigator.sendBeacon.bind(win.navigator);
+        win.navigator.sendBeacon = (...args) => {
+          outboundRequests += 1;
+          return origBeacon(...args);
+        };
+      }
+
+      const writtenTexts = [];
+      Object.defineProperty(win.navigator, "clipboard", {
+        configurable: true,
+        get: () => ({
+          writeText(text) {
+            writtenTexts.push(text);
+            return Promise.resolve();
+          },
+        }),
+      });
+
+      function field(id) {
+        return doc.getElementById(id);
+      }
+
+      function setValue(id, value) {
+        const el = field(id);
+        el.value = value;
+        el.dispatchEvent(new win.Event("input", { bubbles: true }));
+        el.dispatchEvent(new win.Event("change", { bubbles: true }));
+      }
+
+      function setChecked(id, checked) {
+        const el = field(id);
+        el.checked = checked;
+        el.dispatchEvent(new win.Event("change", { bubbles: true }));
+      }
+
+      function clearAllReviewChecks() {
+        for (const id of ALL_REVIEW_SELECT_IDS) {
+          setValue(id, "no");
+        }
+      }
+
+      function resetClean() {
+        field("reset-form").click();
+      }
+
+      function fillBaselineFullMonth({
+        startDate = "2024-01-01",
+        terminationDate = "2026-12-31",
+        reason = "resignation",
+        probation = "no",
+        continuous = "yes",
+        monthlySalary = "20000",
+        payrollMonth = "2026-12",
+        salaryPaid = "0",
+        priorWages = "0",
+      } = {}) {
+        resetClean();
+        setValue("employment-start", startDate);
+        setValue("termination-date", terminationDate);
+        setValue("termination-reason", reason);
+        setValue("probation-status", probation);
+        setValue("continuous-contract", continuous);
+
+        setValue("monthly-basic-salary", monthlySalary);
+        setValue("final-payroll-month", payrollMonth);
+        setValue("payroll-period", "full");
+        setValue("salary-already-paid", salaryPaid);
+        setValue("previous-outstanding-wages", priorWages);
+
+        setValue("notice-paying-party", "none");
+
+        setValue("accrued-statutory-days", "0");
+        setValue("pro-rata-statutory-days", "0");
+        setValue("contractual-leave-days", "0");
+
+        setChecked("employment-verified", true);
+        setChecked("salary-verified", true);
+        if (Number(priorWages) > 0) {
+          setChecked("salary-overlap-verified", true);
+        }
+        setChecked("notice-verified", true);
+        setChecked("leave-entitlement-verified", true);
+        setChecked("contractual-leave-verified", true);
+        setChecked("other-payments-verified", true);
+        clearAllReviewChecks();
+      }
+
+      function flushMicrotasks() {
+        return new Promise((resolve) => setTimeout(resolve, 25));
+      }
+
+      try {
+        // AT01 (AC001): All 4 supported termination reasons complete cleanly; "other" triggers W011 global hold
+        const supportedReasons = [
+          "resignation",
+          "termination",
+          "contract-expiry",
+          "probation-termination",
+        ];
+        const allFourSupportedOk = supportedReasons.every((reason) => {
+          fillBaselineFullMonth({ reason });
+          field("calculate-payment").click();
+          return (
+            field("calculation-status").textContent === "Completed" &&
+            field("gross-total").textContent === "HK$20,000.00"
+          );
+        });
+        fillBaselineFullMonth({ reason: "other" });
+        field("calculate-payment").click();
+        const otherHeldByW011 =
+          field("calculation-status").textContent === "Review Required" &&
+          field("total-type").textContent === "No Calculable Amount" &&
+          field("gross-total").textContent === "—" &&
+          field("review-warnings").textContent.includes("W011");
+        test(
+          "AT01 - All 4 supported termination reasons calculate cleanly while 'other' triggers W011 global hold",
+          allFourSupportedOk && otherHeldByW011,
+        );
+
+        // AT02 (TC001, TC002, TC003, VC04): Full month ignoring disabled divisor, Partial Fixed 30, Full Paid zero
+        resetClean();
+        // Enter partial divisor first, then switch to Full Month (VC04)
+        setValue("employment-start", "2024-01-01");
+        setValue("termination-date", "2026-12-31");
+        setValue("termination-reason", "resignation");
+        setValue("probation-status", "no");
+        setValue("continuous-contract", "yes");
+        setValue("monthly-basic-salary", "20000");
+        setValue("final-payroll-month", "2026-12");
+        setValue("payroll-period", "partial");
+        setValue("proration-method", "custom");
+        setValue("proration-divisor", "0");
+        setValue("payroll-period", "full");
+        setValue("salary-already-paid", "0");
+        setValue("previous-outstanding-wages", "0");
+        setValue("notice-paying-party", "none");
+        setValue("accrued-statutory-days", "0");
+        setValue("pro-rata-statutory-days", "0");
+        setValue("contractual-leave-days", "0");
+        setChecked("employment-verified", true);
+        setChecked("salary-verified", true);
+        setChecked("notice-verified", true);
+        setChecked("leave-entitlement-verified", true);
+        setChecked("contractual-leave-verified", true);
+        setChecked("other-payments-verified", true);
+        clearAllReviewChecks();
+        field("calculate-payment").click();
+        const tc002AndVc04Ok =
+          field("calculation-status").textContent === "Completed" &&
+          field("result-prorated-salary").textContent === "HK$20,000.00" &&
+          field("gross-total").textContent === "HK$20,000.00";
+
+        // TC001: Partial month Fixed 30 (20,000 / 30 x 15; paid 0 => 10,000.00)
+        setValue("termination-date", "2026-12-15");
+        setValue("payroll-period", "partial");
+        setValue("proration-method", "fixed-30");
+        setValue("payable-days", "15");
+        setValue("proration-divisor", "30");
+        setValue("salary-already-paid", "0");
+        setChecked("employment-verified", true);
+        setChecked("salary-verified", true);
+        setChecked("proration-verified", true);
+        setChecked("notice-verified", true);
+        setChecked("leave-entitlement-verified", true);
+        setChecked("contractual-leave-verified", true);
+        setChecked("other-payments-verified", true);
+        clearAllReviewChecks();
+        field("calculate-payment").click();
+        const tc001Ok =
+          field("calculation-status").textContent === "Completed" &&
+          field("result-prorated-salary").textContent === "HK$10,000.00" &&
+          field("gross-total").textContent === "HK$10,000.00";
+
+        // TC003: Paid entire due basic salary => verified HK$0.00
+        fillBaselineFullMonth({ monthlySalary: "20000", salaryPaid: "20000" });
+        field("calculate-payment").click();
+        const tc003Ok =
+          field("calculation-status").textContent === "Completed" &&
+          field("result-prorated-salary").textContent === "HK$0.00" &&
+          field("gross-total").textContent === "HK$0.00";
+
+        test(
+          "AT02 - TC001 partial Fixed 30, TC002/VC04 full month ignoring inactive divisor, and TC003 full paid zero",
+          tc002AndVc04Ok && tc001Ok && tc003Ok,
+        );
+
+        // AT03 (TC010, VC05, VC13): Calendar Days 28/29/30/31, Feb divisor 31 & divisor 0 ERR004, Working Days verified/unverified
+        const calendarMonths = [
+          ["2026-02", "2026-02-28", "28", "14", "28000", "HK$14,000.00"],
+          ["2028-02", "2028-02-29", "29", "10", "29000", "HK$10,000.00"],
+          ["2026-04", "2026-04-30", "30", "15", "30000", "HK$15,000.00"],
+          ["2026-01", "2026-01-31", "31", "10", "31000", "HK$10,000.00"],
+        ];
+        const calendarMonthsOk = calendarMonths.every(([month, endDate, expectedDiv, days, sal, expectedAmt]) => {
+          fillBaselineFullMonth({ terminationDate: endDate, payrollMonth: month, monthlySalary: sal });
+          setValue("payroll-period", "partial");
+          setValue("proration-method", "calendar");
+          setValue("payable-days", days);
+          setValue("proration-divisor", "");
+          setChecked("salary-verified", true);
+          setChecked("proration-verified", true);
+          clearAllReviewChecks();
+          field("calculate-payment").click();
+          return (
+            field("calculation-status").textContent === "Completed" &&
+            field("result-prorated-salary").textContent === expectedAmt &&
+            field("detail-prorated-salary").textContent.includes(`÷ ${expectedDiv}`)
+          );
+        });
+
+        // Feb divisor 31 => ERR004; divisor 0 (TC010) => ERR004
+        fillBaselineFullMonth({ terminationDate: "2026-02-28", payrollMonth: "2026-02" });
+        setValue("payroll-period", "partial");
+        setValue("proration-method", "calendar");
+        setValue("payable-days", "14");
+        setValue("proration-divisor", "31");
+        setChecked("salary-verified", true);
+        setChecked("proration-verified", true);
+        clearAllReviewChecks();
+        field("calculate-payment").click();
+        const feb31Err =
+          field("calculation-status").textContent === "Error" &&
+          field("gross-total").textContent === "—" &&
+          field("review-warnings").textContent.includes("ERR004");
+
+        setValue("proration-method", "working");
+        setValue("proration-divisor", "0");
+        field("calculate-payment").click();
+        const tc010ZeroDivErr =
+          field("calculation-status").textContent === "Error" &&
+          field("gross-total").textContent === "—" &&
+          field("review-warnings").textContent.includes("ERR004");
+
+        // VC13: Working Days verified vs unverified (W009)
+        setValue("proration-divisor", "20");
+        setValue("payable-days", "10");
+        setChecked("salary-verified", true);
+        setChecked("proration-verified", false);
+        clearAllReviewChecks();
+        field("calculate-payment").click();
+        const workingUnverified =
+          field("calculation-status").textContent === "Review Required" &&
+          field("result-prorated-salary").textContent === "Review Required (—)" &&
+          field("review-warnings").textContent.includes("W009");
+        setChecked("proration-verified", true);
+        field("calculate-payment").click();
+        const workingVerified =
+          field("calculation-status").textContent === "Completed" &&
+          field("result-prorated-salary").textContent === "HK$10,000.00";
+
+        test(
+          "AT03 - VC05 Calendar Days 28/29/30/31, TC010/VC05 ERR004 divisors, and VC13 Working Days verification",
+          calendarMonthsOk && feb31Err && tc010ZeroDivErr && workingUnverified && workingVerified,
+        );
+
+        // AT04 (TC008, VC12): Custom proration 20.15 x 1/2 => RoundHalfUp 10.08; paid 10.07/10.08/10.09 & 10.001 ERR003
+        fillBaselineFullMonth({ monthlySalary: "20.15", terminationDate: "2026-12-15", payrollMonth: "2026-12" });
+        setValue("payroll-period", "partial");
+        setValue("proration-method", "custom");
+        setValue("payable-days", "1");
+        setValue("proration-divisor", "2");
+        setValue("proration-basis", "Verified synthetic half-period basis");
+        setValue("salary-already-paid", "10.07");
+        setChecked("salary-verified", true);
+        setChecked("proration-verified", true);
+        clearAllReviewChecks();
+        field("calculate-payment").click();
+        const paid1007 =
+          field("calculation-status").textContent === "Completed" &&
+          field("result-prorated-salary").textContent === "HK$0.01";
+
+        setValue("salary-already-paid", "10.08");
+        setChecked("salary-verified", true);
+        setChecked("proration-verified", true);
+        clearAllReviewChecks();
+        field("calculate-payment").click();
+        const paid1008 =
+          field("calculation-status").textContent === "Completed" &&
+          field("result-prorated-salary").textContent === "HK$0.00";
+
+        setValue("salary-already-paid", "10.09");
+        setChecked("salary-verified", true);
+        setChecked("proration-verified", true);
+        clearAllReviewChecks();
+        field("calculate-payment").click();
+        const tc008Overpayment =
+          field("calculation-status").textContent === "Review Required" &&
+          field("result-prorated-salary").textContent === "Review Required (—)" &&
+          field("review-warnings").textContent.includes("W018");
+
+        setValue("salary-already-paid", "10.001");
+        setChecked("salary-verified", true);
+        setChecked("proration-verified", true);
+        clearAllReviewChecks();
+        field("calculate-payment").click();
+        const threeDecimalRejected =
+          field("calculation-status").textContent === "Error" &&
+          field("gross-total").textContent === "—" &&
+          field("review-warnings").textContent.includes("ERR003");
+
+        test(
+          "AT04 - TC008/VC12 Round Half Up 10.08 boundary (0.01 / 0.00 / W018 overpayment) and 3-decimal currency rejection",
+          paid1007 && paid1008 && tc008Overpayment && threeDecimalRejected,
+        );
+
+        // AT05 (TC004, TC005, TC006, VC15, AC004): Probation none PILON, whole-month, fractional-month review, days & weeks PILON
+        fillBaselineFullMonth({
+          startDate: "2026-12-01",
+          terminationDate: "2026-12-15",
+          reason: "probation-termination",
+          probation: "yes",
+          monthlySalary: "0",
+        });
+        setValue("payroll-period", "partial");
+        setValue("proration-method", "calendar");
+        setValue("payable-days", "15");
+        setChecked("salary-verified", true);
+        setChecked("proration-verified", true);
+        clearAllReviewChecks();
+        field("calculate-payment").click();
+        const tc004ProbationNoPilon =
+          field("calculation-status").textContent === "Completed" &&
+          field("result-pilon").textContent === "Not Applicable";
+
+        // TC005: Employer PILON AMW 21,000 x 1 month => HK$21,000.00
+        fillBaselineFullMonth({ monthlySalary: "0" });
+        setValue("notice-paying-party", "employer");
+        setValue("notice-given", "yes");
+        setValue("notice-date", "2026-12-01");
+        setValue("notice-period-unit", "months");
+        setValue("outstanding-notice-months", "1");
+        setValue("average-monthly-wages", "21000");
+        setChecked("notice-verified", true);
+        setChecked("notice-wages-verified", true);
+        clearAllReviewChecks();
+        field("calculate-payment").click();
+        const tc005MonthlyPilon =
+          field("calculation-status").textContent === "Completed" &&
+          field("result-pilon").textContent === "HK$21,000.00" &&
+          field("gross-total").textContent === "HK$21,000.00";
+
+        // AC004: Fractional notice month => Review Required (no assumed 30-day conversion)
+        setValue("outstanding-notice-months", "0.5");
+        setChecked("notice-verified", true);
+        setChecked("notice-wages-verified", true);
+        clearAllReviewChecks();
+        field("calculate-payment").click();
+        const fractionalMonthReview =
+          field("calculation-status").textContent === "Review Required" &&
+          field("result-pilon").textContent === "Review Required (—)";
+
+        // TC006: Days notice ADW 700 x 7 normally payable days => HK$4,900.00
+        setValue("notice-period-unit", "days");
+        setValue("normally-payable-days", "7");
+        setValue("notice-average-daily-wages", "700");
+        setChecked("notice-verified", true);
+        setChecked("notice-wages-verified", true);
+        clearAllReviewChecks();
+        field("calculate-payment").click();
+        const tc006DailyPilon =
+          field("calculation-status").textContent === "Completed" &&
+          field("result-pilon").textContent === "HK$4,900.00";
+
+        // VC15: Weeks notice with 5 normally payable days x 700 => HK$3,500.00
+        setValue("notice-period-unit", "weeks");
+        setValue("normally-payable-days", "5");
+        setValue("notice-average-daily-wages", "700");
+        setChecked("notice-verified", true);
+        setChecked("notice-wages-verified", true);
+        clearAllReviewChecks();
+        field("calculate-payment").click();
+        const vc15WeeklyPilon =
+          field("calculation-status").textContent === "Completed" &&
+          field("result-pilon").textContent === "HK$3,500.00";
+
+        test(
+          "AT05 - TC004 probation Not Applicable, TC005 monthly PILON, fractional-month review, TC006 daily & VC15 weekly PILON",
+          tc004ProbationNoPilon && tc005MonthlyPilon && fractionalMonthReview && tc006DailyPilon && vc15WeeklyPilon,
+        );
+
+        // AT06 (TC012, TC013, TC014, AC011): Unverified wages W003, Employee PILON W006 no deduction, No-notice BR014
+        fillBaselineFullMonth({ monthlySalary: "10000" });
+        setValue("notice-paying-party", "employer");
+        setValue("notice-given", "yes");
+        setValue("notice-date", "2026-12-01");
+        setValue("notice-period-unit", "months");
+        setValue("outstanding-notice-months", "1");
+        setValue("average-monthly-wages", "21000");
+        setChecked("notice-verified", true);
+        setChecked("notice-wages-verified", false);
+        clearAllReviewChecks();
+        field("calculate-payment").click();
+        const tc012UnverifiedWages =
+          field("calculation-status").textContent === "Review Required" &&
+          field("result-pilon").textContent === "Review Required (—)" &&
+          field("review-warnings").textContent.includes("W003");
+
+        // TC014: No notice given (BR014) requires basis confirmation, then uses Termination Date reference
+        setValue("notice-given", "no");
+        setChecked("notice-verified", true);
+        setChecked("notice-wages-verified", true);
+        setChecked("notice-basis-verified", false);
+        clearAllReviewChecks();
+        field("calculate-payment").click();
+        const tc014NeedsBasis =
+          field("calculation-status").textContent === "Review Required" &&
+          field("result-pilon").textContent === "Review Required (—)";
+
+        setChecked("notice-basis-verified", true);
+        field("calculate-payment").click();
+        const tc014ConfirmedBr014 =
+          field("calculation-status").textContent === "Completed" &&
+          field("result-pilon").textContent === "HK$21,000.00" &&
+          field("detail-pilon").textContent.includes("BR014") &&
+          field("detail-pilon").textContent.includes("2025-12-01 to 2026-11-30");
+
+        // TC013 & AC011: Employee-payable PILON => W006, Gross preserved without deduction
+        setValue("notice-paying-party", "employee");
+        setChecked("notice-verified", true);
+        clearAllReviewChecks();
+        field("calculate-payment").click();
+        const tc013EmployeePilon =
+          field("calculation-status").textContent === "Review Required" &&
+          field("total-type").textContent === "Gross Final Payment" &&
+          field("gross-total").textContent === "HK$10,000.00" &&
+          field("result-pilon").textContent === "Not Applicable" &&
+          field("review-warnings").textContent.includes("W006");
+
+        test(
+          "AT06 - TC012 W003 unverified wages, TC014 no-notice BR014 basis gate, and TC013/AC011 W006 without deduction",
+          tc012UnverifiedWages && tc014NeedsBasis && tc014ConfirmedBr014 && tc013EmployeePilon,
+        );
+
+        // AT07 (TC007, AC005, VC15): Statutory AL 5 x 690 = 3,450 + Contractual AL 1 x 650 = 650, fractional days, verified 0 days blank rate
+        fillBaselineFullMonth({ monthlySalary: "0" });
+        setValue("accrued-statutory-days", "3");
+        setValue("pro-rata-statutory-days", "2");
+        setValue("leave-average-daily-wages", "690");
+        setValue("contractual-leave-days", "1");
+        setValue("contractual-daily-rate", "650");
+        setChecked("leave-entitlement-verified", true);
+        setChecked("leave-wages-verified", true);
+        setChecked("leave-overlap-verified", true);
+        setChecked("contractual-leave-verified", true);
+        setChecked("contractual-rate-verified", true);
+        clearAllReviewChecks();
+        field("calculate-payment").click();
+        const tc007SplitLeave =
+          field("calculation-status").textContent === "Completed" &&
+          field("result-statutory-leave").textContent === "HK$3,450.00" &&
+          field("result-contractual-leave").textContent === "HK$650.00" &&
+          field("result-annual-leave").textContent === "HK$4,100.00 (Display roll-up)" &&
+          field("gross-total").textContent === "HK$4,100.00";
+
+        // Fractional statutory leave days preserved (2.5 x 690 = 1,725.00)
+        setValue("accrued-statutory-days", "2.5");
+        setValue("pro-rata-statutory-days", "0");
+        setValue("contractual-leave-days", "0");
+        setChecked("leave-entitlement-verified", true);
+        setChecked("leave-wages-verified", true);
+        setChecked("contractual-leave-verified", true);
+        clearAllReviewChecks();
+        field("calculate-payment").click();
+        const fractionalLeaveOk =
+          field("calculation-status").textContent === "Completed" &&
+          field("result-statutory-leave").textContent === "HK$1,725.00" &&
+          field("result-contractual-leave").textContent === "HK$0.00";
+
+        // VC15: Verified 0 statutory leave days with blank rate => HK$0.00, no error
+        setValue("accrued-statutory-days", "0");
+        setValue("pro-rata-statutory-days", "0");
+        setChecked("leave-entitlement-verified", true);
+        clearAllReviewChecks();
+        field("calculate-payment").click();
+        const zeroLeaveBlankRateOk =
+          field("calculation-status").textContent === "Completed" &&
+          field("result-statutory-leave").textContent === "HK$0.00";
+
+        test(
+          "AT07 - TC007/AC005 separate statutory & contractual AL, fractional days preserved, and VC15 zero days with blank rate",
+          tc007SplitLeave && fractionalLeaveOk && zeroLeaveBlankRateOk,
+        );
+
+        // AT08 (TC009, VC02, VC09): Start > End ERR001, blank required fields with all boxes checked ERR002, Error precedence over Review
+        fillBaselineFullMonth({ startDate: "2026-12-31", terminationDate: "2026-01-01" });
+        setValue("severance-review", "yes"); // review present alongside error (VC09)
+        field("calculate-payment").click();
+        const tc009Err001 =
+          field("calculation-status").textContent === "Error" &&
+          field("gross-total").textContent === "—" &&
+          field("worksheet-total").textContent === "—" &&
+          field("copy-summary").disabled === true &&
+          field("review-warnings").textContent.includes("ERR001");
+
+        // VC02: Blank start date with checkbox checked => section unconfirmed & ERR002 on Calculate
+        fillBaselineFullMonth();
+        setValue("employment-start", "");
+        setChecked("employment-verified", true);
+        const blankStartNotConfirmed = field("progress-text").textContent !== "6 of 6 sections confirmed";
+        field("calculate-payment").click();
+        const vc02BlankStartErr =
+          field("calculation-status").textContent === "Error" &&
+          field("gross-total").textContent === "—" &&
+          field("copy-summary").disabled === true &&
+          field("review-warnings").textContent.includes("ERR002");
+
+        // VC02: Blank notice date with noticeGiven = "yes" => ERR002
+        fillBaselineFullMonth();
+        setValue("notice-paying-party", "employer");
+        setValue("notice-given", "yes");
+        setValue("notice-date", "");
+        setValue("notice-period-unit", "months");
+        setValue("outstanding-notice-months", "1");
+        setValue("average-monthly-wages", "20000");
+        setChecked("notice-verified", true);
+        setChecked("notice-wages-verified", true);
+        field("calculate-payment").click();
+        const vc02BlankNoticeDateErr =
+          field("calculation-status").textContent === "Error" &&
+          field("gross-total").textContent === "—" &&
+          field("review-warnings").textContent.includes("ERR002");
+
+        test(
+          "AT08 - TC009/VC09 ERR001 precedence over Review and VC02 ERR002 on blank required fields despite checked boxes",
+          tc009Err001 && blankStartNotConfirmed && vc02BlankStartErr && vc02BlankNoticeDateErr,
+        );
+
+        // AT09 (TC011, TC015, VC08): LSP W002 Subtotal, IR56G W010 Payment Release Gross, multi-scope reviews
+        fillBaselineFullMonth({ monthlySalary: "8000" });
+        setValue("long-service-review", "yes");
+        field("calculate-payment").click();
+        const tc011LspSubtotal =
+          field("calculation-status").textContent === "Review Required" &&
+          field("total-type").textContent === "Calculated Subtotal" &&
+          field("gross-total").textContent === "HK$8,000.00" &&
+          field("review-warnings").textContent.includes("W002");
+
+        setValue("long-service-review", "no");
+        setValue("tax-clearance", "yes");
+        field("calculate-payment").click();
+        const tc015TaxReleaseGross =
+          field("calculation-status").textContent === "Review Required" &&
+          field("total-type").textContent === "Gross Final Payment" &&
+          field("gross-total").textContent === "HK$8,000.00" &&
+          field("review-warnings").textContent.includes("W010");
+
+        setValue("deductions-review", "yes");
+        field("calculate-payment").click();
+        const vc08DedAndReleaseGross =
+          field("calculation-status").textContent === "Review Required" &&
+          field("total-type").textContent === "Gross Final Payment" &&
+          field("gross-total").textContent === "HK$8,000.00" &&
+          field("review-warnings").textContent.includes("W008") &&
+          field("review-warnings").textContent.includes("W010");
+
+        setValue("severance-review", "yes");
+        field("calculate-payment").click();
+        const vc08CombinedSubtotal =
+          field("calculation-status").textContent === "Review Required" &&
+          field("total-type").textContent === "Calculated Subtotal" &&
+          field("gross-total").textContent === "HK$8,000.00" &&
+          field("review-warnings").textContent.includes("W001") &&
+          field("review-warnings").textContent.includes("W008") &&
+          field("review-warnings").textContent.includes("W010");
+
+        test(
+          "AT09 - TC011 W002 Subtotal, TC015 W010 Payment Release Gross, and VC08 multi-scope review precedence",
+          tc011LspSubtotal && tc015TaxReleaseGross && vc08DedAndReleaseGross && vc08CombinedSubtotal,
+        );
+
+        // AT10 (VC07, AC018): All applicable verified zero => Completed HK$0.00; unanswered check blocks Completed
+        fillBaselineFullMonth({ monthlySalary: "0", salaryPaid: "0", priorWages: "0" });
+        field("calculate-payment").click();
+        const vc07VerifiedZeroCompleted =
+          field("calculation-status").textContent === "Completed" &&
+          field("total-type").textContent === "Gross Final Payment" &&
+          field("gross-total").textContent === "HK$0.00" &&
+          field("result-pilon").textContent === "Not Applicable";
+
+        setValue("end-of-year-review", "unsure");
+        field("calculate-payment").click();
+        const ac018UnsureBlocksCompleted =
+          field("calculation-status").textContent === "Review Required" &&
+          field("total-type").textContent === "Calculated Subtotal" &&
+          field("gross-total").textContent === "HK$0.00" &&
+          field("result-pilon").textContent === "Not Applicable";
+
+        test(
+          "AT10 - VC07/AC018 verified zero completes at HK$0.00 while unanswered/Unsure check prevents Completed",
+          vc07VerifiedZeroCompleted && ac018UnsureBlocksCompleted,
+        );
+
+        // AT11 (VC11): Duplicate Other Payments W014 + F001/F002 overlap W015 + AL overlap W016 end-to-end
+        fillBaselineFullMonth({ monthlySalary: "10000", priorWages: "1000" });
+        setChecked("salary-overlap-verified", false);
+        setValue("accrued-statutory-days", "2");
+        setValue("pro-rata-statutory-days", "1");
+        setValue("leave-average-daily-wages", "500");
+        setChecked("leave-entitlement-verified", true);
+        setChecked("leave-wages-verified", true);
+        setChecked("leave-overlap-verified", false);
+        field("add-payment").click();
+        field("add-payment").click();
+        field("add-payment").click();
+        const rows = [...doc.querySelectorAll(".other-payment-row")];
+        const fillRow = (row, name, amt, ver) => {
+          const n = row.querySelector(".payment-name");
+          const a = row.querySelector(".payment-amount");
+          const v = row.querySelector(".payment-verified");
+          n.value = name;
+          n.dispatchEvent(new win.Event("change", { bubbles: true }));
+          a.value = amt;
+          a.dispatchEvent(new win.Event("change", { bubbles: true }));
+          v.checked = ver;
+          v.dispatchEvent(new win.Event("change", { bubbles: true }));
+        };
+        fillRow(rows[0], "Bonus", "500", true);
+        fillRow(rows[1], "bonus", "500", true);
+        fillRow(rows[2], "Allowance", "300", true);
+        setChecked("leave-wages-verified", true);
+        setChecked("other-payments-verified", true);
+        setChecked("other-payments-overlap-verified", true);
+        clearAllReviewChecks();
+        field("calculate-payment").click();
+        const vc11HeldSubtotal =
+          field("calculation-status").textContent === "Review Required" &&
+          field("total-type").textContent === "Calculated Subtotal" &&
+          field("gross-total").textContent === "HK$300.00" &&
+          doc.querySelectorAll(".other-payment-row").length === 3 &&
+          field("review-warnings").textContent.includes("W014") &&
+          field("review-warnings").textContent.includes("W015") &&
+          field("review-warnings").textContent.includes("W016");
+
+        // Confirm overlaps & duplicate legitimate split => all lines contribute without deleting any rows
+        setChecked("salary-overlap-verified", true);
+        setChecked("leave-overlap-verified", true);
+        setChecked("other-payments-duplicates-verified", true);
+        field("calculate-payment").click();
+        const vc11ClearedComplete =
+          field("calculation-status").textContent === "Completed" &&
+          field("gross-total").textContent === "HK$13,800.00" &&
+          doc.querySelectorAll(".other-payment-row").length === 3;
+
+        test(
+          "AT11 - VC11 duplicate payments (W014) and cross-module overlaps (W015/W016) hold affected lines then clear cleanly",
+          vc11HeldSubtotal && vc11ClearedComplete,
+        );
+
+        // AT12 (VC14): Payroll month mismatch & Full Month employment-date mismatch hold F002 while keeping F001 in Subtotal
+        fillBaselineFullMonth({ monthlySalary: "10000", priorWages: "1000", payrollMonth: "2026-11" });
+        field("calculate-payment").click();
+        const vc14MonthMismatch =
+          field("calculation-status").textContent === "Review Required" &&
+          field("result-prorated-salary").textContent === "Review Required (—)" &&
+          field("result-outstanding-salary").textContent === "HK$1,000.00" &&
+          field("total-type").textContent === "Calculated Subtotal" &&
+          field("gross-total").textContent === "HK$1,000.00" &&
+          field("review-warnings").textContent.includes("W018");
+
+        fillBaselineFullMonth({ startDate: "2026-12-05", terminationDate: "2026-12-31", monthlySalary: "10000", priorWages: "1000" });
+        field("calculate-payment").click();
+        const vc14FullPeriodMismatch =
+          field("calculation-status").textContent === "Review Required" &&
+          field("result-prorated-salary").textContent === "Review Required (—)" &&
+          field("gross-total").textContent === "HK$1,000.00" &&
+          field("review-warnings").textContent.includes("W018");
+
+        test(
+          "AT12 - VC14 payroll-month and full-period employment-date mismatches hold F002 without mutating inputs",
+          vc14MonthMismatch && vc14FullPeriodMismatch,
+        );
+
+        // AT13 (W012 & W011): W012 probation/continuous unsure allows F001/F002 Subtotal while W011 holds all
+        fillBaselineFullMonth({ monthlySalary: "10000", priorWages: "500", probation: "unsure" });
+        field("calculate-payment").click();
+        const w012ProbationSubtotal =
+          field("calculation-status").textContent === "Review Required" &&
+          field("total-type").textContent === "Calculated Subtotal" &&
+          field("gross-total").textContent === "HK$10,500.00" &&
+          field("result-pilon").textContent === "Review Required (—)" &&
+          field("review-warnings").textContent.includes("W012");
+
+        setValue("special-circumstances", "unsure");
+        field("calculate-payment").click();
+        const w011UnsureGlobalHold =
+          field("calculation-status").textContent === "Review Required" &&
+          field("total-type").textContent === "No Calculable Amount" &&
+          field("gross-total").textContent === "—" &&
+          field("copy-summary").disabled === true;
+
+        test(
+          "AT13 - W012 permits verified F001/F002 into Subtotal while W011 conservatively holds all payments",
+          w012ProbationSubtotal && w011UnsureGlobalHold,
+        );
+
+        // AT14 (UAT001 Independent Literal Verification — VC01, AC007, AC008): Hardcoded expected literals only
+        resetClean();
+        setValue("employment-start", "2024-01-01");
+        setValue("termination-date", "2026-12-15");
+        setValue("termination-reason", "termination");
+        setValue("probation-status", "no");
+        setValue("continuous-contract", "yes");
+
+        setValue("monthly-basic-salary", "20000");
+        setValue("final-payroll-month", "2026-12");
+        setValue("payroll-period", "partial");
+        setValue("proration-method", "fixed-30");
+        setValue("payable-days", "15");
+        setValue("proration-divisor", "30");
+        setValue("salary-already-paid", "2000");
+        setValue("previous-outstanding-wages", "1000");
+
+        setValue("notice-paying-party", "employer");
+        setValue("notice-given", "yes");
+        setValue("notice-date", "2026-12-01");
+        setValue("notice-period-unit", "months");
+        setValue("outstanding-notice-months", "1");
+        setValue("average-monthly-wages", "21000");
+
+        setValue("accrued-statutory-days", "3");
+        setValue("pro-rata-statutory-days", "2");
+        setValue("leave-average-daily-wages", "690");
+        setValue("contractual-leave-days", "1");
+        setValue("contractual-daily-rate", "650");
+
+        field("add-payment").click();
+        field("add-payment").click();
+        const uatRows = [...doc.querySelectorAll(".other-payment-row")];
+        fillRow(uatRows[0], "Commission", "1500", true);
+        fillRow(uatRows[1], "Bonus", "2000", true);
+
+        for (const id of [
+          "employment-verified",
+          "proration-verified",
+          "salary-verified",
+          "salary-overlap-verified",
+          "notice-verified",
+          "notice-wages-verified",
+          "leave-entitlement-verified",
+          "leave-wages-verified",
+          "leave-overlap-verified",
+          "contractual-leave-verified",
+          "contractual-rate-verified",
+          "other-payments-verified",
+          "other-payments-overlap-verified",
+        ]) {
+          setChecked(id, true);
+        }
+        clearAllReviewChecks();
+        field("calculate-payment").click();
+
+        // Independent hardcoded expectations: F001=1000, F002=8000, F003=21000, F004=4100, F005=3500, Gross=37600
+        test(
+          "AT14 - UAT001 end-to-end matches independent hardcoded literals (1000+8000+21000+4100+3500 = 37600)",
+          field("calculation-status").textContent === "Completed" &&
+            field("total-type").textContent === "Gross Final Payment" &&
+            field("result-outstanding-salary").textContent === "HK$1,000.00" &&
+            field("result-prorated-salary").textContent === "HK$8,000.00" &&
+            field("result-pilon").textContent === "HK$21,000.00" &&
+            field("result-statutory-leave").textContent === "HK$3,450.00" &&
+            field("result-contractual-leave").textContent === "HK$650.00" &&
+            field("result-annual-leave").textContent === "HK$4,100.00 (Display roll-up)" &&
+            field("result-other-payments").textContent === "HK$3,500.00 (Display roll-up)" &&
+            field("gross-total").textContent === "HK$37,600.00" &&
+            field("worksheet-total").textContent === "HK$37,600.00" &&
+            field("detail-prorated-salary").textContent.includes("20000.00 × 15 ÷ 30") &&
+            field("review-warnings").textContent.includes("W005"),
+        );
+
+        // AT15 (VC10, VC16, AC014-AC016, F021): Copy subtotal, edit invalidates, Sample Data marker -> Reset clears all
+        setValue("severance-review", "yes");
+        field("calculate-payment").click();
+        writtenTexts.length = 0;
+        field("copy-summary").click();
+        await flushMicrotasks();
+        const subtotalCopyOk =
+          writtenTexts.length === 1 &&
+          writtenTexts[0].includes("Calculated Subtotal: HK$37,600.00") &&
+          writtenTexts[0].includes("W001") &&
+          writtenTexts[0].includes("Reference Only Disclaimer") &&
+          !writtenTexts[0].includes("Synthetic Sample Data");
+
+        setValue("monthly-basic-salary", "21000");
+        const invalidatedAfterEdit =
+          field("calculation-status").textContent === "Recalculation Required" &&
+          field("copy-summary").disabled === true;
+
+        resetClean();
+        field("load-sample-data").click();
+        field("calculate-payment").click();
+        writtenTexts.length = 0;
+        field("copy-summary").click();
+        await flushMicrotasks();
+        const sampleCopyOk =
+          writtenTexts.length === 1 &&
+          writtenTexts[0].includes("Synthetic Sample Data (UAT001)") &&
+          writtenTexts[0].includes("Gross Final Payment: HK$37,600.00");
+
+        resetClean();
+        const resetClearedAll =
+          field("sample-data-banner").hidden === true &&
+          field("progress-text").textContent === "0 of 6 sections confirmed" &&
+          field("copy-summary").disabled === true;
+
+        test(
+          "AT15 - VC10/VC16/AC014-AC016/F021 Copy subtotal, stale invalidation, sample marker and full Reset",
+          subtotalCopyOk && invalidatedAfterEdit && sampleCopyOk && resetClearedAll,
+        );
+
+        // AT16 (AC017): Zero outbound network transmission & zero persistent browser storage across full lifecycle
+        test(
+          "AT16 - AC017 zero outbound network requests, zero localStorage/sessionStorage/cookie writes, zero external auto-load",
+          outboundRequests === 0 &&
+            win.localStorage.length === 0 &&
+            win.sessionStorage.length === 0 &&
+            doc.cookie === "" &&
+            doc.querySelectorAll('script[src^="http"], link[href^="http"], iframe, img[src^="http"]').length === 0,
+        );
+      } catch (error) {
+        finish(error);
+        return;
+      }
+
+      finish();
+    });
+
+    frame.src = "../index.html";
+  </script>
+</body>
+</html>

@@ -263,4 +263,20 @@ Executed on 2026-12-16 with synthetic inputs via the manifest-verified runners (
 | `SF22–SF23` | Reusable `createUat001SampleFixture()` deep-clone immutability and exact `UAT001` synthetic values; `formatPaymentSummary` including the Synthetic Sample Data marker when active and omitting it on normal non-sample cases. |
 | `SD01–SD10` (`tests/sample-data.test.html`) | Blank-form one-click load without auto-calculation (`SD01`), Calculate yielding `Completed` / `HK$37,600.00` (`SD02`), leaf breakdown accuracy & display-only roll-ups (`SD03`), PILON & Statutory AL reference periods (`SD04`), Copy Summary synthetic marker (`SD05`), edit invalidation retaining modified sample marker until Reset (`SD06`), overwrite confirm & cancel safety (`SD07`), repeated load preventing duplicate rows (`SD08`), Clipboard in-flight lock blocking sample load (`SD09`), and Reset clearing sample banner, inputs, rows and restoring blank defaults (`SD10`). |
 
-Pending manual Stage 6 verification remains unchanged: real OS system clipboard paste testing, manual `TC001–TC015` / `UAT001` walkthroughs, multi-viewport visual checks, and independent Hong Kong legal professional review.
+## Stage 6.3.2 — Automated Acceptance Testing
+
+Executed on 2026-12-16 with synthetic inputs via the manifest-verified runners (`tests/test-manifest.mjs` updated alongside new E2E acceptance suite). Full item-by-item requirements traceability (`AC001–AC018`, `VC01–VC16`, `TC001–TC015`, `UAT001`) is documented in [ACCEPTANCE_REVIEW.md](ACCEPTANCE_REVIEW.md).
+
+| Check | Observed result |
+|---|---|
+| Node.js regression (`node tests/run-node-tests.mjs`) | **361/361** across 12 suites, exit 0 |
+| Chrome Headless regression (`node tests/run-chrome-tests.mjs`) | **506/506** across 19 suites, exit 0 (Clipboard API simulated) |
+| Runner protocol tests (`node --test tests/runner-protocol.test.mjs`) | **8/8**, exit 0 |
+
+### Added test coverage
+
+| Suite | Checks |
+|---|---|
+| `AT01–AT16` (`tests/acceptance-e2e.test.html`) | End-to-end real-form browser acceptance covering all 4 supported termination reasons + `"other"` `W011` (`AT01`), `TC001–TC003` & `VC04` (`AT02`), `VC05` Calendar Days 28/29/30/31, `TC010` `ERR004` & `VC13` Working Days (`AT03`), `TC008`/`VC12` Round Half Up `10.08` & overpayment (`AT04`), `TC004–TC006`/`VC15`/`AC004` PILON units & fractional-month review (`AT05`), `TC012–TC014`/`AC011` `W003`/`W006`/`BR014` (`AT06`), `TC007`/`AC005`/`VC15` separated & fractional AL + zero-day blank rate (`AT07`), `TC009`/`VC02`/`VC09` `ERR001`/`ERR002` error precedence (`AT08`), `TC011`/`TC015`/`VC08` `W002`/`W010`/multi-scope review (`AT09`), `VC07`/`AC018` verified zero vs unanswered check (`AT10`), `VC11` `W014`/`W015`/`W016` hold & clear (`AT11`), `VC14` payroll/date mismatch (`AT12`), `W012` Subtotal vs `W011` global hold (`AT13`), `UAT001` independent hardcoded literal check `1000+8000+21000+4100+3500 = 37600` (`AT14`), `VC10`/`VC16`/`AC014–AC016`/`F021` (`AT15`), and `AC017` zero outbound network & zero browser persistent storage (`AT16`). |
+
+Pending manual Stage 6 verification remains explicitly open (NOT marked passed): real OS system clipboard paste testing, manual `TC001–TC015` / `UAT001` walkthroughs, multi-viewport visual/UX checks, and independent Hong Kong legal professional review.

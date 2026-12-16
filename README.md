@@ -57,7 +57,7 @@ Then open `http://127.0.0.1:8000/index.html` in a modern desktop or mobile brows
 # Run all 12 JavaScript unit & application suites in Node.js (exits non-zero on failure)
 node tests/run-node-tests.mjs
 
-# Run all 18 browser test pages in Chrome Headless via an ephemeral local HTTP server
+# Run all 19 browser test pages in Chrome Headless via an ephemeral local HTTP server
 node tests/run-chrome-tests.mjs
 
 # Run the test runner's own protocol and timeout checks
@@ -78,6 +78,7 @@ Browser Copy Summary tests (`tests/copy-summary.test.html`) use a simulated Clip
 - [Business Rules](docs/BUSINESS_RULES.md)
 - [Legal Review & Software Control Record](docs/LEGAL_REVIEW.md)
 - [Validation & Result Contract](docs/VALIDATION_CONTRACT.md)
+- [Automated Acceptance Review & Traceability Matrix](docs/ACCEPTANCE_REVIEW.md)
 - [Test Cases & Regression Evidence](docs/TEST_CASES.md)
 - [Changelog](CHANGELOG.md)
 
