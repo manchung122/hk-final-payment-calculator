@@ -747,8 +747,16 @@
 
           <h3>Payment Breakdown</h3>
           <p id="worksheet-status" aria-live="polite">Awaiting Calculation</p>
+          <p class="table-scroll-hint" aria-hidden="true">
+            Scroll horizontally to view all worksheet columns &rarr;
+          </p>
 
-          <div class="table-container">
+          <div
+            class="table-container"
+            tabindex="0"
+            role="region"
+            aria-label="Final payment breakdown table"
+          >
             <table class="payment-worksheet">
               <thead>
                 <tr>
@@ -861,6 +869,20 @@
           </dl>
         </section>
 
+        <section class="summary-card" id="warnings-card" aria-live="polite">
+          <h2>Review &amp; Warnings</h2>
+
+          <ul id="review-warnings">
+            <li>Calculation has not been completed.</li>
+          </ul>
+
+          <p>
+            Reference only — gross amounts before applicable deductions. Net
+            final payment is not calculated; verify payment deadlines
+            independently.
+          </p>
+        </section>
+
         <section class="summary-card">
           <h2>Calculation Details</h2>
 
@@ -898,20 +920,6 @@
             <summary>Other Payments</summary>
             <div id="detail-other-payments"><p>Pending</p></div>
           </details>
-        </section>
-
-        <section class="summary-card" aria-live="polite">
-          <h2>Review &amp; Warnings</h2>
-
-          <ul id="review-warnings">
-            <li>Calculation has not been completed.</li>
-          </ul>
-
-          <p>
-            Reference only — gross amounts before applicable deductions. Net
-            final payment is not calculated; verify payment deadlines
-            independently.
-          </p>
         </section>
 
         <section class="summary-card" id="official-references">

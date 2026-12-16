@@ -127,7 +127,7 @@ function syncSampleDataBanner() {
   sampleDataBanner.hidden = false;
   sampleDataBanner.textContent = activeSampleData.modified
     ? `Synthetic Sample Data (${activeSampleData.caseId} — modified): Fictional employee data for demonstration and testing only. Use Reset Form to clear the sample marker.`
-    : `Synthetic Sample Data Loaded (${activeSampleData.caseId}): Fictional employee data for demonstration and testing only. Click Calculate Final Payment to compute, or Reset Form to clear.`;
+    : `Synthetic Sample Data (${activeSampleData.caseId}): Fictional employee data for demonstration and testing only. Use Reset Form to clear.`;
   paymentForm.dataset.sampleData = activeSampleData.caseId;
 }
 

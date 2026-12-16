@@ -79,6 +79,7 @@ Browser Copy Summary tests (`tests/copy-summary.test.html`) use a simulated Clip
 - [Legal Review & Software Control Record](docs/LEGAL_REVIEW.md)
 - [Validation & Result Contract](docs/VALIDATION_CONTRACT.md)
 - [Automated Acceptance Review & Traceability Matrix](docs/ACCEPTANCE_REVIEW.md)
+- [UI/UX & Responsive Design Review](docs/UI_UX_REVIEW.md)
 - [Test Cases & Regression Evidence](docs/TEST_CASES.md)
 - [Changelog](CHANGELOG.md)
 

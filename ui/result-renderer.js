@@ -330,7 +330,9 @@ const INITIAL_WORKSHEET_ITEMS = Object.freeze([
 export function renderInitialResultState({ root = document } = {}) {
   const doc = root.ownerDocument ?? root;
 
-  getEl(root, "total-type").textContent = "Not Calculated";
+  const totalTypeEl = getEl(root, "total-type");
+  totalTypeEl.textContent = "Not Calculated";
+  totalTypeEl.classList.remove("status-completed", "status-review", "status-error", "status-neutral");
   getEl(root, "gross-total").textContent = "—";
   const statusEl = getEl(root, "calculation-status");
   statusEl.textContent = "Awaiting Calculation";
@@ -425,6 +427,7 @@ export function renderStaleResult(
   const statusEl = getEl(root, "calculation-status");
 
   totalTypeEl.textContent = "Recalculation Required";
+  setStatusClass(totalTypeEl, "reviewRequired");
   grossTotalEl.textContent = "—";
   statusEl.textContent = "Recalculation Required";
   setStatusClass(statusEl, "reviewRequired");
@@ -498,7 +501,9 @@ export function renderCalculationFailure(
 ) {
   const doc = root.ownerDocument ?? root;
 
-  getEl(root, "total-type").textContent = "Calculation Blocked (Error)";
+  const totalTypeEl = getEl(root, "total-type");
+  totalTypeEl.textContent = "Calculation Blocked (Error)";
+  setStatusClass(totalTypeEl, "error");
   getEl(root, "gross-total").textContent = "—";
   const statusEl = getEl(root, "calculation-status");
   statusEl.textContent = "Error";
@@ -581,12 +586,18 @@ export function renderCalculationResult(
 
   if (isError) {
     totalTypeEl.textContent = "Calculation Blocked (Error)";
+    setStatusClass(totalTypeEl, "error");
     grossTotalEl.textContent = "—";
   } else if (result.total.label && result.total.amount !== null) {
     totalTypeEl.textContent = result.total.label;
+    setStatusClass(
+      totalTypeEl,
+      result.total.type === "calculatedSubtotal" ? "reviewRequired" : "completed",
+    );
     grossTotalEl.textContent = formatHkd(result.total.amount);
   } else {
     totalTypeEl.textContent = "No Calculable Amount";
+    setStatusClass(totalTypeEl, "reviewRequired");
     grossTotalEl.textContent = "—";
   }
 

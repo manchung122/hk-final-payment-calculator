@@ -162,12 +162,42 @@ select {
 }
 
 .sidebar nav a {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   padding: 10px 12px;
   border-radius: var(--radius-small);
   color: var(--color-text);
   text-decoration: none;
   font-weight: 500;
+}
+
+.sidebar nav a[data-section-status]::after {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 3px 6px;
+  border-radius: 999px;
+}
+
+.sidebar nav a[data-section-status="confirmed"]::after {
+  content: "✓";
+  background: #dcfce7;
+  color: var(--color-success);
+}
+
+.sidebar nav a[data-section-status="review"]::after {
+  content: "!";
+  background: #fef9c3;
+  color: var(--color-warning);
+}
+
+.sidebar nav a[data-section-status="error"]::after {
+  content: "×";
+  background: #fee2e2;
+  color: var(--color-error);
 }
 
 .sidebar nav a:hover,
@@ -411,8 +441,29 @@ button:disabled {
 }
 
 #total-type {
+  display: inline-block;
   font-size: 12px;
-  margin-bottom: 4px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: var(--color-muted);
+  margin-bottom: 8px;
+}
+
+#total-type.status-completed {
+  background: #dcfce7;
+  color: var(--color-success);
+}
+
+#total-type.status-review {
+  background: #fef9c3;
+  color: var(--color-warning);
+}
+
+#total-type.status-error {
+  background: #fee2e2;
+  color: var(--color-error);
 }
 
 #gross-total {
@@ -425,8 +476,28 @@ button:disabled {
 }
 
 #calculation-status {
+  display: inline-block;
   font-size: 12px;
   font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: #f8fafc;
+  border: 1px solid var(--color-border);
+}
+
+#calculation-status.status-completed {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+
+#calculation-status.status-review {
+  background: #fefce8;
+  border-color: #fde68a;
+}
+
+#calculation-status.status-error {
+  background: #fef2f2;
+  border-color: #fecaca;
 }
 
 .status-completed {
@@ -517,11 +588,22 @@ button:disabled {
   resize: vertical;
 }
 
-.payment-breakdown,
+.payment-breakdown {
+  display: grid;
+  grid-template-columns: minmax(110px, 1fr) auto;
+  gap: 8px 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+}
+
+.payment-breakdown dd {
+  font-size: 12.5px;
+}
+
 #employment-summary {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 12px;
+  grid-template-columns: minmax(140px, 190px) minmax(0, 1fr);
+  gap: 10px 16px;
   padding-top: 16px;
   border-top: 1px solid var(--color-border);
 }
@@ -577,9 +659,24 @@ details p {
    11. Final Payment Worksheet
    ======================================== */
 
+.table-scroll-hint {
+  display: none;
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-accent);
+}
+
 .table-container {
   overflow-x: auto;
   margin-bottom: 20px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+}
+
+.table-container:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 .payment-worksheet {
@@ -701,7 +798,20 @@ details p {
     width: 100%;
   }
 
-  #employment-summary,
+  .table-scroll-hint {
+    display: block;
+  }
+
+  #employment-summary {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  #employment-summary dd {
+    text-align: left;
+    margin-bottom: 8px;
+  }
+
   .payment-breakdown {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }

@@ -854,6 +854,67 @@
             doc.cookie === "" &&
             doc.querySelectorAll('script[src^="http"], link[href^="http"], iframe, img[src^="http"]').length === 0,
         );
+
+        // AT17 (Stage 6.4 UX-01/02/05): Warnings above Details, Gross vs Subtotal/Error badges, sidebar section indicators
+        const summaryCards = [...doc.querySelectorAll(".summary-panel > .summary-card")];
+        const warningsBeforeDetails =
+          summaryCards.length >= 3 &&
+          summaryCards[1].id === "warnings-card" &&
+          summaryCards[2].querySelector("h2")?.textContent.trim() === "Calculation Details";
+
+        resetClean();
+        const navLinks = ["#employment", "#salary", "#notice", "#annual-leave", "#other-payments", "#review"].map(
+          (href) => doc.querySelector(`.sidebar nav a[href="${href}"]`),
+        );
+        const blankAllReview = navLinks.every((a) => a?.dataset.sectionStatus === "review");
+        field("load-sample-data").click();
+        const loadedAllConfirmed = navLinks.every((a) => a?.dataset.sectionStatus === "confirmed");
+        field("calculate-payment").click();
+        const grossHasCompletedBadge =
+          field("total-type").textContent === "Gross Final Payment" &&
+          field("total-type").classList.contains("status-completed");
+
+        setValue("severance-review", "yes");
+        field("calculate-payment").click();
+        const subtotalHasReviewBadge =
+          field("total-type").textContent === "Calculated Subtotal" &&
+          field("total-type").classList.contains("status-review") &&
+          doc.querySelector('.sidebar nav a[href="#review"]').dataset.sectionStatus === "review";
+
+        setValue("employment-start", "2027-01-01");
+        field("calculate-payment").click();
+        const errorHasErrorBadge =
+          field("total-type").textContent === "Calculation Blocked (Error)" &&
+          field("total-type").classList.contains("status-error") &&
+          doc.querySelector('.sidebar nav a[href="#employment"]').dataset.sectionStatus === "error";
+
+        test(
+          "AT17 - Stage 6.4 UX: Warnings above Details, Gross/Subtotal/Error visual classes, and sidebar status badges",
+          warningsBeforeDetails &&
+            blankAllReview &&
+            loadedAllConfirmed &&
+            grossHasCompletedBadge &&
+            subtotalHasReviewBadge &&
+            errorHasErrorBadge,
+        );
+
+        // AT18 (Stage 6.4 UX-04 Accessibility): Focusable worksheet region, valid labels & aria-describedby, no page overflow
+        const tableContainer = doc.querySelector(".table-container");
+        const unlabeledInputs = [...doc.querySelectorAll("input, select, textarea")].filter(
+          (el) => !el.closest("template") && !(el.id && doc.querySelector(`label[for="${el.id}"]`)) && !el.closest("label"),
+        );
+        const brokenDescribedBy = [...doc.querySelectorAll("[aria-describedby]")].filter((el) =>
+          el.getAttribute("aria-describedby").trim().split(/\s+/).some((id) => !doc.getElementById(id)),
+        );
+        test(
+          "AT18 - Stage 6.4 Accessibility: focusable worksheet container, valid labels & aria-describedby, zero overflow",
+          tableContainer?.getAttribute("tabindex") === "0" &&
+            tableContainer?.getAttribute("role") === "region" &&
+            Boolean(tableContainer?.getAttribute("aria-label")) &&
+            unlabeledInputs.length === 0 &&
+            brokenDescribedBy.length === 0 &&
+            doc.documentElement.scrollWidth <= win.innerWidth + 1,
+        );
       } catch (error) {
         finish(error);
         return;

@@ -40,6 +40,6 @@ export const browserSuites = [
   { file: "tests/reset-invalidation.test.html", expectedIds: ids("RI", 16) },
   { file: "tests/copy-summary.test.html", expectedIds: ids("CS", 19) },
   { file: "tests/sample-data.test.html", expectedIds: ids("SD", 10) },
-  { file: "tests/acceptance-e2e.test.html", expectedIds: ids("AT", 16) },
+  { file: "tests/acceptance-e2e.test.html", expectedIds: ids("AT", 18) },
   { file: "tests/form-controls.debug.html", expectedIds: formControlIds },
 ];

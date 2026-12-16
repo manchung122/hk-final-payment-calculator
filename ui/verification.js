@@ -86,11 +86,44 @@ function syncRevisionAttribute() {
   form.dataset.inputRevision = String(revisionTracker.getRevision());
 }
 
+const SECTION_NAV_MAP = Object.freeze([
+  ["employment", "#employment"],
+  ["salary", "#salary"],
+  ["notice", "#notice"],
+  ["annualLeave", "#annual-leave"],
+  ["otherPayments", "#other-payments"],
+  ["review", "#review"],
+]);
+
+function updateSectionNavIndicators(sections) {
+  for (const [key, hash] of SECTION_NAV_MAP) {
+    const link = document.querySelector(`.sidebar nav a[href="${hash}"]`);
+    const section = sections?.[key];
+    if (!link || !section) {
+      continue;
+    }
+
+    const navStatus = section.confirmed
+      ? "confirmed"
+      : section.status === "error"
+        ? "error"
+        : "review";
+    link.dataset.sectionStatus = navStatus;
+    link.title =
+      navStatus === "confirmed"
+        ? "Section confirmed"
+        : navStatus === "error"
+          ? "Section has validation errors"
+          : "Section requires input or verification";
+  }
+}
+
 function updateVerificationProgress() {
   const data = readFormData();
   const workspace = validateWorkspace(data, { mode: "entry" });
 
   renderOtherPaymentsDuplicateReview(workspace.payments.otherPayments);
+  updateSectionNavIndicators(workspace.sections);
 
   const verifiedCount = Object.values(workspace.sections).filter(
     (section) => section.confirmed,

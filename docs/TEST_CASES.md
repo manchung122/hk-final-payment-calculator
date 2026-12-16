@@ -279,4 +279,20 @@ Executed on 2026-12-16 with synthetic inputs via the manifest-verified runners (
 |---|---|
 | `AT01–AT16` (`tests/acceptance-e2e.test.html`) | End-to-end real-form browser acceptance covering all 4 supported termination reasons + `"other"` `W011` (`AT01`), `TC001–TC003` & `VC04` (`AT02`), `VC05` Calendar Days 28/29/30/31, `TC010` `ERR004` & `VC13` Working Days (`AT03`), `TC008`/`VC12` Round Half Up `10.08` & overpayment (`AT04`), `TC004–TC006`/`VC15`/`AC004` PILON units & fractional-month review (`AT05`), `TC012–TC014`/`AC011` `W003`/`W006`/`BR014` (`AT06`), `TC007`/`AC005`/`VC15` separated & fractional AL + zero-day blank rate (`AT07`), `TC009`/`VC02`/`VC09` `ERR001`/`ERR002` error precedence (`AT08`), `TC011`/`TC015`/`VC08` `W002`/`W010`/multi-scope review (`AT09`), `VC07`/`AC018` verified zero vs unanswered check (`AT10`), `VC11` `W014`/`W015`/`W016` hold & clear (`AT11`), `VC14` payroll/date mismatch (`AT12`), `W012` Subtotal vs `W011` global hold (`AT13`), `UAT001` independent hardcoded literal check `1000+8000+21000+4100+3500 = 37600` (`AT14`), `VC10`/`VC16`/`AC014–AC016`/`F021` (`AT15`), and `AC017` zero outbound network & zero browser persistent storage (`AT16`). |
 
-Pending manual Stage 6 verification remains explicitly open (NOT marked passed): real OS system clipboard paste testing, manual `TC001–TC015` / `UAT001` walkthroughs, multi-viewport visual/UX checks, and independent Hong Kong legal professional review.
+## Stage 6.4 — UI/UX & Responsive Design Review
+
+Executed on 2026-12-16 in Google Chrome (`Chrome/159.0.8154.59`) across 6 viewports (`1920×1080`, `1440×900`, `1280×800`, `768×1024`, `390×844`, `320×568`) and 6 states (Blank, Sample Data, Completed, Review Required, Recalculation Required, Error). Full UX scores, screenshot findings and before/after evidence are documented in [UI_UX_REVIEW.md](UI_UX_REVIEW.md).
+
+| Check | Observed result |
+|---|---|
+| Node.js regression (`node tests/run-node-tests.mjs`) | **361/361** across 12 suites, exit 0 |
+| Chrome Headless regression (`node tests/run-chrome-tests.mjs`) | **508/508** across 19 suites, exit 0 (Clipboard API simulated) |
+| Runner protocol tests (`node --test tests/runner-protocol.test.mjs`) | **8/8**, exit 0 |
+
+### Added UI regression coverage
+
+| Suite | Checks |
+|---|---|
+| `AT17–AT18` (`tests/acceptance-e2e.test.html`) | `Review & Warnings` positioned immediately below `Payment Summary` above `Calculation Details` (`UX-01`), semantic badge classes distinguishing Gross (`status-completed`), Subtotal (`status-review`) and Error (`status-error`) (`UX-02`), sidebar per-section `data-section-status="confirmed|review|error"` indicators (`UX-05`), keyboard-focusable `.table-container` region (`UX-04`), zero unlabeled inputs, zero broken `aria-describedby`, and zero horizontal overflow. |
+
+Pending manual Stage 6 verification remains explicitly open (NOT marked passed): real OS system clipboard paste testing, physical mobile/tablet touch & screen-reader testing, live click-through of external official links, manual HR UAT walkthroughs, and independent Hong Kong legal professional review.
