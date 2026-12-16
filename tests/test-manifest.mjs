@@ -17,7 +17,7 @@ const sharedSuites = [
   ["other-review-validation", [...ids("OV", 22), ...ids("RV", 8)]],
   ["verification-dependencies", ids("VD", 27)],
   ["result-builder", ids("RB", 41)],
-  ["summary-formatter", ids("SF", 21)],
+  ["summary-formatter", ids("SF", 23)],
 ];
 
 const formControlIds = ["full", "partial"].flatMap(period =>
@@ -39,5 +39,6 @@ export const browserSuites = [
   { file: "tests/calculate-rendering.test.html", expectedIds: ids("CR", 30) },
   { file: "tests/reset-invalidation.test.html", expectedIds: ids("RI", 16) },
   { file: "tests/copy-summary.test.html", expectedIds: ids("CS", 19) },
+  { file: "tests/sample-data.test.html", expectedIds: ids("SD", 10) },
   { file: "tests/form-controls.debug.html", expectedIds: formControlIds },
 ];

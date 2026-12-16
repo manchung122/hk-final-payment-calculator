@@ -48,7 +48,13 @@ function acquireCopyInteractionLock(root) {
   const form = getEl(root, "final-payment-form");
   const lockedElements = [];
 
-  const candidateIds = ["copy-summary", "calculate-payment", "reset-form", "add-payment"];
+  const candidateIds = [
+    "copy-summary",
+    "calculate-payment",
+    "load-sample-data",
+    "reset-form",
+    "add-payment",
+  ];
   for (const id of candidateIds) {
     const el = getEl(root, id);
     if (el && !el.disabled) {
@@ -143,6 +149,7 @@ export async function copyPaymentSummary({
   snapshot,
   revisionTracker = null,
   version = "v0.8.0 Development",
+  sampleData = null,
   clipboard = typeof navigator !== "undefined" ? navigator.clipboard : null,
   timeoutMs = DEFAULT_CLIPBOARD_TIMEOUT_MS,
   root = document,
@@ -156,6 +163,7 @@ export async function copyPaymentSummary({
   const formatted = formatPaymentSummary(result, snapshot, {
     version,
     revisionTracker,
+    sampleData,
   });
 
   if (!formatted.ok) {

@@ -1,5 +1,6 @@
 import { ALL_REVIEW_SELECT_IDS } from "./application/data-dependencies.js";
 import { buildFinalPaymentResult } from "./application/result-builder.js";
+import { createUat001SampleFixture } from "./application/sample-data.js";
 import {
   clearCopyFeedback,
   copyPaymentSummary,
@@ -18,9 +19,11 @@ import {
   renderInitialResultState,
   renderStaleResult,
 } from "./ui/result-renderer.js";
+import { applySampleFixtureToForm } from "./ui/sample-loader.js";
 import {
   getInputRevisionTracker,
   initializeVerificationProgress,
+  notifySampleDataLoaded,
   resetVerificationState,
 } from "./ui/verification.js";
 
@@ -38,9 +41,13 @@ const paymentForm = document.getElementById("final-payment-form");
 
 const calculateButton = document.getElementById("calculate-payment");
 
+const loadSampleButton = document.getElementById("load-sample-data");
+
 const resetButton = document.getElementById("reset-form");
 
 const copySummaryButton = document.getElementById("copy-summary");
+
+const sampleDataBanner = document.getElementById("sample-data-banner");
 
 const versionLabel =
   document.querySelector(".app-header .version")?.textContent.trim() ||
@@ -103,6 +110,26 @@ function getCurrentSection() {
 
 let hasDisplayedResult = false;
 let latestSnapshot = null;
+let latestSampleData = null;
+let activeSampleData = null;
+
+function syncSampleDataBanner() {
+  if (!sampleDataBanner) {
+    return;
+  }
+  if (!activeSampleData?.active) {
+    sampleDataBanner.hidden = true;
+    sampleDataBanner.textContent = "";
+    delete paymentForm.dataset.sampleData;
+    return;
+  }
+
+  sampleDataBanner.hidden = false;
+  sampleDataBanner.textContent = activeSampleData.modified
+    ? `Synthetic Sample Data (${activeSampleData.caseId} — modified): Fictional employee data for demonstration and testing only. Use Reset Form to clear the sample marker.`
+    : `Synthetic Sample Data Loaded (${activeSampleData.caseId}): Fictional employee data for demonstration and testing only. Click Calculate Final Payment to compute, or Reset Form to clear.`;
+  paymentForm.dataset.sampleData = activeSampleData.caseId;
+}
 
 function hasEnteredData() {
   if (
@@ -149,20 +176,26 @@ function handleCalculate() {
   // S6-M05: Revoke previous result, snapshot, fallback and Copy eligibility at Calculate start.
   revisionTracker.clearCurrentResult();
   latestSnapshot = null;
+  latestSampleData = null;
   clearCopyFeedback();
 
   try {
     const snapshot = readFormData();
+    const sampleContext = activeSampleData?.active ? { ...activeSampleData } : null;
     const result = buildFinalPaymentResult(snapshot, {
       inputRevision: snapshotRevision,
       revisionTracker,
       autoAttach: false,
     });
 
-    const rendered = renderCalculationResult(result, snapshot, { revisionTracker });
+    const rendered = renderCalculationResult(result, snapshot, {
+      revisionTracker,
+      sampleData: sampleContext,
+    });
     if (!rendered || !revisionTracker.isResultCurrent(result)) {
       revisionTracker.clearCurrentResult();
       latestSnapshot = null;
+      latestSampleData = null;
       clearCopyFeedback();
       hasDisplayedResult = true;
       return;
@@ -172,16 +205,19 @@ function handleCalculate() {
     hasDisplayedResult = true;
     if (result.status !== "error" && !result.hasTechnicalError && !result.isStale) {
       latestSnapshot = snapshot;
+      latestSampleData = sampleContext;
       revisionTracker.attachResult(result);
       syncCopyAvailability(result, { revisionTracker });
     } else {
       revisionTracker.clearCurrentResult();
       latestSnapshot = null;
+      latestSampleData = null;
       clearCopyFeedback();
     }
   } catch (error) {
     revisionTracker.clearCurrentResult();
     latestSnapshot = null;
+    latestSampleData = null;
     clearCopyFeedback();
     hasDisplayedResult = true;
     renderCalculationFailure(
@@ -192,13 +228,39 @@ function handleCalculate() {
   }
 }
 
+function handleLoadSampleData() {
+  if (isCopyInFlight()) {
+    return;
+  }
+
+  if (
+    (hasEnteredData() || Boolean(activeSampleData?.active)) &&
+    !window.confirm(
+      "Load synthetic sample data (UAT001) and overwrite existing form inputs, verifications and calculation results?",
+    )
+  ) {
+    return;
+  }
+
+  const fixture = createUat001SampleFixture();
+  applySampleFixtureToForm(fixture);
+  activeSampleData = {
+    active: true,
+    caseId: fixture.caseId,
+    modified: false,
+    notice: fixture.notice,
+  };
+  syncSampleDataBanner();
+  notifySampleDataLoaded();
+}
+
 function handleReset() {
   if (isCopyInFlight()) {
     return;
   }
 
   if (
-    hasEnteredData() &&
+    (hasEnteredData() || Boolean(activeSampleData?.active)) &&
     !window.confirm(
       "Reset the form and clear all entered data, verifications and calculation results?",
     )
@@ -206,6 +268,9 @@ function handleReset() {
     return;
   }
 
+  activeSampleData = null;
+  latestSampleData = null;
+  syncSampleDataBanner();
   paymentForm.reset();
   clearOtherPayments();
   syncFormControls();
@@ -230,6 +295,7 @@ async function handleCopySummary() {
     snapshot: latestSnapshot,
     revisionTracker,
     version: versionLabel,
+    sampleData: latestSampleData,
   });
 }
 
@@ -247,11 +313,27 @@ function initializeApp() {
   const revisionTracker = getInputRevisionTracker();
   revisionTracker.subscribe(({ invalidated, source }) => {
     latestSnapshot = null;
+    latestSampleData = null;
     clearCopyFeedback();
     if (source === "reset") {
+      activeSampleData = null;
+      syncSampleDataBanner();
       hasDisplayedResult = false;
       renderInitialResultState();
       return;
+    }
+    if (source === "sampleData") {
+      hasDisplayedResult = false;
+      renderInitialResultState();
+      return;
+    }
+    if (activeSampleData?.active) {
+      activeSampleData = {
+        ...activeSampleData,
+        modified: true,
+        notice: `Synthetic Sample Data (${activeSampleData.caseId} — modified) — fictional employee data for demonstration and testing only; not a real payroll case.`,
+      };
+      syncSampleDataBanner();
     }
     if (invalidated || hasDisplayedResult) {
       hasDisplayedResult = false;
@@ -261,6 +343,11 @@ function initializeApp() {
 
   calculateButton.addEventListener("click", handleCalculate);
   calculateButton.disabled = false;
+
+  if (loadSampleButton) {
+    loadSampleButton.addEventListener("click", handleLoadSampleData);
+    loadSampleButton.disabled = false;
+  }
 
   resetButton.addEventListener("click", handleReset);
   resetButton.disabled = false;

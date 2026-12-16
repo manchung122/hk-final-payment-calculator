@@ -246,4 +246,21 @@ Executed on 2026-12-15 with synthetic inputs via the manifest-verified runners (
 | `OV22`, `RV08`, `RB41` | Other Payments & Review controls: no keyword-based legal inference on descriptions, supported-gross scope verification wording, `W001`/`W002` remaining Entitlement Review, unincluded End-of-Year Payment review wording (`W007`), and verified End-of-Year Payment via Other Payments reaching `Completed` without double-counting. |
 | `CR28–CR30` | Live browser verification of dynamic `#notice-reference-guidance` & `#leave-reference-guidance` banners, Calculation Details & Worksheet reference period display, `W012` Subtotal vs `W011` global hold, and `F018` HR Guidance + `F019` 9 static official reference links (`target="_blank"`, `rel="noopener noreferrer"`, zero external auto-loading, no change to amounts or `inputRevision`). |
 
+## Stage 6.3.1 — F021 Synthetic Sample Data
+
+Executed on 2026-12-16 with synthetic inputs via the manifest-verified runners (`tests/test-manifest.mjs` updated alongside new assertions).
+
+| Check | Observed result |
+|---|---|
+| Node.js regression (`node tests/run-node-tests.mjs`) | **361/361** across 12 suites, exit 0 |
+| Chrome Headless regression (`node tests/run-chrome-tests.mjs`) | **490/490** across 18 suites, exit 0 (Clipboard API simulated) |
+| Runner protocol tests (`node --test tests/runner-protocol.test.mjs`) | **8/8**, exit 0 |
+
+### Added test coverage
+
+| Suite | Checks |
+|---|---|
+| `SF22–SF23` | Reusable `createUat001SampleFixture()` deep-clone immutability and exact `UAT001` synthetic values; `formatPaymentSummary` including the Synthetic Sample Data marker when active and omitting it on normal non-sample cases. |
+| `SD01–SD10` (`tests/sample-data.test.html`) | Blank-form one-click load without auto-calculation (`SD01`), Calculate yielding `Completed` / `HK$37,600.00` (`SD02`), leaf breakdown accuracy & display-only roll-ups (`SD03`), PILON & Statutory AL reference periods (`SD04`), Copy Summary synthetic marker (`SD05`), edit invalidation retaining modified sample marker until Reset (`SD06`), overwrite confirm & cancel safety (`SD07`), repeated load preventing duplicate rows (`SD08`), Clipboard in-flight lock blocking sample load (`SD09`), and Reset clearing sample banner, inputs, rows and restoring blank defaults (`SD10`). |
+
 Pending manual Stage 6 verification remains unchanged: real OS system clipboard paste testing, manual `TC001–TC015` / `UAT001` walkthroughs, multi-viewport visual checks, and independent Hong Kong legal professional review.

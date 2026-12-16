@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>F021 Load Sample Data Integration Tests</title>
+</head>
+<body>
+  <h1>F021 Load Sample Data Integration Tests</h1>
+  <pre id="results">Running tests...</pre>
+  <iframe id="app" hidden></iframe>
+
+  <script type="module">
+    import { ALL_REVIEW_SELECT_IDS } from "../application/data-dependencies.js";
+    import { createTestSession } from "./test-utils.js";
+
+    const frame = document.getElementById("app");
+    const results = document.getElementById("results");
+
+    frame.addEventListener("load", async () => {
+      const doc = frame.contentDocument;
+      const win = frame.contentWindow;
+      const { test, finish } = createTestSession(results);
+
+      let confirmCalls = 0;
+      let nextConfirmResult = true;
+      win.confirm = () => {
+        confirmCalls += 1;
+        return nextConfirmResult;
+      };
+
+      let clipboardBehavior = "resolve";
+      let writtenTexts = [];
+      let pendingResolvers = [];
+
+      const simulatedClipboard = {
+        writeText(text) {
+          if (clipboardBehavior === "resolve") {
+            writtenTexts.push(text);
+            return Promise.resolve();
+          }
+          if (clipboardBehavior === "deferred") {
+            return new Promise((resolve) => {
+              pendingResolvers.push(() => {
+                writtenTexts.push(text);
+                resolve();
+              });
+            });
+          }
+          return Promise.resolve();
+        },
+      };
+
+      Object.defineProperty(win.navigator, "clipboard", {
+        configurable: true,
+        get: () => simulatedClipboard,
+      });
+
+      function field(id) {
+        return doc.getElementById(id);
+      }
+
+      function setValue(id, value) {
+        const el = field(id);
+        el.value = value;
+        el.dispatchEvent(new win.Event("change", { bubbles: true }));
+      }
+
+      function setChecked(id, checked) {
+        const el = field(id);
+        el.checked = checked;
+        el.dispatchEvent(new win.Event("change", { bubbles: true }));
+      }
+
+      function flushMicrotasks() {
+        return new Promise((resolve) => setTimeout(resolve, 25));
+      }
+
+      try {
+        // Verify blank form defaults are untouched before any sample load
+        const initialBlankDefaults =
+          field("sample-data-banner").hidden === true &&
+          field("progress-text").textContent === "0 of 6 sections confirmed" &&
+          ALL_REVIEW_SELECT_IDS.every((id) => field(id).value === "unsure") &&
+          field("copy-summary").disabled === true &&
+          field("load-sample-data").disabled === false;
+
+        // SD01: Blank form one-click load (no confirm dialog, no auto-calculate, banner shown)
+        confirmCalls = 0;
+        field("load-sample-data").click();
+        test(
+          "SD01 - Blank form one-click loads UAT001 without confirm dialog, shows synthetic marker, awaits Calculate",
+          initialBlankDefaults &&
+            confirmCalls === 0 &&
+            field("employment-start").value === "2024-01-01" &&
+            field("termination-date").value === "2026-12-15" &&
+            field("monthly-basic-salary").value === "20000" &&
+            field("progress-text").textContent === "6 of 6 sections confirmed" &&
+            field("sample-data-banner").hidden === false &&
+            field("sample-data-banner").textContent.includes("Synthetic Sample Data") &&
+            field("calculation-status").textContent === "Awaiting Calculation" &&
+            field("gross-total").textContent === "—" &&
+            field("copy-summary").disabled === true,
+        );
+
+        // SD02: Calculate after load yields Completed, Gross Final Payment HK$37,600.00
+        field("calculate-payment").click();
+        test(
+          "SD02 - Calculate on loaded UAT001 produces Completed and Gross Final Payment HK$37,600.00",
+          field("calculation-status").textContent === "Completed" &&
+            field("total-type").textContent === "Gross Final Payment" &&
+            field("gross-total").textContent === "HK$37,600.00" &&
+            field("worksheet-total-label").textContent === "Gross Final Payment" &&
+            field("worksheet-total").textContent === "HK$37,600.00" &&
+            field("copy-summary").disabled === false &&
+            field("review-warnings").textContent.includes("Synthetic Sample Data"),
+        );
+
+        // SD03: All payment breakdowns accurate with zero double-counting
+        const worksheetText = field("worksheet-items").textContent;
+        const worksheetRows = [...doc.querySelectorAll("#worksheet-items tr")];
+        test(
+          "SD03 - Payment breakdown items are accurate with display-only roll-ups and zero double-counting",
+          field("result-outstanding-salary").textContent === "HK$1,000.00" &&
+            field("result-prorated-salary").textContent === "HK$8,000.00" &&
+            field("result-pilon").textContent === "HK$21,000.00" &&
+            field("result-statutory-leave").textContent === "HK$3,450.00" &&
+            field("result-contractual-leave").textContent === "HK$650.00" &&
+            field("result-annual-leave").textContent === "HK$4,100.00 (Display roll-up)" &&
+            field("result-other-payments").textContent === "HK$3,500.00 (Display roll-up)" &&
+            worksheetRows.length === 7 &&
+            worksheetText.includes("Commission") &&
+            worksheetText.includes("Bonus"),
+        );
+
+        // SD04: PILON and Statutory Annual Leave reference periods are accurate
+        test(
+          "SD04 - PILON (Notice Date) and Statutory Annual Leave (Termination Date) reference periods display accurately",
+          field("notice-reference-guidance").textContent.includes("2026-12-01") &&
+            field("notice-reference-guidance").textContent.includes("2025-12-01 to 2026-11-30") &&
+            field("leave-reference-guidance").textContent.includes("2026-12-15") &&
+            field("leave-reference-guidance").textContent.includes("2025-12-01 to 2026-11-30") &&
+            field("detail-pilon").textContent.includes("2025-12-01 to 2026-11-30") &&
+            field("detail-statutory-leave").textContent.includes("2025-12-01 to 2026-11-30") &&
+            worksheetText.includes("2025-12-01 to 2026-11-30"),
+        );
+
+        // SD05: Copy Summary includes Synthetic Sample Data marker
+        writtenTexts = [];
+        clipboardBehavior = "resolve";
+        field("copy-summary").click();
+        await flushMicrotasks();
+        const copiedInitial = writtenTexts[0] ?? "";
+        test(
+          "SD05 - Copy Summary includes Synthetic Sample Data marker and exact HK$37,600.00 total",
+          writtenTexts.length === 1 &&
+            copiedInitial.includes("Synthetic Sample Data (UAT001)") &&
+            copiedInitial.includes("Gross Final Payment: HK$37,600.00") &&
+            copiedInitial.includes("2025-12-01 to 2026-11-30"),
+        );
+
+        // SD06: Editing input invalidates verification & old result while retaining sample marker until Reset
+        const revBeforeEdit = Number(field("final-payment-form").dataset.inputRevision);
+        setValue("monthly-basic-salary", "22000");
+        const revAfterEdit = Number(field("final-payment-form").dataset.inputRevision);
+        const invalidatedAfterEdit =
+          revAfterEdit > revBeforeEdit &&
+          field("salary-verified").checked === false &&
+          field("notice-wages-verified").checked === false &&
+          field("calculation-status").textContent === "Recalculation Required" &&
+          field("gross-total").textContent === "—" &&
+          field("copy-summary").disabled === true &&
+          field("sample-data-banner").hidden === false &&
+          field("sample-data-banner").textContent.includes("modified");
+        // Re-verify, recalculate, and copy — modified sample still carries sample marker
+        setChecked("salary-verified", true);
+        setChecked("proration-verified", true);
+        setChecked("salary-overlap-verified", true);
+        setChecked("notice-wages-verified", true);
+        setChecked("leave-wages-verified", true);
+        setChecked("contractual-rate-verified", true);
+        setChecked("other-payments-overlap-verified", true);
+        for (const id of ["end-of-year-review", "additional-entitlements-review", "deductions-review"]) {
+          setValue(id, "no");
+        }
+        field("calculate-payment").click();
+        writtenTexts = [];
+        field("copy-summary").click();
+        await flushMicrotasks();
+        const copiedModified = writtenTexts[0] ?? "";
+        test(
+          "SD06 - Editing loaded sample invalidates verifications/result while keeping Synthetic Sample Data marker until Reset",
+          invalidatedAfterEdit &&
+            field("gross-total").textContent === "HK$38,600.00" &&
+            copiedModified.includes("Synthetic Sample Data (UAT001 — modified)"),
+        );
+
+        // SD07: Existing data overwrite — Cancel preserves all state; Confirm overwrites and clears old result/Copy
+        const revBeforeCancel = Number(field("final-payment-form").dataset.inputRevision);
+        confirmCalls = 0;
+        nextConfirmResult = false;
+        field("load-sample-data").click();
+        const cancelPreserved =
+          confirmCalls === 1 &&
+          field("monthly-basic-salary").value === "22000" &&
+          field("gross-total").textContent === "HK$38,600.00" &&
+          Number(field("final-payment-form").dataset.inputRevision) === revBeforeCancel &&
+          field("copy-summary").disabled === false;
+
+        nextConfirmResult = true;
+        field("load-sample-data").click();
+        const confirmOverwrote =
+          confirmCalls === 2 &&
+          field("monthly-basic-salary").value === "20000" &&
+          field("calculation-status").textContent === "Awaiting Calculation" &&
+          field("gross-total").textContent === "—" &&
+          field("copy-summary").disabled === true &&
+          Number(field("final-payment-form").dataset.inputRevision) > revBeforeCancel;
+        test(
+          "SD07 - Overwrite prompt preserves state on Cancel and cleanly reloads & clears old result/Copy on Confirm",
+          cancelPreserved && confirmOverwrote,
+        );
+
+        // SD08: Repeated Load Sample Data never produces duplicate Other Payments rows
+        nextConfirmResult = true;
+        field("load-sample-data").click();
+        field("load-sample-data").click();
+        const rowsAfterReload = [...doc.querySelectorAll(".other-payment-row")];
+        const rowDescriptions = rowsAfterReload.map((r) => r.querySelector(".payment-name").value);
+        test(
+          "SD08 - Repeated Load Sample Data produces exactly two Other Payments rows with no duplication",
+          rowsAfterReload.length === 2 &&
+            rowDescriptions[0] === "Commission" &&
+            rowDescriptions[1] === "Bonus",
+        );
+
+        // SD09: Clipboard in-flight blocks Load Sample Data (disabled + handler guard) and restores after settle
+        field("calculate-payment").click();
+        const revDuringCopy = Number(field("final-payment-form").dataset.inputRevision);
+        clipboardBehavior = "deferred";
+        writtenTexts = [];
+        pendingResolvers = [];
+        confirmCalls = 0;
+        field("copy-summary").click();
+        await flushMicrotasks();
+        const loadDisabledInFlight = field("load-sample-data").disabled === true;
+        field("load-sample-data").click();
+        const unchangedInFlight =
+          confirmCalls === 0 &&
+          Number(field("final-payment-form").dataset.inputRevision) === revDuringCopy &&
+          field("gross-total").textContent === "HK$37,600.00" &&
+          pendingResolvers.length === 1;
+        pendingResolvers.shift()?.();
+        await flushMicrotasks();
+        const restoredAfterCopy =
+          field("load-sample-data").disabled === false &&
+          writtenTexts.length === 1;
+        clipboardBehavior = "resolve";
+        test(
+          "SD09 - Clipboard in-flight disables and blocks Load Sample Data, then restores it after completion",
+          loadDisabledInFlight && unchangedInFlight && restoredAfterCopy,
+        );
+
+        // SD10: Reset completely clears sample data, marker, dynamic rows and restores blank defaults
+        nextConfirmResult = true;
+        field("reset-form").click();
+        test(
+          "SD10 - Reset Form clears Synthetic Sample Data banner, inputs, rows and restores blank defaults",
+          field("sample-data-banner").hidden === true &&
+            field("sample-data-banner").textContent === "" &&
+            field("final-payment-form").dataset.sampleData === undefined &&
+            field("employment-start").value === "" &&
+            field("monthly-basic-salary").value === "" &&
+            doc.querySelectorAll(".other-payment-row").length === 0 &&
+            ALL_REVIEW_SELECT_IDS.every((id) => field(id).value === "unsure") &&
+            field("progress-text").textContent === "0 of 6 sections confirmed" &&
+            field("calculation-status").textContent === "Awaiting Calculation" &&
+            field("gross-total").textContent === "—" &&
+            field("copy-summary").disabled === true,
+        );
+      } catch (error) {
+        finish(error);
+        return;
+      }
+
+      finish();
+    });
+
+    frame.src = "../index.html";
+  </script>
+</body>
+</html>

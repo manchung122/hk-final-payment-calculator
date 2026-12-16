@@ -176,6 +176,15 @@ export function resetVerificationState() {
   updateVerificationProgress();
 }
 
+export function notifySampleDataLoaded() {
+  revisionTracker.markInputChanged({
+    source: "sampleData",
+    fieldId: "load-sample-data",
+  });
+
+  updateVerificationProgress();
+}
+
 // ========================================
 // Initialisation
 // ========================================

@@ -115,6 +115,7 @@ export function formatPaymentSummary(
     version = "v0.8.0 Development",
     revisionTracker = null,
     currentRevision = null,
+    sampleData = null,
   } = {},
 ) {
   const eligibility = isCopyEligible(result, { revisionTracker, currentRevision });
@@ -127,9 +128,16 @@ export function formatPaymentSummary(
   const statusLabel = RESULT_STATUS_LABELS[result.status] ?? result.status;
   const isSubtotal = result.total.type === "calculatedSubtotal";
 
+  const sampleNotice =
+    sampleData?.active === true
+      ? (sampleData.notice ||
+        "Synthetic Sample Data — fictional employee data for demonstration and testing only; not a real payroll case.")
+      : null;
+
   const lines = [
     `FinalPay HK — Final Payment Summary (${version})`,
     "============================================================",
+    ...(sampleNotice ? ["", `Data Source: ${sampleNotice}`] : []),
     "",
     "Employment Summary",
     `- Employment Start Date: ${emp.startDate ?? "—"}`,
@@ -209,6 +217,9 @@ export function formatPaymentSummary(
       : [MPF_SCOPE_NOTICE, ...(result.notices ?? [])];
 
   lines.push("", "Notices & Disclaimers");
+  if (sampleNotice) {
+    lines.push(`- [Sample Data] ${sampleNotice}`);
+  }
   for (const notice of notices) {
     lines.push(`- ${formatIssueLabel(notice)} ${notice.message}`);
   }

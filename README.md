@@ -16,6 +16,7 @@ Full-time monthly-paid Hong Kong employees (permanent, fixed-term and probationa
 - **F005** Manually verified Other Payments (individual accuracy verification, section completeness verification, duplicate-payment detection and core-module overlap control)
 - **F006** Gross Final Payment or qualified Calculated Subtotal (never Net Pay), with `W005` informational MPF scope notice, `inputRevision` stale-result protection, Reset Form and Copy Payment Summary
 - **F018 & F019** Inline/expandable HR Guidance (informational only; no automatic legal determination), date-only 12-month average wages reference period guidance, and 9 static, offline-safe Hong Kong official reference links (Labour Department, MPFA, IRD)
+- **F021** One-click synthetic sample data loader (`Load Sample Data (UAT001)`) with overwrite confirmation, persistent synthetic data marker in UI & Copy Summary until Reset, and full validation/`inputRevision` integration (fictional data only; zero storage or transmission)
 
 Average wages, leave entitlements, notice requirements, proration policy legality and other-payment eligibility are manually verified HR inputs. No automatic MPF, deductions, severance/long service payment, MPF offsetting, tax clearance or annual leave accrual. Special or uncertain cases are held in `Review Required`.
 
@@ -25,8 +26,8 @@ Strict separation of concerns using native browser ES Modules:
 
 - [index.html](index.html) & [styles.css](styles.css) — Hybrid Dashboard + Payroll Worksheet layout and responsive CSS design system (desktop, tablet, mobile).
 - [app.js](app.js) — Application entry point, section navigation, Calculate, Reset and Copy orchestration.
-- `ui/` — DOM input reading (`input-reader.js`), conditional field visibility (`form-controls.js`), dynamic Other Payments rows (`other-payments.js`), verification progress & dependency invalidation (`verification.js`), XSS-safe result rendering (`result-renderer.js`), and clipboard/manual-copy handling (`copy-summary.js`).
-- `application/` — DOM-decoupled validation (`validation-helpers.js`, `input-validation.js`, `notice-validation.js`, `annual-leave-validation.js`, `other-payments-validation.js`, `review-validation.js`, `cross-module-validation.js`), centralized dependency rules & `inputRevision` tracker (`data-dependencies.js`), workspace coordinator (`validation-coordinator.js`), Result Builder (`result-builder.js`), and plain-text summary formatter (`summary-formatter.js`).
+- `ui/` — DOM input reading (`input-reader.js`), conditional field visibility (`form-controls.js`), dynamic Other Payments rows (`other-payments.js`), synthetic sample loader (`sample-loader.js`), verification progress & dependency invalidation (`verification.js`), XSS-safe result rendering (`result-renderer.js`), and clipboard/manual-copy handling (`copy-summary.js`).
+- `application/` — DOM-decoupled validation (`validation-helpers.js`, `input-validation.js`, `notice-validation.js`, `annual-leave-validation.js`, `other-payments-validation.js`, `review-validation.js`, `cross-module-validation.js`), reusable synthetic sample fixture (`sample-data.js`), centralized dependency rules & `inputRevision` tracker (`data-dependencies.js`), workspace coordinator (`validation-coordinator.js`), Result Builder (`result-builder.js`), and plain-text summary formatter (`summary-formatter.js`).
 - `modules/` — Independent pure calculation, exact BigInt cent-precision monetary utilities and shared date-only utilities (`money.js`, `date-utils.js`, `validation.js`, `salary.js`, `notice.js`, `annual-leave.js`, `other-payments.js`, `final-payment.js`).
 - `tests/` — Unit, application-layer and browser integration test suites plus portable regression runners.
 - `docs/` — Requirements, Business Rules, Validation Contract and Test Cases.
@@ -56,7 +57,7 @@ Then open `http://127.0.0.1:8000/index.html` in a modern desktop or mobile brows
 # Run all 12 JavaScript unit & application suites in Node.js (exits non-zero on failure)
 node tests/run-node-tests.mjs
 
-# Run all 17 browser test pages in Chrome Headless via an ephemeral local HTTP server
+# Run all 18 browser test pages in Chrome Headless via an ephemeral local HTTP server
 node tests/run-chrome-tests.mjs
 
 # Run the test runner's own protocol and timeout checks

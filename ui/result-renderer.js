@@ -561,7 +561,7 @@ export function renderCalculationFailure(
 export function renderCalculationResult(
   result,
   snapshot,
-  { root = document, revisionTracker = null } = {},
+  { root = document, revisionTracker = null, sampleData = null } = {},
 ) {
   if (!result || result.isStale || (revisionTracker && !revisionTracker.isResultCurrent(result))) {
     renderStaleResult({
@@ -758,6 +758,16 @@ export function renderCalculationResult(
   const warningItems = [];
 
   warningItems.push(createTextElement(doc, "li", `${statusLabel}: ${result.message}`));
+
+  if (sampleData?.active === true) {
+    warningItems.push(
+      createTextElement(
+        doc,
+        "li",
+        `[Sample Data] ${sampleData.notice || "Synthetic Sample Data — fictional demonstration case only."}`,
+      ),
+    );
+  }
 
   for (const issue of result.issues) {
     warningItems.push(

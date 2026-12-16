@@ -6,6 +6,11 @@ import {
   getPilonAverageWagesReference,
   getStatutoryLeaveAverageWagesReference,
 } from "../modules/date-utils.js";
+import {
+  SAMPLE_DATA_NOTICE,
+  UAT001_SAMPLE_CASE_ID,
+  createUat001SampleFixture,
+} from "../application/sample-data.js";
 import { createInputRevisionTracker } from "../application/data-dependencies.js";
 import { buildFinalPaymentResult } from "../application/result-builder.js";
 import {
@@ -384,6 +389,55 @@ const cases = [
       out.text.includes("Average Wages Reference Guidance (Informational Only)") &&
       out.text.includes("2025-11-01 to 2026-10-31") &&
       out.text.includes("2025-12-01 to 2026-11-30");
+  }],
+  ["SF22", () => {
+    // F021: Reusable UAT001 fixture returns independent deep copies with exact synthetic values.
+    const a = createUat001SampleFixture();
+    const b = createUat001SampleFixture();
+    a.employment.startDate = "1999-01-01";
+    a.otherPayments.items[0].name = "Mutated";
+    return b.caseId === UAT001_SAMPLE_CASE_ID &&
+      b.isSyntheticSample === true &&
+      b.notice === SAMPLE_DATA_NOTICE &&
+      b.employment.startDate === "2024-01-01" &&
+      b.employment.terminationDate === "2026-12-15" &&
+      b.employment.terminationReason === "termination" &&
+      b.employment.probationStatus === "no" &&
+      b.employment.continuousContractStatus === "yes" &&
+      b.salary.monthlyBasicSalary === "20000" &&
+      b.salary.prorationMethod === "fixed-30" &&
+      b.salary.payableDays === "15" &&
+      b.salary.prorationDivisor === "30" &&
+      b.salary.salaryAlreadyPaid === "2000" &&
+      b.salary.previousOutstandingWages === "1000" &&
+      b.noticeDetails.noticeDate === "2026-12-01" &&
+      b.noticeDetails.averageMonthlyWages === "21000" &&
+      b.annualLeave.accruedStatutoryDays === "3" &&
+      b.annualLeave.proRataStatutoryDays === "2" &&
+      b.annualLeave.statutoryDailyRate === "690" &&
+      b.annualLeave.contractualLeaveDays === "1" &&
+      b.annualLeave.contractualDailyRate === "650" &&
+      b.otherPayments.items.length === 2 &&
+      b.otherPayments.items[0].name === "Commission" &&
+      b.otherPayments.items[0].amount === "1500" &&
+      b.otherPayments.items[1].name === "Bonus" &&
+      b.otherPayments.items[1].amount === "2000";
+  }],
+  ["SF23", () => {
+    // F021: Copy Summary includes Synthetic Sample Data marker when active and omits it otherwise.
+    const snap = makeUat001();
+    const res = buildFinalPaymentResult(snap);
+    const withSample = formatPaymentSummary(res, snap, {
+      sampleData: { active: true, caseId: "UAT001", notice: SAMPLE_DATA_NOTICE },
+    });
+    const withoutSample = formatPaymentSummary(res, snap);
+    return withSample.ok &&
+      withSample.text.includes("Synthetic Sample Data (UAT001)") &&
+      withSample.text.includes("[Sample Data]") &&
+      withSample.text.includes("Gross Final Payment: HK$37,600.00") &&
+      withoutSample.ok &&
+      !withoutSample.text.includes("Synthetic Sample Data") &&
+      !withoutSample.text.includes("[Sample Data]");
   }],
 ];
 

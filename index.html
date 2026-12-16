@@ -48,6 +48,14 @@
 
       <!-- Main Workspace -->
       <main class="workspace">
+        <div
+          id="sample-data-banner"
+          class="sample-data-banner"
+          role="status"
+          aria-live="polite"
+          hidden
+        ></div>
+
         <form id="final-payment-form" autocomplete="off">
           <!-- 01. Employment -->
           <section class="form-section" id="employment">
@@ -698,6 +706,10 @@
           <div class="form-actions">
             <button type="button" id="calculate-payment" disabled>
               Calculate Final Payment
+            </button>
+
+            <button type="button" id="load-sample-data" disabled>
+              Load Sample Data (UAT001)
             </button>
 
             <button type="button" id="reset-form" disabled>Reset Form</button>

@@ -59,6 +59,8 @@ Step 6.1.4 surfaces verified Custom Proration Basis in Calculation Details and F
 
 Stage 6.2.7 (Legal Review Remediation) refines the Global Employment Gate so that when only probation or continuous-contract status is `Unsure` (`W012`), independently verified `F001` and `F002` may form a `Calculated Subtotal` while `F003`/`F004` remain held and `Completed` is blocked (retaining full-hold behaviour for unverified employment and `W011`); adds pure date-only 12-month average wages reference period guidance (`modules/date-utils.js`) across input banners, Result Object, Calculation Details, Worksheet and Summary without fabricating missing/invalid periods or auto-computing AMW/ADW; delivers `F018` inline and expandable HR Guidance and `F019` static, offline-safe Official Reference Links; clarifies Other Payments supported-gross scope prohibition (no keyword inference) and unincluded End-of-Year Payment review wording; and records legal review findings in [LEGAL_REVIEW.md](LEGAL_REVIEW.md).
 
+Stage 6.3.1 delivers `F021` (`Load Sample Data (UAT001)`) via an independent synthetic fixture module (`application/sample-data.js`) and DOM loader (`ui/sample-loader.js`). Loading requires confirmation when existing data or results are present, clears prior results/rows/Copy eligibility, synchronizes controls, validation and `inputRevision` without bypassing validation or injecting precomputed results (requiring explicit Calculate), displays a persistent Synthetic Sample Data marker across UI and Copy Summary (retained across edits until Reset), is blocked during Clipboard in-flight operations, and never alters blank form defaults or stores/transmits data.
+
 Approved gap-analysis additions: Continuous Contract Status; Notice Given (Yes/No); Full/Partial Payroll Month; Salary Proration Verified; Average Wages Verified; Annual Leave Entitlements Verified; Tax Clearance Required; Special Termination Circumstances. Verification fields are independent, not assumed true. Continuous contract and other eligibility checks may be uncertain. Employee-payable PILON not deducted automatically. No name/HKID/employee ID required.
 
 ## Outputs
@@ -93,6 +95,7 @@ Could: F021 Sample Data; F022 Dark Mode; F023 Copy Detailed Calculation; F024 Pr
 | F018 Tooltips / HR Guidance | Should | Implemented (Stage 6.2.7 inline help & expandable HR guidance across Sections 01–06) | Verified in `CR30` (non-interfering with amounts/revision) | Manual UX & legal review pending |
 | F019 Official Links | Should | Implemented (Stage 6.2.7 static, offline-safe 9 official Hong Kong links card) | Verified in `CR30` (static hrefs, `noopener noreferrer`, zero external auto-load) | Manual link check in Stage 6 |
 | F020 Version Display | Should | Implemented (`v0.8.0 Development` in header, footer & Copy Summary) | Verified in `summary-formatter` & `copy-summary` | Manual check in Stage 6 |
+| F021 Sample Data | Could | Implemented (Stage 6.3.1 reusable synthetic `UAT001` fixture, overwrite confirmation, persistent banner & Copy marker) | Verified in `SF22–SF23` & `SD01–SD10` | Manual UX UAT pending |
 
 ## Acceptance criteria
 | ID | Expected behaviour |

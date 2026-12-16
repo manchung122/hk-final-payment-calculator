@@ -40,36 +40,49 @@ export function clearOtherPayments() {
   renderOtherPaymentsDuplicateReview({ duplicateGroups: [] });
 }
 
-export function initializeOtherPayments() {
+export function addOtherPaymentRow({
+  name = "",
+  amount = "",
+  verified = false,
+  focus = true,
+} = {}) {
   const container = document.getElementById("other-payment-items");
-
   const template = document.getElementById("other-payment-template");
-
   const addButton = document.getElementById("add-payment");
 
-  function addPaymentRow() {
-    const fragment = template.content.cloneNode(true);
+  const fragment = template.content.cloneNode(true);
+  const row = fragment.querySelector(".other-payment-row");
+  const removeButton = row.querySelector(".remove-payment");
+  const nameInput = row.querySelector(".payment-name");
+  const amountInput = row.querySelector(".payment-amount");
+  const verifiedCheckbox = row.querySelector(".payment-verified");
 
-    const row = fragment.querySelector(".other-payment-row");
+  nameInput.value = name;
+  amountInput.value = amount;
+  verifiedCheckbox.checked = verified === true;
 
-    const removeButton = row.querySelector(".remove-payment");
-
-    const nameInput = row.querySelector(".payment-name");
-
-    removeButton.addEventListener("click", () => {
-      row.remove();
-      updateOtherPaymentsControls();
-      addButton.focus();
-    });
-
-    container.appendChild(fragment);
-
+  removeButton.addEventListener("click", () => {
+    row.remove();
     updateOtherPaymentsControls();
+    addButton.focus();
+  });
 
+  container.appendChild(fragment);
+  updateOtherPaymentsControls();
+
+  if (focus) {
     nameInput.focus();
   }
 
-  addButton.addEventListener("click", addPaymentRow);
+  return row;
+}
+
+export function initializeOtherPayments() {
+  const addButton = document.getElementById("add-payment");
+
+  addButton.addEventListener("click", () => {
+    addOtherPaymentRow({ focus: true });
+  });
 
   addButton.disabled = false;
 

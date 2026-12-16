@@ -804,3 +804,20 @@ details p {
 .official-links-list a:hover {
   color: var(--color-primary);
 }
+
+/* ========================================
+   15. Synthetic Sample Data Banner (F021)
+   ======================================== */
+
+.sample-data-banner {
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  background: #eff6ff;
+  border: 1px solid #93c5fd;
+  border-left: 4px solid var(--color-accent);
+  border-radius: var(--radius-small);
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+}
