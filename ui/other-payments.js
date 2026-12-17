@@ -1,3 +1,5 @@
+import { applyStaticTranslations } from "./dom-i18n.js";
+
 export function renderOtherPaymentsDuplicateReview(result) {
   const container = document.getElementById("other-payments-duplicate-review");
   const confirmation = document.getElementById("other-payments-duplicates-verified");
@@ -60,6 +62,7 @@ export function addOtherPaymentRow({
   nameInput.value = name;
   amountInput.value = amount;
   verifiedCheckbox.checked = verified === true;
+  applyStaticTranslations(row);
 
   removeButton.addEventListener("click", () => {
     row.remove();

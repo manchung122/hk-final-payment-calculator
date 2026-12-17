@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en-HK">
+<head>
+  <meta charset="UTF-8" />
+  <title>Q84-01 Real Browser Language Detection Test</title>
+</head>
+<body>
+  <h1>Q84-01 Real Browser Language Detection Test</h1>
+  <pre id="results">Running test...</pre>
+  <iframe id="app" style="position: absolute; left: -9999px; width: 1280px; height: 800px; border: 0;"></iframe>
+
+  <script type="module">
+    import { createTestSession } from "./test-utils.js";
+
+    const params = new URLSearchParams(window.location.search);
+    const mode = params.get("case") || "en";
+    const frame = document.getElementById("app");
+    const results = document.getElementById("results");
+
+    frame.addEventListener("load", () => {
+      const { test, finish } = createTestSession(results);
+      try {
+        const doc = frame.contentDocument;
+        const win = frame.contentWindow;
+        const navLang = win.navigator.language || "";
+        const navLangs = Array.isArray(win.navigator.languages) ? [...win.navigator.languages] : [];
+        const resources = win.performance.getEntriesByType("resource");
+        const allLocalResources = resources.every((entry) => {
+          try {
+            return new URL(entry.name).origin === win.location.origin;
+          } catch {
+            return false;
+          }
+        });
+
+        if (mode === "en") {
+          const browserIsEn =
+            navLang.toLowerCase().startsWith("en") ||
+            navLangs.some((tag) => String(tag).toLowerCase().startsWith("en"));
+          test(
+            "LD01 - Real Chrome English preference initializes app in en-HK with zero external requests",
+            browserIsEn &&
+              doc.documentElement.lang === "en-HK" &&
+              doc.getElementById("lang-en").getAttribute("aria-pressed") === "true" &&
+              doc.getElementById("lang-zh").getAttribute("aria-pressed") === "false" &&
+              doc.querySelector("#employment h2").textContent === "Employment Information" &&
+              allLocalResources,
+          );
+        } else if (mode === "zh") {
+          const browserIsZh =
+            navLang.toLowerCase().startsWith("zh") ||
+            navLangs.some((tag) => String(tag).toLowerCase().startsWith("zh"));
+          test(
+            "LD02 - Real Chrome Chinese preference initializes app in zh-Hant-HK with zero external requests",
+            browserIsZh &&
+              doc.documentElement.lang === "zh-Hant-HK" &&
+              doc.getElementById("lang-zh").getAttribute("aria-pressed") === "true" &&
+              doc.getElementById("lang-en").getAttribute("aria-pressed") === "false" &&
+              doc.querySelector("#employment h2").textContent === "僱傭資料" &&
+              doc.getElementById("calculate-payment").textContent === "計算離職薪酬" &&
+              doc.querySelector('#severance-review option[value="unsure"]').textContent === "未能確定" &&
+              allLocalResources,
+          );
+        } else {
+          const browserIsUnsupported =
+            !navLang.toLowerCase().startsWith("en") &&
+            !navLang.toLowerCase().startsWith("zh") &&
+            navLangs.length > 0 &&
+            navLangs.every((tag) => {
+              const lower = String(tag).toLowerCase();
+              return !lower.startsWith("en") && !lower.startsWith("zh");
+            });
+          test(
+            "LD03 - Real Chrome unsupported preference falls back to en-HK with zero external requests",
+            browserIsUnsupported &&
+              doc.documentElement.lang === "en-HK" &&
+              doc.getElementById("lang-en").getAttribute("aria-pressed") === "true" &&
+              doc.getElementById("lang-zh").getAttribute("aria-pressed") === "false" &&
+              doc.querySelector("#employment h2").textContent === "Employment Information" &&
+              allLocalResources,
+          );
+        }
+
+        finish();
+      } catch (error) {
+        finish(error);
+      }
+    });
+
+    frame.src = "../index.html";
+  </script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 # Internationalization (i18n) Requirements & Architecture Plan
 
 > **Branch**: `feature/i18n` (branched from `main` / `v1.0.0` at `96b6b45`)
-> **Status**: Stage 8.3 Core Infrastructure Implemented (`i18n/` + unit tests only; production UI integration, calculation modules, validation policies, and Business Rules untouched)
+> **Status**: Stage 8.4 Static UI Localization Implemented (`i18n/` + `ui/dom-i18n.js` + header language switcher + 242 static `data-i18n*` bindings; dynamic validation, result details, and Copy Summary localization deferred to Stage 8.5+)
 
 ## 1. Objective
 
@@ -158,3 +158,36 @@ Add bilingual **English (`en-HK`)** and **Hong Kong Traditional Chinese (`zh-Han
   3. Localize application validation, Result Builder, domain errors (`modules/`), average wages reference guidance, and Copy Payment Summary formatter.
   4. Verify locale-specific official reference links (`F019`) against official Hong Kong government URLs (`I18N-AC15`).
   5. Execute bilingual E2E acceptance tests and 6-viewport responsive visual inspection (`I18N-AC17`).
+
+## 8. Stage 8.4 — Static UI Localization Record
+
+### 8.1 Implemented Static Translation Coverage
+
+- **Dictionaries (`i18n/en-hk.js`, `i18n/zh-hant-hk.js`)**: Expanded to **215** keys per locale (100% key parity, 100% `{placeholder}` parameter parity, `Object.freeze`, dot-separated `camelCase` naming).
+- **Source Review Terminology Updates Applied**:
+  - `Completed` → `計算完成`
+  - `Synthetic Sample Data` → `虛構示範資料`
+  - `Unsure` → `未能確定`
+  - Synthetic Sample Data payment descriptions (`"Commission"`, `"Bonus"`) remain unchanged as user-entered values.
+  - Stage 8.4.1 legal guidance refinements: `salary.guidanceItem2Body` covers both late-paid and unpaid overdue wages in both languages; `review.guidanceItem1Body` distinguishes redundancy dismissal / non-renewal from lay-off and replaces misleading `豁免安排` with accurate non-retrospective pre-transition MPF offsetting terminology (`轉制前的強積金「對沖」安排（不具追溯力）`).
+- **Static DOM Bindings (`index.html`)**: **242** `data-i18n*` bindings across **204** unique keys covering `<title>`, header subtitle/version, language switcher `aria-label`, sidebar navigation & headings, all 6 form sections (headings, intros, labels, `<option>` display text, placeholders, static `<small>` help, `F018` HR Guidance disclosures, verification checkbox labels), `<template id="other-payment-template">` dynamic row labels, action buttons, worksheet static headings/columns/disclaimers/manual-copy label, right-panel static headings/labels/disclaimers, `F019` official link labels (preserving verified `href`/`target`/`rel`), and footer.
+- **Static DOM Localization Module (`ui/dom-i18n.js`)**:
+  - `applyStaticTranslations(root)`: Synchronizes `document.documentElement.lang` and updates `[data-i18n]`, `[data-i18n-placeholder]`, `[data-i18n-aria-label]`, and `[data-i18n-title]` strictly via `textContent` / `setAttribute` (zero `innerHTML`).
+  - **Missing-key fail-safe**: Checks `hasTranslation(key)` before writing; missing keys never overwrite existing static warnings or labels with `"—"`.
+  - **Interactive-child guard**: Never overwrites `textContent` on elements containing nested `input`, `select`, `textarea`, `button`, or `a`.
+  - `initializeLanguageSwitcher(...)`: Runs `detectBrowserLocale()`, binds `#lang-en` / `#lang-zh`, syncs `aria-pressed` & `.active`, blocks switching while `isCopyInFlight()`, and invokes `clearObsoleteCopyNotice()` on locale switch.
+
+### 8.2 State Preservation Mechanisms
+
+- Language switching never reloads the page, never dispatches `input`/`change` events, never mutates `inputRevision`, and never triggers recalculation.
+- Preserved across `en-HK` ↔ `zh-Hant-HK`: all form values, dynamic Other Payments rows, verification checkboxes, Review Checklist answers, Verification Progress (`#progress-text` & `<progress>`), active navigation section, expanded/collapsed `<details>`, Sample Data banner/modified state, current valid Result Object, and Copy eligibility.
+- `clearObsoleteCopyNotice()` (`ui/copy-summary.js`) clears `#copy-status` and `#manual-copy-container` on language switch without disabling `#copy-summary` or invalidating the calculation result.
+- `Reset Form` preserves the currently active locale; page reload re-runs `detectBrowserLocale()` with zero persistent storage.
+- `acquireCopyInteractionLock()` (`ui/copy-summary.js`) disables `#lang-en` and `#lang-zh` during `copyInFlight` and restores them automatically on completion/timeout.
+
+### 8.3 Remaining Untranslated Content (Deferred to Stage 8.5+)
+
+- Dynamic Verification Progress text (`ui/verification.js`), sidebar status tooltips (`nav.tooltip.*`), and dynamic average-wages reference banners (`modules/date-utils.js`).
+- Dynamic validation error & review messages (`application/*-validation.js`), domain errors propagated from `modules/`, and Result Object rendering (status badges, formulas, calculation steps, worksheet rows, warnings, Sample Data banner, duplicate-row notice).
+- `Copy Payment Summary` plain-text formatting (`application/summary-formatter.js`) and clipboard status messages (`ui/copy-summary.js`), plus `window.confirm` dialogs (`app.js`).
+- Locale-specific official reference link URL verification (`I18N-AC15`).

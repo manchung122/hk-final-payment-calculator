@@ -183,6 +183,10 @@ export function createI18n(options = {}) {
     return true;
   }
 
+  function hasTranslation(key) {
+    return resolveTemplate(dictionaries, activeLocale, key) !== null;
+  }
+
   function t(key, params) {
     const template = resolveTemplate(dictionaries, activeLocale, key);
     if (template === null) {
@@ -194,6 +198,7 @@ export function createI18n(options = {}) {
   return Object.freeze({
     getLocale,
     setLocale,
+    hasTranslation,
     t,
   });
 }
@@ -216,6 +221,16 @@ export function getLocale() {
  */
 export function setLocale(locale) {
   return defaultInstance.setLocale(locale);
+}
+
+/**
+ * Check whether a translation key resolves in the active locale or en-HK fallback dictionary.
+ * Prevents static DOM localization from replacing missing warnings or labels with a dash.
+ * @param {string} key
+ * @returns {boolean}
+ */
+export function hasTranslation(key) {
+  return defaultInstance.hasTranslation(key);
 }
 
 /**

@@ -186,8 +186,8 @@ session.test(
   setLocale("zh-Hant-HK");
   const zhMatch =
     t("common.choice.yes") === "是" &&
-    t("common.choice.unsure") === "不確定" &&
-    t("status.completed") === "已完成" &&
+    t("common.choice.unsure") === "未能確定" &&
+    t("status.completed") === "計算完成" &&
     t("status.reviewRequired") === "須人工覆核" &&
     t("summary.grossFinalPayment") === "離職應付款項總額（扣減前）" &&
     t("summary.calculatedSubtotal") === "已計算小計";
@@ -233,7 +233,7 @@ session.test(
     t("progress.sectionsConfirmed", { confirmed: 4, total: 6 }) === "已確認 4 / 6 個部分" &&
     t("otherPayments.duplicate.pending", { rows: "1, 2" }) ===
       "第 1, 2 列可能存在重複付款項目，須由人力資源部確認。" &&
-    t("sample.banner.loaded", { caseId: "UAT001" }).includes("模擬示例資料（UAT001）");
+    t("sample.banner.loaded", { caseId: "UAT001" }).includes("虛構示範資料（UAT001）");
 
   session.test(
     "I18N14 - Named placeholder interpolation works across both locales",

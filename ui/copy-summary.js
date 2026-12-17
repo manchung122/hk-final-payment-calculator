@@ -54,6 +54,8 @@ function acquireCopyInteractionLock(root) {
     "load-sample-data",
     "reset-form",
     "add-payment",
+    "lang-en",
+    "lang-zh",
   ];
   for (const id of candidateIds) {
     const el = getEl(root, id);
@@ -104,6 +106,11 @@ function writeClipboardWithTimeout(clipboard, text, timeoutMs) {
       clearTimeout(timerId);
     }
   });
+}
+
+export function clearObsoleteCopyNotice({ root = document } = {}) {
+  setCopyStatus(root, "");
+  hideManualCopy(root);
 }
 
 export function clearCopyFeedback({ root = document } = {}) {

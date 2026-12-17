@@ -330,3 +330,38 @@ Executed on 2026-12-17 on local branch `feature/i18n` (version remains `v1.0.0 P
 - `I18N09–I18N11`: `isSupportedLocale`, bidirectional in-memory `setLocale`/`getLocale`, and deterministic rejection of unsupported locale values without corrupting active state.
 - `I18N12–I18N19`: Bilingual lookup, `en-HK` fallback dictionary resolution (`createI18n`), named placeholder interpolation, numeric `0` and `""` preservation, safe `"—"` fallback for missing/invalid/prototype keys and parameters (no raw key or `{param}` exposure), single-pass non-executing interpolation, and zero DOM/state side effects.
 - `I18N20–I18N24`: 100% key parity (18/18 keys), 100% interpolation parameter parity, `camelCase` namespace convention, zero persistent storage writes (`localStorage`/`sessionStorage`/cookies), and zero network requests.
+
+## Stage 8.4 — Static UI Localization (`feature/i18n`, Development)
+
+Executed on 2026-12-17 on local branch `feature/i18n` (version remains `v1.0.0 Portfolio Release`; `tests/run-chrome-tests.mjs` passes `--accept-lang=en-HK` for deterministic cross-OS baseline execution while `tests/i18n-static-ui.test.html` tests English, Chinese, unsupported fallback, and live bidirectional switching).
+
+| Check | Existing Baseline | New Stage 8.4 Tests | Combined Total |
+|---|---|---|---|
+| Node.js (`node tests/run-node-tests.mjs`) | **385/385** (13 suites) | — (3 approved terminology expectations aligned in `I18N12`/`I18N14`) | **385/385** (13 suites, exit 0) |
+| Chrome Headless (`node tests/run-chrome-tests.mjs`) | **532/532** (20 suites) | **18/18** (`tests/i18n-static-ui.test.html`, `UI84-01–UI84-18`) | **550/550** (21 suites, exit 0) |
+| Runner protocol (`node --test tests/runner-protocol.test.mjs`) | **8/8** | — | **8/8** (exit 0) |
+| 6-Viewport Bilingual Responsive Check (`1920×1080` to `320×568`, `en-HK` & `zh-Hant-HK`) | — | **12/12** exact viewport checks | **12/12** (exit 0) |
+
+### Added test coverage (`UI84-01–UI84-18`)
+
+- `UI84-01–UI84-03`: Initial English (`["en-US"]`), Chinese (`["zh-HK"]`), and unsupported (`["fr-FR", "ja-JP"]`) browser preference detection & `html[lang]` sync.
+- `UI84-04–UI84-06`: Live bidirectional switching without reload, static DOM translation across all sections/options/attributes/disclaimers, and invariance of DOM IDs, `<option value>`, and official link attributes.
+- `UI84-07–UI84-12`: Preservation of form values, dynamic Other Payments rows (`Commission`/`Bonus` intact + localized row labels), verification checkboxes, Review Checklist answers, Verification Progress, active section, expanded `<details>`, Sample Data marker, `inputRevision` (zero form events), valid `HK$37,600.00` result & Copy eligibility, while clearing obsolete `#copy-status` and manual-copy fallback.
+- `UI84-13–UI84-18`: `Reset Form` locale preservation, Clipboard `copyInFlight` lock disabling/restoring `#lang-en`/`#lang-zh`, 100% static binding resolution + missing-key fail-safe (preserving existing warning text instead of `"—"`), zero persistent storage writes, zero network requests, and keyboard/ARIA accessibility.
+
+### Stage 8.4.1 — Targeted Quality Improvements (`Q84-01`–`Q84-06` & Legal Wording)
+
+Executed on 2026-12-17 on `feature/i18n`:
+
+| Check | Stage 8.4 Baseline | Stage 8.4.1 Added / Hardened | Combined Total |
+|---|---|---|---|
+| Node.js (`node tests/run-node-tests.mjs`) | **385/385** (13 suites) | — | **385/385** (13 suites, exit 0) |
+| Chrome Headless (`node tests/run-chrome-tests.mjs`) | **550/550** (21 suites; `UI84-11/14/16/17/18` hardened) | **3/3** (`LD01–LD03` real-Chrome `--accept-lang` detection) | **553/553** (24 suites, exit 0) |
+| Runner protocol (`node --test tests/runner-protocol.test.mjs`) | **8/8** | — | **8/8** (exit 0) |
+
+- `Q84-01` (`LD01–LD03`, `tests/i18n-locale-detection.test.html`): Real Chrome `--accept-lang=en-US`, `--accept-lang=zh-HK`, and `--accept-lang=fr-FR,ja-JP` initial load against live `index.html` verifying `navigator.language`/`navigator.languages`, `html[lang]`, switcher state, static UI translation, and local-only resources.
+- `Q84-02` (`UI84-11`): Direct `inputRevision` (`dataset.copyRevision`) and canonical summary text equality before/after switching with zero form events and no debug APIs.
+- `Q84-03` (`UI84-14`): Clipboard lock and restoration across success, `NotAllowedError` rejection, and `30ms` timeout, plus obsolete status/fallback cleanup without invalidating results.
+- `Q84-04` (`UI84-16`): `Storage.prototype` (`setItem`/`removeItem`/`clear`) and `document.cookie` setter spies with pre-seeded sentinels detecting overwrite attempts.
+- `Q84-05` (`UI84-17` & `LD01–LD03`): Performance resource origin verification on initial load plus `fetch`, `XMLHttpRequest.prototype.open`, and `navigator.sendBeacon` spies during switching.
+- `Q84-06` (`UI84-18`): Native `<button type="button">` focus (`activeElement`), non-prevented `Enter`/`Space` `keydown`, and focused activation. (Note: headless `--dump-dom` verifies synthetic `keydown` non-prevention and focused activation; live OS keyboard navigation remains part of manual browser UAT.)

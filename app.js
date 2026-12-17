@@ -3,10 +3,12 @@ import { buildFinalPaymentResult } from "./application/result-builder.js";
 import { createUat001SampleFixture } from "./application/sample-data.js";
 import {
   clearCopyFeedback,
+  clearObsoleteCopyNotice,
   copyPaymentSummary,
   isCopyInFlight,
   syncCopyAvailability,
 } from "./ui/copy-summary.js";
+import { initializeLanguageSwitcher } from "./ui/dom-i18n.js";
 import { initializeFormControls, syncFormControls } from "./ui/form-controls.js";
 import { readFormData } from "./ui/input-reader.js";
 import {
@@ -49,9 +51,7 @@ const copySummaryButton = document.getElementById("copy-summary");
 
 const sampleDataBanner = document.getElementById("sample-data-banner");
 
-const versionLabel =
-  document.querySelector(".app-header .version")?.textContent.trim() ||
-  "v1.0.0 Portfolio Release";
+const versionLabel = "v1.0.0 Portfolio Release";
 
 const defaultSection = "employment";
 
@@ -304,6 +304,13 @@ async function handleCopySummary() {
 // ========================================
 
 function initializeApp() {
+  initializeLanguageSwitcher({
+    isSwitchBlocked: isCopyInFlight,
+    onLocaleChange: () => {
+      clearObsoleteCopyNotice();
+    },
+  });
+
   showSection(getCurrentSection());
 
   initializeFormControls();

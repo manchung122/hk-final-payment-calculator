@@ -42,5 +42,9 @@ export const browserSuites = [
   { file: "tests/copy-summary.test.html", expectedIds: ids("CS", 19) },
   { file: "tests/sample-data.test.html", expectedIds: ids("SD", 10) },
   { file: "tests/acceptance-e2e.test.html", expectedIds: ids("AT", 18) },
+  { file: "tests/i18n-static-ui.test.html", expectedIds: ids("UI84-", 18) },
+  { file: "tests/i18n-locale-detection.test.html?case=en", acceptLang: "en-US", expectedIds: ["LD01"] },
+  { file: "tests/i18n-locale-detection.test.html?case=zh", acceptLang: "zh-HK", expectedIds: ["LD02"] },
+  { file: "tests/i18n-locale-detection.test.html?case=unsupported", acceptLang: "fr-FR,ja-JP", expectedIds: ["LD03"] },
   { file: "tests/form-controls.debug.html", expectedIds: formControlIds },
 ];

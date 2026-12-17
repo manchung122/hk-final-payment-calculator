@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-HK">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>FinalPay HK | Final Payment Calculator</title>
+    <title data-i18n="app.pageTitle">FinalPay HK | Final Payment Calculator</title>
     <link rel="stylesheet" href="styles.css" />
     <script type="module" src="app.js"></script>
   </head>
@@ -13,29 +13,57 @@
     <header class="app-header">
       <div class="brand">
         <h1>FinalPay HK</h1>
-        <p>Hong Kong Final Payment Calculator</p>
+        <p data-i18n="app.subtitle">Hong Kong Final Payment Calculator</p>
       </div>
 
-      <span class="version">v1.0.0 Portfolio Release</span>
+      <div class="header-controls">
+        <div
+          class="language-switcher"
+          id="language-switcher"
+          role="group"
+          aria-label="Language selection"
+          data-i18n-aria-label="a11y.languageSwitcher"
+        >
+          <button
+            type="button"
+            id="lang-en"
+            class="lang-btn active"
+            data-locale="en-HK"
+            aria-pressed="true"
+          >
+            EN
+          </button>
+          <button
+            type="button"
+            id="lang-zh"
+            class="lang-btn"
+            data-locale="zh-Hant-HK"
+            aria-pressed="false"
+          >
+            繁體中文
+          </button>
+        </div>
+        <span class="version" data-i18n="app.version">v1.0.0 Portfolio Release</span>
+      </div>
     </header>
 
     <div class="app-layout">
       <!-- Sidebar Navigation -->
       <aside class="sidebar">
-        <h2>Workspace</h2>
+        <h2 data-i18n="nav.workspaceHeading">Workspace</h2>
 
-        <nav aria-label="Workspace navigation">
-          <a href="#employment">01. Employment</a>
-          <a href="#salary">02. Salary</a>
-          <a href="#notice">03. PILON</a>
-          <a href="#annual-leave">04. Annual Leave</a>
-          <a href="#other-payments">05. Other Payments</a>
-          <a href="#review">06. Review Checks</a>
-          <a href="#final-summary">07. Final Summary</a>
+        <nav aria-label="Workspace navigation" data-i18n-aria-label="a11y.workspaceNav">
+          <a href="#employment" data-i18n="nav.employment">01. Employment</a>
+          <a href="#salary" data-i18n="nav.salary">02. Salary</a>
+          <a href="#notice" data-i18n="nav.notice">03. PILON</a>
+          <a href="#annual-leave" data-i18n="nav.annualLeave">04. Annual Leave</a>
+          <a href="#other-payments" data-i18n="nav.otherPayments">05. Other Payments</a>
+          <a href="#review" data-i18n="nav.review">06. Review Checks</a>
+          <a href="#final-summary" data-i18n="nav.finalSummary">07. Final Summary</a>
         </nav>
 
         <div class="progress-section">
-          <p id="progress-label">Verification Progress</p>
+          <p id="progress-label" data-i18n="progress.label">Verification Progress</p>
           <progress
             id="verification-progress"
             aria-labelledby="progress-label"
@@ -59,86 +87,94 @@
         <form id="final-payment-form" autocomplete="off">
           <!-- 01. Employment -->
           <section class="form-section" id="employment">
-            <h2>Employment Information</h2>
-            <p>Enter the employee's employment details.</p>
+            <h2 data-i18n="employment.heading">Employment Information</h2>
+            <p data-i18n="employment.intro">Enter the employee's employment details.</p>
 
             <div class="form-grid">
               <div class="form-field">
-                <label for="employment-start"> Employment Start Date </label>
+                <label for="employment-start" data-i18n="employment.startDate">
+                  Employment Start Date
+                </label>
                 <input type="date" id="employment-start" />
               </div>
 
               <div class="form-field">
-                <label for="termination-date"> Termination Date </label>
+                <label for="termination-date" data-i18n="employment.terminationDate">
+                  Termination Date
+                </label>
                 <input type="date" id="termination-date" />
               </div>
 
               <div class="form-field">
-                <label for="termination-reason"> Termination Reason </label>
+                <label for="termination-reason" data-i18n="employment.terminationReason">
+                  Termination Reason
+                </label>
                 <select id="termination-reason">
-                  <option value="">Select reason</option>
-                  <option value="resignation">Resignation</option>
-                  <option value="termination">Termination by Employer</option>
-                  <option value="contract-expiry">Contract Expiry</option>
-                  <option value="probation-termination">
+                  <option value="" data-i18n="employment.selectReason">Select reason</option>
+                  <option value="resignation" data-i18n="employment.reason.resignation">Resignation</option>
+                  <option value="termination" data-i18n="employment.reason.termination">Termination by Employer</option>
+                  <option value="contract-expiry" data-i18n="employment.reason.contractExpiry">Contract Expiry</option>
+                  <option value="probation-termination" data-i18n="employment.reason.probationTermination">
                     Probation Termination
                   </option>
-                  <option value="other">Other / Special Circumstances</option>
+                  <option value="other" data-i18n="employment.reason.other">Other / Special Circumstances</option>
                 </select>
               </div>
 
               <div class="form-field">
-                <label for="probation-status"> Probation Status </label>
+                <label for="probation-status" data-i18n="employment.probationStatus">
+                  Probation Status
+                </label>
                 <select id="probation-status" aria-describedby="probation-status-help">
-                  <option value="">Select status</option>
-                  <option value="yes">Under Probation</option>
-                  <option value="no">Not Under Probation</option>
-                  <option value="unsure">Unsure</option>
+                  <option value="" data-i18n="common.choice.selectStatus">Select status</option>
+                  <option value="yes" data-i18n="employment.probation.yes">Under Probation</option>
+                  <option value="no" data-i18n="employment.probation.no">Not Under Probation</option>
+                  <option value="unsure" data-i18n="common.choice.unsure">Unsure</option>
                 </select>
-                <small id="probation-status-help" class="field-help">
+                <small id="probation-status-help" class="field-help" data-i18n="employment.probationHelp">
                   Verify probation terms and statutory/contractual notice rules (e.g. first month vs subsequent months of probation).
                 </small>
               </div>
 
               <div class="form-field">
-                <label for="continuous-contract">
+                <label for="continuous-contract" data-i18n="employment.continuousContract">
                   Continuous Contract Status
                 </label>
                 <select id="continuous-contract" aria-describedby="continuous-contract-help">
-                  <option value="">Select status</option>
-                  <option value="yes">Yes</option>
-                  <option value="no">No</option>
-                  <option value="unsure">Unsure</option>
+                  <option value="" data-i18n="common.choice.selectStatus">Select status</option>
+                  <option value="yes" data-i18n="common.choice.yes">Yes</option>
+                  <option value="no" data-i18n="common.choice.no">No</option>
+                  <option value="unsure" data-i18n="common.choice.unsure">Unsure</option>
                 </select>
-                <small id="continuous-contract-help" class="field-help">
+                <small id="continuous-contract-help" class="field-help" data-i18n="employment.continuousContractHelp">
                   From 18 Jan 2026: revised "468" threshold (17 hrs/week or 68 hrs across 4 consecutive weeks). Pre-18 Jan 2026 periods use the former "418" threshold (18 hrs/week for 4 consecutive weeks).
                 </small>
               </div>
             </div>
 
             <details class="hr-guidance">
-              <summary>HR Guidance: Continuous Contract &amp; Probation Rules (Informational Only)</summary>
+              <summary data-i18n="employment.guidanceSummary">HR Guidance: Continuous Contract &amp; Probation Rules (Informational Only)</summary>
               <ul>
-                <li><strong>Continuous Contract (Cap. 57):</strong> Effective <strong>18 January 2026</strong>, the continuous contract threshold changed to the "468" rule (working at least 17 hours per week for 4 consecutive weeks, or an aggregate of 68 hours across 4 consecutive weeks). For employment periods before <strong>18 January 2026</strong>, check applicability under the former "418" rule (18 hours per week for 4 consecutive weeks).</li>
-                <li><strong>Probation &amp; Notice Period Conditions:</strong> Under Cap. 57, termination within the first month of probation generally requires no notice or PILON; after the first month of probation, the contractual notice period (not less than 7 days) or at least 7 days applies. Verify contract terms and dates manually.</li>
-                <li>This app does not automatically determine statutory eligibility. If Probation or Continuous Contract status is <em>Unsure</em> (W012), PILON and Annual Leave remain held for manual review while verified salary items may form a Calculated Subtotal.</li>
+                <li><strong data-i18n="employment.guidanceItem1Title">Continuous Contract (Cap. 57):</strong> <span data-i18n="employment.guidanceItem1Body">Effective 18 January 2026, the continuous contract threshold changed to the "468" rule (working at least 17 hours per week for 4 consecutive weeks, or an aggregate of 68 hours across 4 consecutive weeks). For employment periods before 18 January 2026, check applicability under the former "418" rule (18 hours per week for 4 consecutive weeks).</span></li>
+                <li><strong data-i18n="employment.guidanceItem2Title">Probation &amp; Notice Period Conditions:</strong> <span data-i18n="employment.guidanceItem2Body">Under Cap. 57, termination within the first month of probation generally requires no notice or PILON; after the first month of probation, the contractual notice period (not less than 7 days) or at least 7 days applies. Verify contract terms and dates manually.</span></li>
+                <li data-i18n="employment.guidanceItem3Body">This app does not automatically determine statutory eligibility. If Probation or Continuous Contract status is Unsure (W012), PILON and Annual Leave remain held for manual review while verified salary items may form a Calculated Subtotal.</li>
               </ul>
             </details>
 
             <label class="verification">
               <input type="checkbox" id="employment-verified" />
-              Employment information verified
+              <span data-i18n="verify.employment">Employment information verified</span>
             </label>
           </section>
 
           <!-- 02. Salary -->
           <section class="form-section" id="salary">
-            <h2>Salary Information</h2>
-            <p>Enter the verified payroll information.</p>
+            <h2 data-i18n="salary.heading">Salary Information</h2>
+            <p data-i18n="salary.intro">Enter the verified payroll information.</p>
 
             <div class="form-grid">
               <div class="form-field">
-                <label for="monthly-basic-salary">
+                <label for="monthly-basic-salary" data-i18n="salary.monthlyBasicSalary">
                   Monthly Basic Salary (HKD)
                 </label>
                 <input
@@ -150,46 +186,55 @@
               </div>
 
               <div class="form-field">
-                <label for="final-payroll-month"> Final Payroll Month </label>
+                <label for="final-payroll-month" data-i18n="salary.finalPayrollMonth">
+                  Final Payroll Month
+                </label>
                 <input
                   type="month"
                   id="final-payroll-month"
                   placeholder="YYYY-MM"
+                  data-i18n-placeholder="salary.finalPayrollMonthPlaceholder"
                   pattern="\d{4}-(0[1-9]|1[0-2])"
                   aria-describedby="final-payroll-month-help"
                 />
-                <small id="final-payroll-month-help">
+                <small id="final-payroll-month-help" data-i18n="salary.finalPayrollMonthHelp">
                   Format: YYYY-MM (e.g. 2026-12) for browsers without a native month picker.
                 </small>
               </div>
 
               <div class="form-field">
-                <label for="payroll-period"> Payroll Period </label>
+                <label for="payroll-period" data-i18n="salary.payrollPeriod">
+                  Payroll Period
+                </label>
                 <select id="payroll-period">
-                  <option value="">Select period</option>
-                  <option value="full">Full Month</option>
-                  <option value="partial">Partial Month</option>
+                  <option value="" data-i18n="salary.selectPeriod">Select period</option>
+                  <option value="full" data-i18n="salary.period.full">Full Month</option>
+                  <option value="partial" data-i18n="salary.period.partial">Partial Month</option>
                 </select>
               </div>
 
               <div class="form-field">
-                <label for="proration-method"> Salary Proration Method </label>
+                <label for="proration-method" data-i18n="salary.prorationMethod">
+                  Salary Proration Method
+                </label>
                 <select id="proration-method">
-                  <option value="">Select method</option>
-                  <option value="calendar">Calendar Days</option>
-                  <option value="fixed-30">Fixed 30 Days</option>
-                  <option value="working">Working Days</option>
-                  <option value="custom">Custom Method</option>
+                  <option value="" data-i18n="salary.selectMethod">Select method</option>
+                  <option value="calendar" data-i18n="salary.method.calendar">Calendar Days</option>
+                  <option value="fixed-30" data-i18n="salary.method.fixed30">Fixed 30 Days</option>
+                  <option value="working" data-i18n="salary.method.working">Working Days</option>
+                  <option value="custom" data-i18n="salary.method.custom">Custom Method</option>
                 </select>
               </div>
 
               <div class="form-field">
-                <label for="payable-days">Payable Days</label>
+                <label for="payable-days" data-i18n="salary.payableDays">Payable Days</label>
                 <input type="number" id="payable-days" min="0" step="any" />
               </div>
 
               <div class="form-field">
-                <label for="proration-divisor"> Proration Divisor </label>
+                <label for="proration-divisor" data-i18n="salary.prorationDivisor">
+                  Proration Divisor
+                </label>
                 <input
                   type="number"
                   id="proration-divisor"
@@ -197,18 +242,18 @@
                   step="any"
                   aria-describedby="proration-divisor-help"
                 />
-                <small id="proration-divisor-help">
+                <small id="proration-divisor-help" data-i18n="salary.prorationDivisorHelp">
                   Calendar Days uses the selected payroll month when left blank.
                 </small>
               </div>
 
               <div class="form-field" hidden>
-                <label for="proration-basis">Custom Calculation Basis</label>
+                <label for="proration-basis" data-i18n="salary.prorationBasis">Custom Calculation Basis</label>
                 <input type="text" id="proration-basis" disabled />
               </div>
 
               <div class="form-field">
-                <label for="salary-already-paid">
+                <label for="salary-already-paid" data-i18n="salary.salaryAlreadyPaid">
                   Salary Already Paid for This Period (HKD)
                 </label>
                 <input
@@ -220,7 +265,7 @@
               </div>
 
               <div class="form-field">
-                <label for="previous-outstanding-wages">
+                <label for="previous-outstanding-wages" data-i18n="salary.previousOutstandingWages">
                   Previous Outstanding Wages (HKD)
                 </label>
                 <input
@@ -230,42 +275,46 @@
                   step="0.01"
                   aria-describedby="previous-outstanding-wages-help"
                 />
-                <small id="previous-outstanding-wages-help" class="field-help">
+                <small id="previous-outstanding-wages-help" class="field-help" data-i18n="salary.previousOutstandingWagesHelp">
                   Prior wage periods only (exclude final-period salary). Verify any statutory interest on overdue wages separately.
                 </small>
               </div>
             </div>
 
             <details class="hr-guidance">
-              <summary>HR Guidance: Salary Proration, Minimum Wage, Paid Leave &amp; Overdue Wage Interest</summary>
+              <summary data-i18n="salary.guidanceSummary">HR Guidance: Salary Proration, Minimum Wage, Paid Leave &amp; Overdue Wage Interest</summary>
               <ul>
-                <li><strong>Salary Proration Policy &amp; Paid Leave:</strong> Hong Kong Cap. 57 does not mandate a single proration divisor. Confirm the contractual or company proration policy, ensure compliance with the Statutory Minimum Wage (Cap. 608), and verify paid statutory holidays, rest days and sickness allowance falling in the final period.</li>
-                <li><strong>Overdue Wages Interest:</strong> If prior wages were paid past the statutory due date (generally within 7 days after the end of a wage period), verify separately whether statutory interest on overdue wages applies (not calculated automatically).</li>
+                <li><strong data-i18n="salary.guidanceItem1Title">Salary Proration Policy &amp; Paid Leave:</strong> <span data-i18n="salary.guidanceItem1Body">Hong Kong Cap. 57 does not mandate a single proration divisor. Confirm the contractual or company proration policy, ensure compliance with the Statutory Minimum Wage (Cap. 608), and verify paid statutory holidays, rest days and sickness allowance falling in the final period.</span></li>
+                <li><strong data-i18n="salary.guidanceItem2Title">Overdue Wages Interest:</strong> <span data-i18n="salary.guidanceItem2Body">If prior wages were paid late or remain unpaid past the statutory due date (generally within 7 days after the end of a wage period), verify separately whether statutory interest on overdue wages applies (not calculated automatically).</span></li>
               </ul>
             </details>
 
             <label class="verification">
               <input type="checkbox" id="proration-verified" />
-              Proration basis verified, including company policy for Fixed 30
-              or applicable counts for Working Days
+              <span data-i18n="verify.proration">
+                Proration basis verified, including company policy for Fixed 30
+                or applicable counts for Working Days
+              </span>
             </label>
 
             <label class="verification">
               <input type="checkbox" id="salary-verified" />
-              Salary amounts and payment records verified
+              <span data-i18n="verify.salary">Salary amounts and payment records verified</span>
             </label>
 
             <label class="verification" hidden>
               <input type="checkbox" id="salary-overlap-verified" disabled />
-              Confirmed previous outstanding wages (F001) do not include
-              final-period basic salary (F002)
+              <span data-i18n="verify.salaryOverlap">
+                Confirmed previous outstanding wages (F001) do not include
+                final-period basic salary (F002)
+              </span>
             </label>
           </section>
 
           <!-- 03. Payment in Lieu of Notice -->
           <section class="form-section" id="notice">
-            <h2>Payment in Lieu of Notice</h2>
-            <p>Enter the applicable notice information.</p>
+            <h2 data-i18n="notice.heading">Payment in Lieu of Notice</h2>
+            <p data-i18n="notice.intro">Enter the applicable notice information.</p>
 
             <div
               id="notice-reference-guidance"
@@ -277,43 +326,45 @@
 
             <div class="form-grid">
               <div class="form-field">
-                <label for="notice-paying-party">Paying Party</label>
+                <label for="notice-paying-party" data-i18n="notice.payingParty">Paying Party</label>
                 <select id="notice-paying-party">
-                  <option value="">Select paying party</option>
-                  <option value="none">Not Applicable</option>
-                  <option value="employer">Employer</option>
-                  <option value="employee">Employee</option>
-                  <option value="unsure">Unsure</option>
+                  <option value="" data-i18n="notice.selectPayingParty">Select paying party</option>
+                  <option value="none" data-i18n="status.notApplicable">Not Applicable</option>
+                  <option value="employer" data-i18n="notice.party.employer">Employer</option>
+                  <option value="employee" data-i18n="notice.party.employee">Employee</option>
+                  <option value="unsure" data-i18n="common.choice.unsure">Unsure</option>
                 </select>
               </div>
 
               <div class="form-field">
-                <label for="notice-given">Notice Given</label>
+                <label for="notice-given" data-i18n="notice.noticeGiven">Notice Given</label>
                 <select id="notice-given">
-                  <option value="">Select status</option>
-                  <option value="yes">Yes</option>
-                  <option value="no">No</option>
-                  <option value="unsure">Unsure</option>
+                  <option value="" data-i18n="common.choice.selectStatus">Select status</option>
+                  <option value="yes" data-i18n="common.choice.yes">Yes</option>
+                  <option value="no" data-i18n="common.choice.no">No</option>
+                  <option value="unsure" data-i18n="common.choice.unsure">Unsure</option>
                 </select>
               </div>
 
               <div class="form-field">
-                <label for="notice-date">Notice Date</label>
+                <label for="notice-date" data-i18n="notice.noticeDate">Notice Date</label>
                 <input type="date" id="notice-date" />
               </div>
 
               <div class="form-field">
-                <label for="notice-period-unit"> Notice Period Unit </label>
+                <label for="notice-period-unit" data-i18n="notice.periodUnit">
+                  Notice Period Unit
+                </label>
                 <select id="notice-period-unit">
-                  <option value="">Select unit</option>
-                  <option value="months">Months</option>
-                  <option value="days">Days</option>
-                  <option value="weeks">Weeks</option>
+                  <option value="" data-i18n="notice.selectUnit">Select unit</option>
+                  <option value="months" data-i18n="notice.unit.months">Months</option>
+                  <option value="days" data-i18n="notice.unit.days">Days</option>
+                  <option value="weeks" data-i18n="notice.unit.weeks">Weeks</option>
                 </select>
               </div>
 
               <div class="form-field">
-                <label for="outstanding-notice-months">
+                <label for="outstanding-notice-months" data-i18n="notice.outstandingMonths">
                   Outstanding Notice Months
                 </label>
                 <input
@@ -325,7 +376,7 @@
               </div>
 
               <div class="form-field">
-                <label for="normally-payable-days">
+                <label for="normally-payable-days" data-i18n="notice.normallyPayableDays">
                   Normally Payable Days
                 </label>
                 <input
@@ -335,13 +386,13 @@
                   step="any"
                   aria-describedby="normally-payable-days-help"
                 />
-                <small id="normally-payable-days-help" class="field-help">
+                <small id="normally-payable-days-help" class="field-help" data-i18n="notice.normallyPayableDaysHelp">
                   Normally payable days are not necessarily equal to working days (check whether rest days or statutory holidays in the notice period are normally paid).
                 </small>
               </div>
 
               <div class="form-field">
-                <label for="average-monthly-wages">
+                <label for="average-monthly-wages" data-i18n="notice.averageMonthlyWages">
                   Average Monthly Wages (HKD)
                 </label>
                 <input
@@ -353,7 +404,7 @@
               </div>
 
               <div class="form-field">
-                <label for="notice-average-daily-wages">
+                <label for="notice-average-daily-wages" data-i18n="notice.averageDailyWages">
                   Average Daily Wages (HKD)
                 </label>
                 <input
@@ -366,35 +417,35 @@
             </div>
 
             <details class="hr-guidance">
-              <summary>HR Guidance: Statutory Wages Definition, Disregarding Provisions &amp; Reference Period</summary>
+              <summary data-i18n="notice.guidanceSummary">HR Guidance: Statutory Wages Definition, Disregarding Provisions &amp; Reference Period</summary>
               <ul>
-                <li><strong>Statutory Wages &amp; Disregarding Provisions (Cap. 57):</strong> Statutory wages for 12-month average wages (AMW/ADW) can include commission, allowances, attendance bonuses and other contractual wage components—not basic salary alone. Exclude periods and corresponding sums where the employee was not paid full wages (such as statutory leave or rest days paid at less than full pay) under the disregarding provisions.</li>
-                <li><strong>Reference Date &amp; Period:</strong> Use Notice Given Date when notice was given, or Termination Date when no notice was given (BR014 — supported by Labour Department guidance; HR basis confirmation and legal review still required). For shorter service under 12 months, verify the actual shorter-period cut-off manually.</li>
-                <li><strong>Normally Payable Days vs Working Days:</strong> For day/week notice units, count days on which wages would normally have been payable during the notice period—which may include paid rest days or holidays and therefore differ from scheduled working days.</li>
-                <li>This app never automatically computes AMW/ADW from payroll history; HR must enter independently verified figures.</li>
+                <li><strong data-i18n="notice.guidanceItem1Title">Statutory Wages &amp; Disregarding Provisions (Cap. 57):</strong> <span data-i18n="notice.guidanceItem1Body">Statutory wages for 12-month average wages (AMW/ADW) can include commission, allowances, attendance bonuses and other contractual wage components—not basic salary alone. Exclude periods and corresponding sums where the employee was not paid full wages (such as statutory leave or rest days paid at less than full pay) under the disregarding provisions.</span></li>
+                <li><strong data-i18n="notice.guidanceItem2Title">Reference Date &amp; Period:</strong> <span data-i18n="notice.guidanceItem2Body">Use Notice Given Date when notice was given, or Termination Date when no notice was given (BR014 — supported by Labour Department guidance; HR basis confirmation and legal review still required). For shorter service under 12 months, verify the actual shorter-period cut-off manually.</span></li>
+                <li><strong data-i18n="notice.guidanceItem3Title">Normally Payable Days vs Working Days:</strong> <span data-i18n="notice.guidanceItem3Body">For day/week notice units, count days on which wages would normally have been payable during the notice period—which may include paid rest days or holidays and therefore differ from scheduled working days.</span></li>
+                <li data-i18n="notice.guidanceItem4Body">This app never automatically computes AMW/ADW from payroll history; HR must enter independently verified figures.</li>
               </ul>
             </details>
 
             <label class="verification">
               <input type="checkbox" id="notice-verified" />
-              Notice entitlement and paying party verified
+              <span data-i18n="verify.notice">Notice entitlement and paying party verified</span>
             </label>
 
             <label class="verification" hidden>
               <input type="checkbox" id="notice-basis-verified" disabled />
-              HR verified the applicable calculation basis when no notice was given
+              <span data-i18n="verify.noticeBasis">HR verified the applicable calculation basis when no notice was given</span>
             </label>
 
             <label class="verification">
               <input type="checkbox" id="notice-wages-verified" />
-              Applicable average wages verified
+              <span data-i18n="verify.noticeWages">Applicable average wages verified</span>
             </label>
           </section>
 
           <!-- 04. Annual Leave -->
           <section class="form-section" id="annual-leave">
-            <h2>Annual Leave Payment</h2>
-            <p>Enter verified unused annual leave entitlements.</p>
+            <h2 data-i18n="leave.heading">Annual Leave Payment</h2>
+            <p data-i18n="leave.intro">Enter verified unused annual leave entitlements.</p>
 
             <div
               id="leave-reference-guidance"
@@ -405,11 +456,11 @@
             </div>
 
             <fieldset id="statutory-leave">
-              <legend>Statutory Annual Leave</legend>
+              <legend data-i18n="leave.statutoryLegend">Statutory Annual Leave</legend>
 
               <div class="form-grid">
                 <div class="form-field">
-                  <label for="accrued-statutory-days">
+                  <label for="accrued-statutory-days" data-i18n="leave.accruedStatutoryDays">
                     Accrued Untaken Days
                   </label>
                   <input
@@ -421,7 +472,7 @@
                 </div>
 
                 <div class="form-field">
-                  <label for="pro-rata-statutory-days">
+                  <label for="pro-rata-statutory-days" data-i18n="leave.proRataStatutoryDays">
                     Pro-rata Days Payable
                   </label>
                   <input
@@ -433,7 +484,7 @@
                 </div>
 
                 <div class="form-field">
-                  <label for="leave-average-daily-wages">
+                  <label for="leave-average-daily-wages" data-i18n="notice.averageDailyWages">
                     Average Daily Wages (HKD)
                   </label>
                   <input
@@ -446,25 +497,27 @@
               </div>
               <label class="verification">
                 <input type="checkbox" id="leave-entitlement-verified" />
-                Statutory annual leave entitlement and days verified
+                <span data-i18n="verify.leaveEntitlement">Statutory annual leave entitlement and days verified</span>
               </label>
               <label class="verification">
                 <input type="checkbox" id="leave-wages-verified" />
-                Applicable average daily wages verified
+                <span data-i18n="verify.leaveWages">Applicable average daily wages verified</span>
               </label>
               <label class="verification" hidden>
                 <input type="checkbox" id="leave-overlap-verified" disabled />
-                Confirmed accrued and pro-rata statutory annual leave days do
-                not overlap
+                <span data-i18n="verify.leaveOverlap">
+                  Confirmed accrued and pro-rata statutory annual leave days do
+                  not overlap
+                </span>
               </label>
             </fieldset>
 
             <fieldset id="contractual-leave">
-              <legend>Additional Contractual Annual Leave</legend>
+              <legend data-i18n="leave.contractualLegend">Additional Contractual Annual Leave</legend>
 
               <div class="form-grid">
                 <div class="form-field">
-                  <label for="contractual-leave-days">
+                  <label for="contractual-leave-days" data-i18n="leave.contractualDays">
                     Additional Leave Days Payable
                   </label>
                   <input
@@ -476,7 +529,7 @@
                 </div>
 
                 <div class="form-field">
-                  <label for="contractual-daily-rate">
+                  <label for="contractual-daily-rate" data-i18n="leave.contractualDailyRate">
                     Contractual Daily Rate (HKD)
                   </label>
                   <input
@@ -489,39 +542,35 @@
               </div>
               <label class="verification">
                 <input type="checkbox" id="contractual-leave-verified" />
-                Additional contractual annual leave entitlement and days verified
+                <span data-i18n="verify.contractualLeave">Additional contractual annual leave entitlement and days verified</span>
               </label>
               <label class="verification">
                 <input type="checkbox" id="contractual-rate-verified" />
-                Applicable contractual daily rate verified
+                <span data-i18n="verify.contractualRate">Applicable contractual daily rate verified</span>
               </label>
             </fieldset>
 
             <details class="hr-guidance">
-              <summary>HR Guidance: Statutory Annual Leave, Pro-rata Rules, Common Leave Year &amp; Days Handling</summary>
+              <summary data-i18n="leave.guidanceSummary">HR Guidance: Statutory Annual Leave, Pro-rata Rules, Common Leave Year &amp; Days Handling</summary>
               <ul>
-                <li><strong>Statutory Annual Leave &amp; Pro-rata Entitlement:</strong> Verify continuous contract status and service length. Pro-rata statutory annual leave in the current leave year generally requires at least 3 months' service in that leave year and does not apply on lawful summary dismissal (Cap. 57 s.41D).</li>
-                <li><strong>Common Leave Year &amp; Fractional Days:</strong> If the employer elects a Common Leave Year, verify the transitional pro-rata calculation separately. Confirm statutory rounding-up or contractual day-handling rules—this app preserves verified fractional days as entered without automatic day rounding.</li>
-                <li><strong>Average Daily Wages (ADW):</strong> Statutory annual leave uses the Employment Termination Date as the reference date (BR021), applying Cap. 57 statutory wages and disregarding provisions. Additional contractual annual leave is calculated separately using verified contract terms.</li>
+                <li><strong data-i18n="leave.guidanceItem1Title">Statutory Annual Leave &amp; Pro-rata Entitlement:</strong> <span data-i18n="leave.guidanceItem1Body">Verify continuous contract status and service length. Pro-rata statutory annual leave in the current leave year generally requires at least 3 months' service in that leave year and does not apply on lawful summary dismissal (Cap. 57 s.41D).</span></li>
+                <li><strong data-i18n="leave.guidanceItem2Title">Common Leave Year &amp; Fractional Days:</strong> <span data-i18n="leave.guidanceItem2Body">If the employer elects a Common Leave Year, verify the transitional pro-rata calculation separately. Confirm statutory rounding-up or contractual day-handling rules—this app preserves verified fractional days as entered without automatic day rounding.</span></li>
+                <li><strong data-i18n="leave.guidanceItem3Title">Average Daily Wages (ADW):</strong> <span data-i18n="leave.guidanceItem3Body">Statutory annual leave uses the Employment Termination Date as the reference date (BR021), applying Cap. 57 statutory wages and disregarding provisions. Additional contractual annual leave is calculated separately using verified contract terms.</span></li>
               </ul>
             </details>
           </section>
 
           <!-- 05. Other Payments -->
           <section class="form-section" id="other-payments">
-            <h2>Other Payments</h2>
-            <p>
+            <h2 data-i18n="otherPayments.heading">Other Payments</h2>
+            <p data-i18n="otherPayments.intro">
               Add other verified gross payments within supported scope without
               duplication (e.g. verified commission, allowances, or verified
               End-of-Year Payment not already counted elsewhere).
             </p>
             <p class="scope-warning">
-              <strong>Out-of-Scope Prohibition:</strong> Do <strong>not</strong>
-              enter Severance Payment (SP), Long Service Payment (LSP), MPF
-              offsetting amounts, deductions, or employee-payable PILON here.
-              The app does not infer legal nature from payment description
-              keywords; HR must confirm every row is within supported gross
-              scope.
+              <strong data-i18n="otherPayments.scopeWarningTitle">Out-of-Scope Prohibition:</strong>
+              <span data-i18n="otherPayments.scopeWarningBody">Do not enter Severance Payment (SP), Long Service Payment (LSP), MPF offsetting amounts, deductions, or employee-payable PILON here. The app does not infer legal nature from payment description keywords; HR must confirm every row is within supported gross scope.</span>
             </p>
 
             <div id="other-payment-items"></div>
@@ -529,12 +578,12 @@
             <template id="other-payment-template">
               <div class="other-payment-row">
                 <label>
-                  Payment Description
+                  <span data-i18n="otherPayments.descriptionLabel">Payment Description</span>
                   <input type="text" class="payment-name" />
                 </label>
 
                 <label>
-                  Amount (HKD)
+                  <span data-i18n="otherPayments.amountLabel">Amount (HKD)</span>
                   <input
                     type="number"
                     class="payment-amount"
@@ -543,26 +592,30 @@
                   />
                 </label>
 
-                <button type="button" class="remove-payment">Remove</button>
+                <button type="button" class="remove-payment" data-i18n="action.remove">Remove</button>
 
                 <label class="verification payment-row-verification">
                   <input type="checkbox" class="payment-verified" />
-                  This payment is within supported gross scope and independently
-                  verified (not SP/LSP, MPF offsetting, a deduction, or
-                  employee-payable PILON)
+                  <span data-i18n="verify.otherPaymentRow">
+                    This payment is within supported gross scope and independently
+                    verified (not SP/LSP, MPF offsetting, a deduction, or
+                    employee-payable PILON)
+                  </span>
                 </label>
               </div>
             </template>
 
-            <button type="button" id="add-payment" disabled>
+            <button type="button" id="add-payment" disabled data-i18n="action.addPayment">
               + Add Payment
             </button>
 
             <label class="verification">
               <input type="checkbox" id="other-payments-verified" />
-              All applicable supported gross other payments have been declared
-              (excluding SP/LSP, MPF offsetting, deductions and
-              employee-payable PILON; or none due)
+              <span data-i18n="verify.otherPaymentsCompleteness">
+                All applicable supported gross other payments have been declared
+                (excluding SP/LSP, MPF offsetting, deductions and
+                employee-payable PILON; or none due)
+              </span>
             </label>
 
             <label
@@ -575,179 +628,183 @@
                 id="other-payments-overlap-verified"
                 disabled
               />
-              Confirmed other payments do not duplicate amounts calculated in
-              core payment modules
+              <span data-i18n="verify.otherPaymentsOverlap">
+                Confirmed other payments do not duplicate amounts calculated in
+                core payment modules
+              </span>
             </label>
 
             <p id="other-payments-duplicate-message" aria-live="polite"></p>
             <label class="verification" id="other-payments-duplicate-review" hidden>
               <input type="checkbox" id="other-payments-duplicates-verified" disabled />
-              HR checked the matching rows and confirmed they are separate payments
+              <span data-i18n="verify.otherPaymentsDuplicates">
+                HR checked the matching rows and confirmed they are separate payments
+              </span>
             </label>
           </section>
 
           <!-- 06. Review Checklist -->
           <section class="form-section" id="review">
-            <h2>Review Checklist</h2>
+            <h2 data-i18n="review.heading">Review Checklist</h2>
 
-            <p>
+            <p data-i18n="review.intro">
               Review additional entitlements and obligations before completing
               the calculation.
             </p>
 
             <div class="form-grid">
               <div class="form-field">
-                <label for="severance-review">
+                <label for="severance-review" data-i18n="review.severance">
                   Severance Payment (SP) requires review
                 </label>
                 <select id="severance-review" aria-describedby="severance-review-help">
-                  <option value="unsure">Unsure</option>
-                  <option value="yes">Yes</option>
-                  <option value="no">No</option>
+                  <option value="unsure" data-i18n="common.choice.unsure">Unsure</option>
+                  <option value="yes" data-i18n="common.choice.yes">Yes</option>
+                  <option value="no" data-i18n="common.choice.no">No</option>
                 </select>
-                <small id="severance-review-help" class="field-help">
+                <small id="severance-review-help" class="field-help" data-i18n="review.severanceHelp">
                   Out of calculation scope (W001). Do not enter SP under Other Payments.
                 </small>
               </div>
 
               <div class="form-field">
-                <label for="long-service-review">
+                <label for="long-service-review" data-i18n="review.longService">
                   Long Service Payment (LSP) requires review
                 </label>
                 <select id="long-service-review" aria-describedby="long-service-review-help">
-                  <option value="unsure">Unsure</option>
-                  <option value="yes">Yes</option>
-                  <option value="no">No</option>
+                  <option value="unsure" data-i18n="common.choice.unsure">Unsure</option>
+                  <option value="yes" data-i18n="common.choice.yes">Yes</option>
+                  <option value="no" data-i18n="common.choice.no">No</option>
                 </select>
-                <small id="long-service-review-help" class="field-help">
+                <small id="long-service-review-help" class="field-help" data-i18n="review.longServiceHelp">
                   Out of calculation scope (W002). Do not enter LSP under Other Payments.
                 </small>
               </div>
 
               <div class="form-field">
-                <label for="end-of-year-review">
+                <label for="end-of-year-review" data-i18n="review.endOfYear">
                   Any unincluded End-of-Year Payment entitlement still requires review?
                 </label>
                 <select id="end-of-year-review" aria-describedby="end-of-year-review-help">
-                  <option value="unsure">Unsure</option>
-                  <option value="yes">Yes</option>
-                  <option value="no">No</option>
+                  <option value="unsure" data-i18n="common.choice.unsure">Unsure</option>
+                  <option value="yes" data-i18n="common.choice.yes">Yes</option>
+                  <option value="no" data-i18n="common.choice.no">No</option>
                 </select>
-                <small id="end-of-year-review-help" class="field-help">
+                <small id="end-of-year-review-help" class="field-help" data-i18n="review.endOfYearHelp">
                   Select No if none is due, or if the verified End-of-Year Payment has already been included in Other Payments without duplication.
                 </small>
               </div>
 
               <div class="form-field">
-                <label for="additional-entitlements-review">
+                <label for="additional-entitlements-review" data-i18n="review.additionalEntitlements">
                   Any other unincluded entitlements still require review?
                 </label>
                 <select id="additional-entitlements-review">
-                  <option value="unsure">Unsure</option>
-                  <option value="yes">Yes</option>
-                  <option value="no">No</option>
+                  <option value="unsure" data-i18n="common.choice.unsure">Unsure</option>
+                  <option value="yes" data-i18n="common.choice.yes">Yes</option>
+                  <option value="no" data-i18n="common.choice.no">No</option>
                 </select>
               </div>
 
               <div class="form-field">
-                <label for="deductions-review">
+                <label for="deductions-review" data-i18n="review.deductions">
                   Deductions / MPF / Recoveries require review
                 </label>
                 <select id="deductions-review" aria-describedby="deductions-review-help">
-                  <option value="unsure">Unsure</option>
-                  <option value="yes">Yes</option>
-                  <option value="no">No</option>
+                  <option value="unsure" data-i18n="common.choice.unsure">Unsure</option>
+                  <option value="yes" data-i18n="common.choice.yes">Yes</option>
+                  <option value="no" data-i18n="common.choice.no">No</option>
                 </select>
-                <small id="deductions-review-help" class="field-help">
+                <small id="deductions-review-help" class="field-help" data-i18n="review.deductionsHelp">
                   Gross amounts only (W008). Do not enter deductions or employee-payable PILON under Other Payments.
                 </small>
               </div>
 
               <div class="form-field">
-                <label for="tax-clearance">
+                <label for="tax-clearance" data-i18n="review.taxClearance">
                   Tax Clearance / IR56G Required
                 </label>
                 <select id="tax-clearance" aria-describedby="tax-clearance-help">
-                  <option value="unsure">Unsure</option>
-                  <option value="yes">Yes</option>
-                  <option value="no">No</option>
+                  <option value="unsure" data-i18n="common.choice.unsure">Unsure</option>
+                  <option value="yes" data-i18n="common.choice.yes">Yes</option>
+                  <option value="no" data-i18n="common.choice.no">No</option>
                 </select>
-                <small id="tax-clearance-help" class="field-help">
+                <small id="tax-clearance-help" class="field-help" data-i18n="review.taxClearanceHelp">
                   Payment Release Review (W010): applies when an employee leaves Hong Kong permanently or for a substantial period (IR56G, withholding &amp; Letter of Release).
                 </small>
               </div>
 
               <div class="form-field">
-                <label for="special-circumstances">
+                <label for="special-circumstances" data-i18n="review.specialCircumstances">
                   Special Termination Circumstances
                 </label>
                 <select id="special-circumstances" aria-describedby="special-circumstances-help">
-                  <option value="unsure">Unsure</option>
-                  <option value="yes">Yes</option>
-                  <option value="no">No</option>
+                  <option value="unsure" data-i18n="common.choice.unsure">Unsure</option>
+                  <option value="yes" data-i18n="common.choice.yes">Yes</option>
+                  <option value="no" data-i18n="common.choice.no">No</option>
                 </select>
-                <small id="special-circumstances-help" class="field-help">
+                <small id="special-circumstances-help" class="field-help" data-i18n="review.specialCircumstancesHelp">
                   E.g. summary dismissal, maternity/sick-leave/work-injury protection, or disputed terms. Conservatively holds all payment items until cleared (W011).
                 </small>
               </div>
             </div>
 
             <details class="hr-guidance">
-              <summary>HR Guidance: SP/LSP (2025-05-01 Transition), MPF Relevant Income, 7-Day Deadline &amp; IRD Tax Obligations</summary>
+              <summary data-i18n="review.guidanceSummary">HR Guidance: SP/LSP (2025-05-01 Transition), MPF Relevant Income, 7-Day Deadline &amp; IRD Tax Obligations</summary>
               <ul>
-                <li><strong>SP/LSP Eligibility &amp; 1 May 2025 Abolition of MPF Offsetting:</strong> SP generally applies on redundancy/lay-off with at least 24 months' continuous service; LSP generally applies on qualifying dismissal, age 65+ resignation, ill health or death with at least 5 years' continuous service. From <strong>1 May 2025</strong> (transition date), employer mandatory MPF contributions can no longer offset post-transition SP/LSP, while pre-transition portions follow grandfathering rules. Handle SP/LSP and offsetting outside this app.</li>
-                <li><strong>MPF Relevant Income vs Gross Final Payment (W005):</strong> MPF "Relevant Income" (Cap. 485) is not identical to Gross Final Payment—statutory SP/LSP are excluded from Relevant Income, and minimum/maximum relevant income levels and caps apply. Calculate MPF separately before determining net pay.</li>
-                <li><strong>7-Day Payment Deadline &amp; Exceptions:</strong> Under Cap. 57, termination payments are generally due as soon as practicable and in any case <strong>not later than 7 days</strong> after termination, subject to specific statutory exceptions (such as certain SP or end-of-year payment timing rules). Verify applicable deadlines independently.</li>
-                <li><strong>IRD Tax Obligations (IR56F, IR56G, Withholding &amp; Letter of Release):</strong> File <strong>IR56F</strong> at least 1 month before cessation for ordinary departures. If the employee is leaving Hong Kong permanently or for a substantial period, file <strong>IR56G</strong> at least 1 month before expected departure, <strong>withhold all final monies</strong> for 1 month after filing IR56G or until receipt of the IRD <strong>Letter of Release</strong> (whichever is earlier), and confirm release clearance (W010).</li>
+                <li><strong data-i18n="review.guidanceItem1Title">SP/LSP Eligibility &amp; 1 May 2025 Abolition of MPF Offsetting:</strong> <span data-i18n="review.guidanceItem1Body">SP generally applies with at least 24 months' continuous service on dismissal (or non-renewal of a fixed-term contract) by reason of redundancy, or on lay-off; LSP generally applies on qualifying dismissal, age 65+ resignation, ill health or death with at least 5 years' continuous service. From 1 May 2025 (transition date), employer mandatory MPF contributions can no longer offset post-transition SP/LSP, while pre-transition portions remain subject to the pre-transition MPF offsetting arrangements (no retrospective effect). Handle SP/LSP and offsetting outside this app.</span></li>
+                <li><strong data-i18n="review.guidanceItem2Title">MPF Relevant Income vs Gross Final Payment (W005):</strong> <span data-i18n="review.guidanceItem2Body">MPF "Relevant Income" (Cap. 485) is not identical to Gross Final Payment—statutory SP/LSP are excluded from Relevant Income, and minimum/maximum relevant income levels and caps apply. Calculate MPF separately before determining net pay.</span></li>
+                <li><strong data-i18n="review.guidanceItem3Title">7-Day Payment Deadline &amp; Exceptions:</strong> <span data-i18n="review.guidanceItem3Body">Under Cap. 57, termination payments are generally due as soon as practicable and in any case not later than 7 days after termination, subject to specific statutory exceptions (such as certain SP or end-of-year payment timing rules). Verify applicable deadlines independently.</span></li>
+                <li><strong data-i18n="review.guidanceItem4Title">IRD Tax Obligations (IR56F, IR56G, Withholding &amp; Letter of Release):</strong> <span data-i18n="review.guidanceItem4Body">File IR56F at least 1 month before cessation for ordinary departures. If the employee is leaving Hong Kong permanently or for a substantial period, file IR56G at least 1 month before expected departure, withhold all final monies for 1 month after filing IR56G or until receipt of the IRD Letter of Release (whichever is earlier), and confirm release clearance (W010).</span></li>
               </ul>
             </details>
           </section>
 
           <div class="form-actions">
-            <button type="button" id="calculate-payment" disabled>
+            <button type="button" id="calculate-payment" disabled data-i18n="action.calculateFinalPayment">
               Calculate Final Payment
             </button>
 
-            <button type="button" id="load-sample-data" disabled>
+            <button type="button" id="load-sample-data" disabled data-i18n="action.loadSampleData">
               Load Sample Data (UAT001)
             </button>
 
-            <button type="button" id="reset-form" disabled>Reset Form</button>
+            <button type="button" id="reset-form" disabled data-i18n="action.resetForm">Reset Form</button>
           </div>
         </form>
 
         <!-- 07. Worksheet-style Final Summary -->
         <section class="form-section" id="final-summary">
-          <h2>Final Payment Worksheet</h2>
+          <h2 data-i18n="worksheet.heading">Final Payment Worksheet</h2>
 
-          <h3>Employment Summary</h3>
+          <h3 data-i18n="worksheet.employmentSummary">Employment Summary</h3>
 
           <dl id="employment-summary">
-            <dt>Employment Start Date</dt>
+            <dt data-i18n="employment.startDate">Employment Start Date</dt>
             <dd id="summary-start-date">—</dd>
 
-            <dt>Termination Date</dt>
+            <dt data-i18n="employment.terminationDate">Termination Date</dt>
             <dd id="summary-termination-date">—</dd>
 
-            <dt>Length of Service</dt>
+            <dt data-i18n="worksheet.lengthOfService">Length of Service</dt>
             <dd id="summary-length-of-service">—</dd>
 
-            <dt>Termination Reason</dt>
+            <dt data-i18n="employment.terminationReason">Termination Reason</dt>
             <dd id="summary-termination-reason">—</dd>
 
-            <dt>Probation Status</dt>
+            <dt data-i18n="employment.probationStatus">Probation Status</dt>
             <dd id="summary-probation-status">—</dd>
 
-            <dt>Monthly Basic Salary</dt>
+            <dt data-i18n="salary.monthlyBasicSalaryShort">Monthly Basic Salary</dt>
             <dd id="summary-monthly-salary">—</dd>
 
-            <dt>Final Payroll Month</dt>
+            <dt data-i18n="salary.finalPayrollMonth">Final Payroll Month</dt>
             <dd id="summary-payroll-month">—</dd>
           </dl>
 
-          <h3>Payment Breakdown</h3>
+          <h3 data-i18n="worksheet.paymentBreakdown">Payment Breakdown</h3>
           <p id="worksheet-status" aria-live="polite">Awaiting Calculation</p>
-          <p class="table-scroll-hint" aria-hidden="true">
+          <p class="table-scroll-hint" aria-hidden="true" data-i18n="worksheet.scrollHint">
             Scroll horizontally to view all worksheet columns &rarr;
           </p>
 
@@ -756,14 +813,15 @@
             tabindex="0"
             role="region"
             aria-label="Final payment breakdown table"
+            data-i18n-aria-label="a11y.worksheetTable"
           >
             <table class="payment-worksheet">
               <thead>
                 <tr>
-                  <th scope="col">Payment Item</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Calculation / Formula</th>
-                  <th scope="col">Amount (HKD)</th>
+                  <th scope="col" data-i18n="worksheet.colItem">Payment Item</th>
+                  <th scope="col" data-i18n="worksheet.colStatus">Status</th>
+                  <th scope="col" data-i18n="worksheet.colFormula">Calculation / Formula</th>
+                  <th scope="col" data-i18n="worksheet.colAmount">Amount (HKD)</th>
                 </tr>
               </thead>
 
@@ -815,20 +873,20 @@
             </table>
           </div>
 
-          <p class="worksheet-disclaimer">
+          <p class="worksheet-disclaimer" data-i18n="worksheet.disclaimer">
             Reference only — gross amounts before applicable deductions. Verify
             statutory entitlements, MPF obligations and payment deadlines
             independently.
           </p>
 
-          <button type="button" id="copy-summary" disabled>
+          <button type="button" id="copy-summary" disabled data-i18n="action.copyPaymentSummary">
             Copy Payment Summary
           </button>
 
           <p id="copy-status" class="copy-status" aria-live="polite"></p>
 
           <div id="manual-copy-container" class="manual-copy-container" hidden>
-            <label for="manual-copy-text">
+            <label for="manual-copy-text" data-i18n="worksheet.manualCopyLabel">
               Manual copy fallback (bound to current calculation revision):
             </label>
             <textarea id="manual-copy-text" rows="10" readonly></textarea>
@@ -839,44 +897,44 @@
       <!-- Right-side Payment Summary -->
       <aside class="summary-panel">
         <section class="summary-card" aria-live="polite">
-          <h2>Payment Summary</h2>
+          <h2 data-i18n="summary.heading">Payment Summary</h2>
 
           <p id="total-type">Not Calculated</p>
           <h3 id="gross-total">—</h3>
           <p id="calculation-status">Awaiting Calculation</p>
 
           <dl class="payment-breakdown">
-            <dt>Outstanding Salary</dt>
+            <dt data-i18n="summary.outstandingSalary">Outstanding Salary</dt>
             <dd id="result-outstanding-salary">Pending</dd>
 
-            <dt>Salary Proration</dt>
+            <dt data-i18n="summary.salaryProration">Salary Proration</dt>
             <dd id="result-prorated-salary">Pending</dd>
 
-            <dt>Payment in Lieu of Notice</dt>
+            <dt data-i18n="summary.pilon">Payment in Lieu of Notice</dt>
             <dd id="result-pilon">Pending</dd>
 
-            <dt>Statutory Annual Leave</dt>
+            <dt data-i18n="summary.statutoryLeave">Statutory Annual Leave</dt>
             <dd id="result-statutory-leave">Pending</dd>
 
-            <dt>Contractual Annual Leave</dt>
+            <dt data-i18n="summary.contractualLeave">Contractual Annual Leave</dt>
             <dd id="result-contractual-leave">Pending</dd>
 
-            <dt>Annual Leave (Roll-up)</dt>
+            <dt data-i18n="summary.annualLeaveRollup">Annual Leave (Roll-up)</dt>
             <dd id="result-annual-leave">Pending</dd>
 
-            <dt>Other Payments (Roll-up)</dt>
+            <dt data-i18n="summary.otherPaymentsRollup">Other Payments (Roll-up)</dt>
             <dd id="result-other-payments">Pending</dd>
           </dl>
         </section>
 
         <section class="summary-card" id="warnings-card" aria-live="polite">
-          <h2>Review &amp; Warnings</h2>
+          <h2 data-i18n="warnings.heading">Review &amp; Warnings</h2>
 
           <ul id="review-warnings">
             <li>Calculation has not been completed.</li>
           </ul>
 
-          <p>
+          <p data-i18n="warnings.disclaimer">
             Reference only — gross amounts before applicable deductions. Net
             final payment is not calculated; verify payment deadlines
             independently.
@@ -884,59 +942,60 @@
         </section>
 
         <section class="summary-card">
-          <h2>Calculation Details</h2>
+          <h2 data-i18n="details.heading">Calculation Details</h2>
 
           <details>
-            <summary>Prior Wages</summary>
+            <summary data-i18n="details.priorWages">Prior Wages</summary>
             <div id="detail-outstanding-salary"><p>Pending</p></div>
           </details>
 
           <details>
-            <summary>Final Salary</summary>
+            <summary data-i18n="details.finalSalary">Final Salary</summary>
             <div id="detail-prorated-salary"><p>Pending</p></div>
           </details>
 
           <details>
-            <summary>Employer PILON</summary>
+            <summary data-i18n="details.employerPilon">Employer PILON</summary>
             <div id="detail-pilon"><p>Pending</p></div>
           </details>
 
           <details>
-            <summary>Statutory Annual Leave</summary>
+            <summary data-i18n="summary.statutoryLeave">Statutory Annual Leave</summary>
             <div id="detail-statutory-leave"><p>Pending</p></div>
           </details>
 
           <details>
-            <summary>Contractual Annual Leave</summary>
+            <summary data-i18n="summary.contractualLeave">Contractual Annual Leave</summary>
             <div id="detail-contractual-leave"><p>Pending</p></div>
           </details>
 
           <details>
-            <summary>Annual Leave (Roll-up)</summary>
+            <summary data-i18n="summary.annualLeaveRollup">Annual Leave (Roll-up)</summary>
             <div id="detail-annual-leave"><p>Pending</p></div>
           </details>
 
           <details>
-            <summary>Other Payments</summary>
+            <summary data-i18n="otherPayments.heading">Other Payments</summary>
             <div id="detail-other-payments"><p>Pending</p></div>
           </details>
         </section>
 
         <section class="summary-card" id="official-references">
-          <h2>Official Reference Links</h2>
-          <p class="official-links-note">
+          <h2 data-i18n="links.heading">Official Reference Links</h2>
+          <p class="official-links-note" data-i18n="links.note">
             Static external links only — no data is transmitted, no external
             scripts or tracking are loaded, and all calculations work offline.
           </p>
 
           <details>
-            <summary>Hong Kong Official Guidance (Labour Dept, MPFA, IRD)</summary>
+            <summary data-i18n="links.summary">Hong Kong Official Guidance (Labour Dept, MPFA, IRD)</summary>
             <ul class="official-links-list">
               <li>
                 <a
                   href="https://www.labour.gov.hk/eng/faq/cap57b_whole.htm"
                   target="_blank"
                   rel="noopener noreferrer"
+                  data-i18n="links.cap57b"
                 >
                   Labour Department — Continuous Contract of Employment (Cap. 57 FAQ)
                 </a>
@@ -946,6 +1005,7 @@
                   href="https://www.labour.gov.hk/eng/faq/cap57c_whole.htm"
                   target="_blank"
                   rel="noopener noreferrer"
+                  data-i18n="links.cap57c"
                 >
                   Labour Department — Wages &amp; Payment of Wages (Cap. 57 FAQ)
                 </a>
@@ -955,6 +1015,7 @@
                   href="https://www.labour.gov.hk/eng/faq/cap57d_whole.htm"
                   target="_blank"
                   rel="noopener noreferrer"
+                  data-i18n="links.cap57d"
                 >
                   Labour Department — Rest Days, Holidays &amp; Annual Leave (Cap. 57 FAQ)
                 </a>
@@ -964,6 +1025,7 @@
                   href="https://www.labour.gov.hk/eng/labour/avgMonthSalaryCalculator.htm"
                   target="_blank"
                   rel="noopener noreferrer"
+                  data-i18n="links.avgWagesCalc"
                 >
                   Labour Department — 12-Month Average Wages Reference Calculator
                 </a>
@@ -973,6 +1035,7 @@
                   href="https://www.labour.gov.hk/eng/faq/cap57i_whole.htm"
                   target="_blank"
                   rel="noopener noreferrer"
+                  data-i18n="links.cap57i"
                 >
                   Labour Department — Termination of Employment &amp; PILON (Cap. 57 FAQ)
                 </a>
@@ -982,6 +1045,7 @@
                   href="https://www.labour.gov.hk/eng/labour/Statutory_Employment_Entitlements_Reference_Calculator.htm"
                   target="_blank"
                   rel="noopener noreferrer"
+                  data-i18n="links.statutoryCalc"
                 >
                   Labour Department — Statutory Employment Entitlements Reference Calculator
                 </a>
@@ -991,6 +1055,7 @@
                   href="https://www.op.labour.gov.hk/en/"
                   target="_blank"
                   rel="noopener noreferrer"
+                  data-i18n="links.mpfOffsetting"
                 >
                   Labour Department — Abolition of MPF Offsetting Arrangement (SP/LSP Transition)
                 </a>
@@ -1000,6 +1065,7 @@
                   href="https://www.mpfa.org.hk/en/mpf-system/mandatory-contributions/employees"
                   target="_blank"
                   rel="noopener noreferrer"
+                  data-i18n="links.mpfaEmployees"
                 >
                   MPFA — Mandatory Contributions &amp; Relevant Income for Employees
                 </a>
@@ -1009,6 +1075,7 @@
                   href="https://www.ird.gov.hk/eng/tax/ere_obl.htm"
                   target="_blank"
                   rel="noopener noreferrer"
+                  data-i18n="links.irdObligations"
                 >
                   IRD — Employer's Tax Obligations (IR56F / IR56G / Letter of Release)
                 </a>
@@ -1021,8 +1088,8 @@
 
     <!-- Application Footer -->
     <footer class="app-footer">
-      <p>FinalPay HK — v1.0.0 Portfolio Release</p>
-      <p>
+      <p data-i18n="app.footerBrand">FinalPay HK — v1.0.0 Portfolio Release</p>
+      <p data-i18n="app.footerDisclaimer">
         Educational and portfolio demonstration only. Not a production payroll
         system.
       </p>

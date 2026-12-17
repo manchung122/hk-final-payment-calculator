@@ -34,3 +34,41 @@ The following items were executed manually by the Product Owner and reported as 
 2. **Screen-Reader Assistive Technology Testing**: No live VoiceOver / NVDA walkthrough.
 3. **Full Manual Case-by-Case Execution of `TC001–TC015`**: Automated end-to-end browser coverage exists in `tests/acceptance-e2e.test.html` (`AT01–AT16`), while manual UAT focused on `UAT001`, `W001`, `ERR001`, Reset, Sample Data, Copy, Safari, and narrowed-window checks.
 4. **Independent Hong Kong Legal Professional Review**: Statutory verification under Cap. 57, Cap. 608, Cap. 485, and Cap. 112 remains pending qualified legal review (see [LEGAL_REVIEW.md](LEGAL_REVIEW.md)).
+
+---
+
+## 5. Stage 8.4.2 Manual UAT — Bilingual Static UI Localization (`feature/i18n`, 2026-12-17)
+
+- **Branch & Scope**: `feature/i18n` (Stage 8.4 Static UI Localization + Stage 8.4.1 Targeted Quality Improvements; version label remains `v1.0.0 Portfolio Release`, pre-checkpoint development state)
+- **Date**: `2026-12-17`
+- **Tester**: Product Owner (HR Business Reviewer)
+- **Data Policy**: Synthetic fictional data (`F021 UAT001`) only; no live employee data used.
+
+### 5.1 Product Owner Manual UAT Results (10/10 PASS)
+
+| Test ID | Verification Item | Reported Result |
+|---|---|---|
+| **UAT84-01** | Automatic language detection | **PASS** |
+| **UAT84-02** | Manual language switching (`EN` / `繁體中文`) | **PASS** |
+| **UAT84-03** | Sample Data loading (`F021 UAT001`) | **PASS** |
+| **UAT84-04** | Gross Final Payment `HK$37,600.00` | **PASS** |
+| **UAT84-05** | Calculation state preservation across language switches | **PASS** |
+| **UAT84-06** | Clipboard copy & fallback behaviour | **PASS** |
+| **UAT84-07** | Keyboard operation (focus & activation) | **PASS** |
+| **UAT84-08** | `Reset Form` preserving active locale | **PASS** |
+| **UAT84-09** | Page reload re-running browser language detection (no persistent storage) | **PASS** |
+| **UAT84-10** | Bilingual UI/UX review | **PASS** |
+
+### 5.2 Automated Verification Baseline (Reported Separately)
+
+- **Node.js regression**: `385/385` (13 suites, exit `0`)
+- **Chrome Headless regression**: `553/553` (24 suites, exit `0`, including `UI84-01–UI84-18` and real `--accept-lang` checks `LD01–LD03`; Clipboard API simulated in automated suite)
+- **Runner Protocol tests**: `8/8` (exit `0`)
+- **Responsive verification (Stage 8.4)**: `12/12` exact viewport checks (`1920×1080`, `1440×900`, `1280×800`, `768×1024`, `390×844`, `320×568` in both `en-HK` and `zh-Hant-HK`)
+
+### 5.3 Remaining Open / Deferred Items (Not Completed in Stage 8.4.2)
+
+- **Deferred dynamic localization (Stage 8.5+)**: Dynamic validation errors, domain error messages, calculation status/formulas/worksheet cells, dynamic progress/reference banners, `window.confirm` dialogs, `Copy Payment Summary` plain-text output, and locale-specific `F019` official URL verification remain deferred.
+- **Physical mobile & tablet handheld testing**: Remains pending.
+- **Screen-reader assistive technology testing**: Remains pending.
+- **Independent Hong Kong legal professional review**: Remains pending.

@@ -139,11 +139,12 @@ export async function runSuites(suites, name, execute, signal) {
   let failedSuites = 0;
   const expectedTests = suites.reduce((total, suite) => total + suite.expectedIds.length, 0);
 
-  for (const { file, expectedIds } of suites) {
+  for (const suite of suites) {
+    const { file, expectedIds } = suite;
     signal.throwIfAborted();
 
     try {
-      const outcome = verifyReport(await execute(file), expectedIds);
+      const outcome = verifyReport(await execute(file, suite), expectedIds);
       const succeeded = outcome.errors.length === 0;
       console.log(`${file}: ${outcome.passed}/${expectedIds.length} (${succeeded ? "PASS" : "FAIL"})`);
       if (succeeded) {

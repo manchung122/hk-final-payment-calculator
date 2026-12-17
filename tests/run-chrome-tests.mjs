@@ -128,10 +128,12 @@ await runWithSignals(async (signal) => {
     });
     const { port } = server.address();
 
-    await runSuites(browserSuites, "CHROME", async (file) => {
+    await runSuites(browserSuites, "CHROME", async (file, suite) => {
       failedRequests.length = 0;
+      const acceptLang = suite?.acceptLang ?? "en-HK";
       const { stdout } = await runProcess(chrome, [
         "--headless=new",
+        `--accept-lang=${acceptLang}`,
         "--disable-gpu",
         "--no-first-run",
         "--no-default-browser-check",
