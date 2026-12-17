@@ -1,7 +1,7 @@
 # Internationalization (i18n) Requirements & Architecture Plan
 
 > **Branch**: `feature/i18n` (branched from `main` / `v1.0.0` at `96b6b45`)
-> **Status**: Stage 8.8.4 Acceptance & Git Checkpoint Preparation complete pending Product Owner checkpoint approval (`feature/i18n`, HEAD `e3bbb1e` plus accepted uncommitted Stage 8.8.1–8.8.4 changes; Stages 8.4–8.8.3 accepted; 474 dictionary keys per locale with parity; Node 472/472 independently verified; Chrome Headless 671/671 across 32 suites; Runner Protocol 9/9 independently verified; bilingual Manual UAT 40/40 historical cumulative; `git diff --check` exit 0). Current version remains `v1.0.0 Portfolio Release`; target `v1.1.0` has not been applied. No commit, push, merge, rebase, tag or deployment performed. Stage 8.9 and its Q892-01–Q892-03 refinements complete.
+> **Status**: Stage 8.8.4 Acceptance & Git Checkpoint Preparation complete pending Product Owner checkpoint approval (`feature/i18n`, HEAD `e3bbb1e` plus accepted uncommitted Stage 8.8.1–8.8.4 changes; Stages 8.4–8.8.3 accepted; 474 dictionary keys per locale with parity; Node 472/472 independently verified; Chrome Headless 671/671 across 32 suites; Runner Protocol 9/9 independently verified; bilingual Manual UAT 40/40 historical cumulative; `git diff --check` exit 0). Current version is `v1.1.0 Portfolio Release` (working tree); target `v1.1.0` applied. No commit, push, merge, rebase, tag or deployment performed. Stage 8.9 and its Q892-01–Q892-03 refinements complete.
 
 ## 1. Objective
 
@@ -371,4 +371,4 @@ Stage 8.9 (UX89-01–UX89-05) and Stage 8.9.2 refinements (Q892-01–Q892-03) ar
 - **Independent source review** (`AUD-01–AUD-04`, `Q882-01–Q882-02`, `X88-01–X88-05`): accepted in prior Stage 8.8 stages; preserved as historical record.
 - **Local automated tests**: Node.js `472/472` (18 suites), Runner Protocol `9/9` independently verified; Chrome Headless `671/671` (32 suites incl. `UX89B-01–UX89B-07`) verified on the Product Owner's Mac; independent Chrome execution not completed in this Kilo environment.
 - **Product Owner's manual UAT**: UAT89-01–UAT89-08 accepted based on Product Owner's confirmation; responsive viewport-locale matrix `14/14` accepted based on Product Owner's manual UAT confirmation; cumulative bilingual Manual UAT now `48/48` (Stage 8.4.2 `10/10` + 8.5.2 `10/10` + 8.6.2 `10/10` + 8.7.2 `10/10` + Stage 8.9 accepted).
-- Current version remains `v1.0.0 Portfolio Release`; target `v1.1.0` not applied.
+- Current version is `v1.1.0 Portfolio Release`; target `v1.1.0` applied.

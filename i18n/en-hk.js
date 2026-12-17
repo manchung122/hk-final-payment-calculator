@@ -4,8 +4,8 @@ export const enHK = Object.freeze({
   // Application shell & accessibility
   "app.pageTitle": "FinalPay HK | Final Payment Calculator",
   "app.subtitle": "Hong Kong Final Payment Calculator",
-  "app.version": "v1.0.0 Portfolio Release",
-  "app.footerBrand": "FinalPay HK — v1.0.0 Portfolio Release",
+  "app.version": "v1.1.0 Portfolio Release",
+  "app.footerBrand": "FinalPay HK — v1.1.0 Portfolio Release",
   "app.footerDisclaimer":
     "Educational and portfolio demonstration only. Not a production payroll system.",
   "a11y.languageSwitcher": "Language selection",

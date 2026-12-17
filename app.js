@@ -60,7 +60,7 @@ const copySummaryButton = document.getElementById("copy-summary");
 
 const sampleDataBanner = document.getElementById("sample-data-banner");
 
-const versionLabel = "v1.0.0 Portfolio Release";
+const versionLabel = "v1.1.0 Portfolio Release";
 
 const defaultSection = "employment";
 

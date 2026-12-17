@@ -82,7 +82,7 @@ When the Product Owner chooses to deploy FinalPay HK to a static host (e.g. GitH
 - **Runner Protocol**: `9/9` passed, independently verified.
 - **Dictionary parity**: `474` keys per locale with full key and `{placeholder}` parity.
 - **Bilingual Manual UAT**: `48/48` cumulative (Stage 8.4.2 `10/10` + Stage 8.5.2 `10/10` + Stage 8.6.2 `10/10` + Stage 8.7.2 `10/10` + Stage 8.9 UAT89-01–UAT89-08 accepted based on Product Owner's confirmation; responsive viewport-locale matrix `14/14` accepted based on Product Owner's manual UAT confirmation).
-- **Version / Git**: current version remains `v1.0.0 Portfolio Release`; target `v1.1.0` has not been applied; no commit, push, merge, rebase, tag or deployment performed.
+- **Version / Git**: current version is `v1.1.0 Portfolio Release` (working tree); target `v1.1.0` applied; no commit, push, merge, rebase, tag or deployment performed.
 
 ### Stage 8.9 Coverage Added Before Checkpoint
 - Added `tests/ux89-regressions.test.js` (`UX89-01–UX89-11`, Node-only, registered in `tests/test-manifest.mjs` `nodeOnlySuites`) and `tests/i18n-ux89-ui.test.html` (`UX89B-01–UX89B-07`, browser, registered in `tests/test-manifest.mjs` `browserSuites`), covering ERR001 blocking summary near Calculate with focus, locale switching without recalculation or focus stealing, field `aria-invalid`/`aria-describedby` associations, no duplicate DOM IDs, invalidation/reset/recalc clearing obsolete errors, W011/W012 not showing blocking summary, and worksheet scroll hint matching actual overflow after resize, locale switch and result render.

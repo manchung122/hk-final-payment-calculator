@@ -2,13 +2,46 @@
 
 All notable changes to FinalPay HK are documented in this file. Versions below `v1.0.0` are development milestones and not production payroll releases.
 
+## [v1.1.0] - Release Candidate (Prepared Locally, Not Yet Published)
+
+Prepared locally on branch `feature/i18n`; not yet merged, tagged, or deployed. No publication date assigned.
+
+### Localization & Bilingual Support
+- English (`en-HK`) and Hong Kong Traditional Chinese (`zh-Hant-HK`) localization across header, sidebar, all form sections, worksheets, disclaimers, and Copy Summary.
+- Live language switching without recalculation; Result Object identity and `inputRevision` preserved across switches.
+- Localized validation messages, warning codes (`W001`–`W018`), error codes (`ERR001`–`ERR004`), calculation status labels, and calculation results.
+- Bilingual Final Payment Worksheet and Copy Payment Summary with manual-copy fallback.
+- Localized official reference links (Labour Department, MPFA, IRD) as static, offline-safe anchors — no external loading or tracking.
+
+### User Experience & Accessibility
+- Responsive layout improvements (Hybrid Dashboard + Payroll Worksheet) across desktop, tablet, and mobile breakpoints.
+- Worksheet scroll hint indicating horizontal overflow on narrow viewports.
+- Colour contrast corrections for neutral status text and active navigation links.
+- Accessible blocking error summary (`role="alert"`, unique per-issue IDs, `aria-describedby` field associations, `:focus-visible` outline) that appears only for genuine blocking errors (`ERR` codes), excluding review warnings (`W011`, `W012`) and informational notices (`W005`).
+- Language switcher buttons carry explicit `lang`, `type`, `data-locale`, and `aria-pressed` attributes.
+- Error summary refreshed to the active locale on language switch without recalculation or focus stealing; focus returns to the active language switcher.
+
+### Translation Integrity & Regression Testing
+- Translation dictionaries maintained at 474 keys per locale with full key and `{placeholder}` parity; no `error.summary.heading` key added (`result.totalType.blockedError` reused).
+- New Node-only regression suite (`tests/ux89-regressions.test.js`, `UX89-01–UX89-11`) and new browser integration suite (`tests/i18n-ux89-ui.test.html`, `UX89B-01–UX89B-07`) registered in the test manifest.
+- Independent translation key integrity scanner (`KI88-02`) asserts exact key count per locale.
+
+### Version
+- Application version bumped from `v1.0.0 Portfolio Release` to `v1.1.0 Portfolio Release` across header, footer, Copy Summary, dictionaries, and JavaScript labels.
+- Historical `v1.0.0` release records preserved unchanged.
+
+### Release Status
+- Conditional GO for educational portfolio use only.
+- Independent Hong Kong legal professional review, physical mobile/tablet testing, and screen-reader testing remain outstanding.
+- Not approved for live production payroll processing.
+
 ## [Unreleased] - 2026-12-17 (Stage 8.9.4 Acceptance & Git Checkpoint Preparation on `feature/i18n`)
 
 ### Accepted
 - **Stage 8.9 Targeted UX Corrections (UX89-01–UX89-05)**: Accepted by the Product Owner — worksheet scroll hint, colour contrast corrections, blocking error summary gating, language button accessibility, and native date input browser/OS locale dependency note.
 - **Stage 8.9.2 Refinements (Q892-01–Q892-03)**: Accepted — `refreshDynamicPresentationForLocale()` now refreshes the blocking error summary on locale switch without recalculation/focus stealing/revision change; `refreshWorksheetScrollHint()` invoked after every locale refresh; unique per-issue error item IDs with `aria-describedby` field associations preserving pre-existing help-text tokens; `#error-summary` visible `:focus-visible` outline.
 - **Verification Results**: Node.js `472/472` (18 suites, independently verified); Chrome Headless `671/671` (32 suites, verified on Product Owner's Mac including `UX89B-01–UX89B-07`; independent Chrome execution not completed in this Kilo environment); Runner Protocol `9/9` (independently verified); dictionaries `474` keys per locale with full key and `{placeholder}` parity; bilingual Manual UAT `48/48` cumulative (including UAT89-01–UAT89-08 accepted); responsive viewport-locale matrix `14/14` accepted.
-- **Current version**: remains `v1.0.0 Portfolio Release`; target `v1.1.0` has not been applied; no commit, push, merge, rebase, tag or deployment performed.
+- **Current version**: `v1.1.0 Portfolio Release`; target `v1.1.0` applied; no commit, push, merge, rebase, tag or deployment performed.
 
 ## [Unreleased] - 2026-12-17 (Stage 8.8.4 Acceptance & Git Checkpoint Preparation on `feature/i18n`)
 
