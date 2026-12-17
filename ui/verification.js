@@ -5,11 +5,17 @@ import {
   getInvalidationTargets,
 } from "../application/data-dependencies.js";
 import { validateWorkspace } from "../application/validation-coordinator.js";
+import { t } from "../i18n/index.js";
 import { readFormData } from "./input-reader.js";
 import { isCopyInFlight } from "./copy-summary.js";
 import { renderOtherPaymentsDuplicateReview } from "./other-payments.js";
 
 const revisionTracker = createInputRevisionTracker(0);
+let lastVerificationPresentation = {
+  sections: null,
+  verifiedCount: 0,
+  otherPayments: null,
+};
 
 export function getInputRevisionTracker() {
   return revisionTracker;
@@ -111,29 +117,54 @@ function updateSectionNavIndicators(sections) {
     link.dataset.sectionStatus = navStatus;
     link.title =
       navStatus === "confirmed"
-        ? "Section confirmed"
+        ? t("nav.tooltip.confirmed")
         : navStatus === "error"
-          ? "Section has validation errors"
-          : "Section requires input or verification";
+          ? t("nav.tooltip.error")
+          : t("nav.tooltip.review");
   }
+}
+
+function renderVerificationPresentation() {
+  if (lastVerificationPresentation.otherPayments) {
+    renderOtherPaymentsDuplicateReview(lastVerificationPresentation.otherPayments);
+  }
+  if (lastVerificationPresentation.sections) {
+    updateSectionNavIndicators(lastVerificationPresentation.sections);
+  }
+
+  const progressEl = getField("verification-progress");
+  if (progressEl) {
+    progressEl.value = lastVerificationPresentation.verifiedCount;
+  }
+
+  const progressTextEl = getField("progress-text");
+  if (progressTextEl) {
+    progressTextEl.textContent = t("progress.sectionsConfirmed", {
+      confirmed: lastVerificationPresentation.verifiedCount,
+      total: 6,
+    });
+  }
+}
+
+export function refreshVerificationLocalization() {
+  renderVerificationPresentation();
 }
 
 function updateVerificationProgress() {
   const data = readFormData();
   const workspace = validateWorkspace(data, { mode: "entry" });
 
-  renderOtherPaymentsDuplicateReview(workspace.payments.otherPayments);
-  updateSectionNavIndicators(workspace.sections);
-
   const verifiedCount = Object.values(workspace.sections).filter(
     (section) => section.confirmed,
   ).length;
 
-  getField("verification-progress").value = verifiedCount;
+  lastVerificationPresentation = {
+    sections: workspace.sections,
+    verifiedCount,
+    otherPayments: workspace.payments.otherPayments,
+  };
 
-  getField("progress-text").textContent =
-    `${verifiedCount} of 6 sections confirmed`;
-
+  renderVerificationPresentation();
   syncRevisionAttribute();
 }
 

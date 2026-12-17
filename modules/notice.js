@@ -20,15 +20,19 @@ export function calculatePaymentInLieuOfNotice({
   );
 
   if (!isSupportedNoticeQuantity(outstandingNoticePeriod)) {
-    throw new RangeError(
+    const error = new RangeError(
       "Fractional or unsupported notice period requires manual review.",
     );
+    error.errorKey = "domain.notice.unsupportedQuantity";
+    throw error;
   }
 
   if (noticePeriodUnit === "months" && outstandingNoticePeriod === 0) {
-    throw new RangeError(
+    const error = new RangeError(
       "Outstanding notice months must be greater than zero.",
     );
+    error.errorKey = "validation.notice.monthsPositive";
+    throw error;
   }
 
   return multiplyMoney(averageWages, outstandingNoticePeriod);
@@ -38,6 +42,8 @@ function validateNoticePeriodUnit(unit) {
   const supportedUnits = ["months", "days", "weeks"];
 
   if (!supportedUnits.includes(unit)) {
-    throw new RangeError("Unsupported notice period unit.");
+    const error = new RangeError("Unsupported notice period unit.");
+    error.errorKey = "domain.notice.unsupportedUnit";
+    throw error;
   }
 }

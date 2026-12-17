@@ -1,3 +1,6 @@
+import { t } from "../i18n/index.js";
+import { applyStaticTranslations } from "./dom-i18n.js";
+
 export function renderOtherPaymentsDuplicateReview(result) {
   const container = document.getElementById("other-payments-duplicate-review");
   const confirmation = document.getElementById("other-payments-duplicates-verified");
@@ -16,8 +19,8 @@ export function renderOtherPaymentsDuplicateReview(result) {
     group.map(index => index + 1).join(", "),
   ).join("; ");
   message.textContent = confirmation.checked
-    ? `HR confirmed separate payments for matching rows ${matchingRows}.`
-    : `Possible duplicate payments in rows ${matchingRows}. HR confirmation required.`;
+    ? t("otherPayments.duplicate.confirmed", { rows: matchingRows })
+    : t("otherPayments.duplicate.pending", { rows: matchingRows });
 }
 
 export function updateOtherPaymentsControls() {
@@ -60,6 +63,7 @@ export function addOtherPaymentRow({
   nameInput.value = name;
   amountInput.value = amount;
   verifiedCheckbox.checked = verified === true;
+  applyStaticTranslations(row);
 
   removeButton.addEventListener("click", () => {
     row.remove();

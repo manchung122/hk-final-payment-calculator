@@ -1,13 +1,20 @@
 import { ALL_REVIEW_SELECT_IDS } from "./application/data-dependencies.js";
 import { buildFinalPaymentResult } from "./application/result-builder.js";
 import { createUat001SampleFixture } from "./application/sample-data.js";
+import { t } from "./i18n/index.js";
 import {
   clearCopyFeedback,
+  clearObsoleteCopyNotice,
   copyPaymentSummary,
   isCopyInFlight,
   syncCopyAvailability,
 } from "./ui/copy-summary.js";
-import { initializeFormControls, syncFormControls } from "./ui/form-controls.js";
+import { initializeLanguageSwitcher } from "./ui/dom-i18n.js";
+import {
+  initializeFormControls,
+  refreshReferenceGuidanceLocalization,
+  syncFormControls,
+} from "./ui/form-controls.js";
 import { readFormData } from "./ui/input-reader.js";
 import {
   clearOtherPayments,
@@ -16,6 +23,8 @@ import {
 import {
   renderCalculationFailure,
   renderCalculationResult,
+  renderErrorSummary,
+  clearErrorSummary,
   renderInitialResultState,
   renderStaleResult,
 } from "./ui/result-renderer.js";
@@ -24,8 +33,10 @@ import {
   getInputRevisionTracker,
   initializeVerificationProgress,
   notifySampleDataLoaded,
+  refreshVerificationLocalization,
   resetVerificationState,
 } from "./ui/verification.js";
+import { refreshWorksheetScrollHint } from "./ui/worksheet-scroll-hint.js";
 
 // ========================================
 // Application Navigation
@@ -49,9 +60,7 @@ const copySummaryButton = document.getElementById("copy-summary");
 
 const sampleDataBanner = document.getElementById("sample-data-banner");
 
-const versionLabel =
-  document.querySelector(".app-header .version")?.textContent.trim() ||
-  "v1.0.0 Portfolio Release";
+const versionLabel = "v1.1.0 Portfolio Release";
 
 const defaultSection = "employment";
 
@@ -112,6 +121,7 @@ let hasDisplayedResult = false;
 let latestSnapshot = null;
 let latestSampleData = null;
 let activeSampleData = null;
+let lastRenderedView = { type: "initial" };
 
 function syncSampleDataBanner() {
   if (!sampleDataBanner) {
@@ -126,9 +136,76 @@ function syncSampleDataBanner() {
 
   sampleDataBanner.hidden = false;
   sampleDataBanner.textContent = activeSampleData.modified
-    ? `Synthetic Sample Data (${activeSampleData.caseId} — modified): Fictional employee data for demonstration and testing only. Use Reset Form to clear the sample marker.`
-    : `Synthetic Sample Data (${activeSampleData.caseId}): Fictional employee data for demonstration and testing only. Use Reset Form to clear.`;
+    ? t("sample.banner.modified", { caseId: activeSampleData.caseId })
+    : t("sample.banner.loaded", { caseId: activeSampleData.caseId });
   paymentForm.dataset.sampleData = activeSampleData.caseId;
+}
+
+function refreshDynamicPresentationForLocale() {
+  clearObsoleteCopyNotice();
+  syncSampleDataBanner();
+  refreshVerificationLocalization();
+  refreshReferenceGuidanceLocalization();
+
+  const revisionTracker = getInputRevisionTracker();
+  if (lastRenderedView.type === "result" && lastRenderedView.result) {
+    const { result, snapshot, sampleData } = lastRenderedView;
+    if (revisionTracker.isResultCurrent(result)) {
+      renderCalculationResult(result, snapshot, {
+        revisionTracker,
+        sampleData,
+      });
+      // Q892-01: Refresh the blocking error summary on locale switch so its
+      // heading and issue messages reflect the active locale without
+      // recalculating, without stealing focus, and without touching revision.
+      if (result.status === "error") {
+        renderErrorSummary(result, { focus: false });
+        // Q892-01: After a locale switch, focus must follow the active language
+        // switcher, not remain trapped on the error summary. Do not recalculate,
+        // steal focus from the switcher, touch revision, or publish copy state.
+        const activeButton = document.querySelector(
+          '.language-switcher [data-locale][aria-pressed="true"]',
+        );
+        if (activeButton) {
+          activeButton.focus();
+        }
+      } else {
+        clearErrorSummary();
+      }
+      // Q892-02: Re-measure worksheet overflow after every locale refresh,
+      // including the ordinary result branch.
+      refreshWorksheetScrollHint();
+    }
+    return;
+  }
+
+  if (lastRenderedView.type === "stale") {
+    renderStaleResult();
+    clearErrorSummary();
+    refreshWorksheetScrollHint();
+    return;
+  }
+
+  if (lastRenderedView.type === "failure") {
+    renderCalculationFailure(t("error.technical.calculationFailed"));
+    renderErrorSummary(
+      {
+        issues: [
+          {
+            code: "ERR_TECHNICAL",
+            severity: "error",
+            messageKey: "error.technical.calculationFailed",
+            message: t("error.technical.calculationFailed"),
+          },
+        ],
+      },
+    );
+    refreshWorksheetScrollHint();
+    return;
+  }
+
+  renderInitialResultState();
+  refreshWorksheetScrollHint();
 }
 
 function hasEnteredData() {
@@ -198,11 +275,19 @@ function handleCalculate() {
       latestSampleData = null;
       clearCopyFeedback();
       hasDisplayedResult = true;
+      lastRenderedView = { type: "stale" };
+      refreshWorksheetScrollHint();
       return;
     }
 
     // Publish copyable result only after read, validation, calculation and render all succeed.
     hasDisplayedResult = true;
+    lastRenderedView = {
+      type: "result",
+      result,
+      snapshot,
+      sampleData: sampleContext,
+    };
     if (result.status !== "error" && !result.hasTechnicalError && !result.isStale) {
       latestSnapshot = snapshot;
       latestSampleData = sampleContext;
@@ -214,17 +299,36 @@ function handleCalculate() {
       latestSampleData = null;
       clearCopyFeedback();
     }
-  } catch (error) {
+
+    if (result.status === "error") {
+      renderErrorSummary(result, { focus: true });
+    } else {
+      clearErrorSummary();
+    }
+
+    refreshWorksheetScrollHint();
+  } catch {
     revisionTracker.clearCurrentResult();
     latestSnapshot = null;
     latestSampleData = null;
     clearCopyFeedback();
     hasDisplayedResult = true;
-    renderCalculationFailure(
-      error instanceof Error
-        ? error.message
-        : "Calculation failed unexpectedly. No payment total is shown.",
+    lastRenderedView = { type: "failure" };
+    renderCalculationFailure(t("error.technical.calculationFailed"));
+    renderErrorSummary(
+      {
+        issues: [
+          {
+            code: "ERR_TECHNICAL",
+            severity: "error",
+            messageKey: "error.technical.calculationFailed",
+            message: t("error.technical.calculationFailed"),
+          },
+        ],
+      },
+      { focus: true },
     );
+    refreshWorksheetScrollHint();
   }
 }
 
@@ -235,9 +339,7 @@ function handleLoadSampleData() {
 
   if (
     (hasEnteredData() || Boolean(activeSampleData?.active)) &&
-    !window.confirm(
-      "Load synthetic sample data (UAT001) and overwrite existing form inputs, verifications and calculation results?",
-    )
+    !window.confirm(t("dialog.confirmLoadSample"))
   ) {
     return;
   }
@@ -261,9 +363,7 @@ function handleReset() {
 
   if (
     (hasEnteredData() || Boolean(activeSampleData?.active)) &&
-    !window.confirm(
-      "Reset the form and clear all entered data, verifications and calculation results?",
-    )
+    !window.confirm(t("dialog.confirmReset"))
   ) {
     return;
   }
@@ -304,27 +404,38 @@ async function handleCopySummary() {
 // ========================================
 
 function initializeApp() {
+  initializeLanguageSwitcher({
+    isSwitchBlocked: isCopyInFlight,
+    onLocaleChange: refreshDynamicPresentationForLocale,
+  });
+
   showSection(getCurrentSection());
 
   initializeFormControls();
   initializeOtherPayments();
   initializeVerificationProgress();
+  renderInitialResultState();
 
   const revisionTracker = getInputRevisionTracker();
   revisionTracker.subscribe(({ invalidated, source }) => {
     latestSnapshot = null;
     latestSampleData = null;
     clearCopyFeedback();
+    clearErrorSummary();
     if (source === "reset") {
       activeSampleData = null;
       syncSampleDataBanner();
       hasDisplayedResult = false;
+      lastRenderedView = { type: "initial" };
       renderInitialResultState();
+      refreshWorksheetScrollHint();
       return;
     }
     if (source === "sampleData") {
       hasDisplayedResult = false;
+      lastRenderedView = { type: "initial" };
       renderInitialResultState();
+      refreshWorksheetScrollHint();
       return;
     }
     if (activeSampleData?.active) {
@@ -337,7 +448,9 @@ function initializeApp() {
     }
     if (invalidated || hasDisplayedResult) {
       hasDisplayedResult = false;
+      lastRenderedView = { type: "stale" };
       renderStaleResult();
+      refreshWorksheetScrollHint();
     }
   });
 
@@ -355,9 +468,13 @@ function initializeApp() {
   copySummaryButton.addEventListener("click", handleCopySummary);
   clearCopyFeedback();
 
+  refreshWorksheetScrollHint();
+
+  window.addEventListener("resize", refreshWorksheetScrollHint);
   window.addEventListener("hashchange", () => {
     showSection(getCurrentSection());
     window.scrollTo(0, 0);
+    refreshWorksheetScrollHint();
   });
 
   paymentForm.addEventListener("submit", (event) => {

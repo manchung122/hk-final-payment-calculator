@@ -1,3 +1,4 @@
+import { createDomainErrorDescriptor } from "../i18n/messages.js";
 import {
   calculateContractualLeavePayment,
   calculateStatutoryLeavePayment,
@@ -26,18 +27,22 @@ function validateLeaveLine({
 
   if (entitlementVerified !== true) {
     addIssue(item, entitlementField, "review", "Verify the annual leave entitlement and days.",
-      { code: "W004", scope: "entitlement" });
+      { code: "W004", scope: "entitlement", messageKey: "validation.leave.entitlementUnverified" });
   }
 
   if (hasPayableDays) {
     const rateValid = validateNumber(item, rateField, rate, "ERR003", rateRaw);
     if (rateValid && rate === 0) {
       addIssue(item, rateField, "review", "Verify the applicable rate for the positive leave days.",
-        { scope: "entitlement" });
+        { scope: "entitlement", messageKey: "validation.leave.zeroRateForPositiveDays" });
     }
     if (rateVerified !== true) {
       addIssue(item, rateVerificationField, "review", "Verify the applicable daily rate.",
-        { ...(item === "statutoryLeave" && { code: "W003" }), scope: "entitlement" });
+        {
+          ...(item === "statutoryLeave" && { code: "W003" }),
+          scope: "entitlement",
+          messageKey: "validation.leave.rateUnverified",
+        });
     }
     // S6-M03: Shared Entry & Calculate range/overflow check using core leave calculator.
     if (allDaysValid && rateValid && rate > 0) {
@@ -45,7 +50,12 @@ function validateLeaveLine({
         checkRange({ ...calculationInput, [rateKey]: rate });
       } catch (error) {
         if (error instanceof RangeError) {
-          addIssue(item, rateField, "error", error.message, { code: "ERR003" });
+          const descriptor = createDomainErrorDescriptor(error);
+          addIssue(item, rateField, "error", descriptor.message, {
+            code: "ERR003",
+            messageKey: descriptor.messageKey,
+            ...(descriptor.messageParams ? { messageParams: descriptor.messageParams } : {}),
+          });
         } else {
           throw error;
         }

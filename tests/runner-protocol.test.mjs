@@ -1,8 +1,14 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import { runProcess, verifyReport } from "./runner-utils.mjs";
 
 const expectedIds = ["CASE01", "CASE02"];
+const repoRoot = fileURLToPath(new URL("../", import.meta.url));
 
 function goodEnvelope() {
   return {
@@ -72,6 +78,54 @@ test("rejects invalid pass flags and preserves an error after completion", () =>
   const { errors } = verifyReport(envelope, expectedIds);
   assert.match(errors.join("\n"), /Invalid test result record/);
   assert.match(errors.join("\n"), /Unhandled rejection: Synthetic failure/);
+});
+
+test("isolated common.unsure mutation reports actionable production key diagnostics", () => {
+  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "finalpay-mutation-"));
+  try {
+    fs.cpSync(repoRoot, tempRoot, {
+      recursive: true,
+      filter: (source) => {
+        const relative = path.relative(repoRoot, source);
+        return (
+          relative !== ".git" &&
+          !relative.startsWith(`.git${path.sep}`) &&
+          relative !== "node_modules" &&
+          !relative.startsWith(`node_modules${path.sep}`)
+        );
+      },
+    });
+
+    const formatterPath = path.join(tempRoot, "application", "summary-formatter.js");
+    const original = fs.readFileSync(formatterPath, "utf8");
+    const mutated = original.replace(
+      '  unsure: "common.choice.unsure",',
+      '  unsure: "common.unsure",',
+    );
+    assert.notEqual(mutated, original, "Expected the mutation fixture to restore common.unsure.");
+    fs.writeFileSync(formatterPath, mutated);
+
+    const result = spawnSync(process.execPath, ["tests/run-node-tests.mjs"], {
+      cwd: tempRoot,
+      encoding: "utf8",
+      timeout: 60_000,
+    });
+    assert.equal(result.error, undefined);
+    assert.notEqual(result.status, 0);
+    const output = `${result.stdout}\n${result.stderr}`;
+    assert.match(output, /tests\/i18n-key-integrity\.test\.js: 8\/9 \(FAIL\)/);
+    assert.match(
+      output,
+      /application\/summary-formatter\.js:\d+:\d+ translation key "common\.unsure" is missing from en-HK dictionary\./,
+    );
+    assert.match(
+      output,
+      /application\/summary-formatter\.js:\d+:\d+ translation key "common\.unsure" is missing from zh-Hant-HK dictionary\./,
+    );
+    assert.match(output, /Failed test: KI88-01\./);
+  } finally {
+    fs.rmSync(tempRoot, { recursive: true, force: true, maxRetries: 3 });
+  }
 });
 
 test("the parent stops a child that outlives the deadline", async () => {

@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en-HK">
+<head>
+  <meta charset="UTF-8" />
+  <title>FinalPay HK — Stage 8.8.3 Cross-feature Regression UI Tests (X88-01–X88-05)</title>
+</head>
+<body>
+  <h1>Stage 8.8.3 Cross-feature Regression UI Tests (X88-01–X88-05)</h1>
+  <pre id="results">Running tests...</pre>
+  <iframe id="app" style="position: absolute; left: -9999px; width: 1280px; height: 900px; border: 0;"></iframe>
+
+  <script type="module">
+    import { createTestSession } from "./test-utils.js";
+
+    const frame = document.getElementById("app");
+    const results = document.getElementById("results");
+
+    frame.addEventListener("load", async () => {
+      const doc = frame.contentDocument;
+      const win = frame.contentWindow;
+      const { test, finish } = createTestSession(results);
+
+      const tick = (ms = 25) => new Promise((resolve) => setTimeout(resolve, ms));
+      const byId = (id) => doc.getElementById(id);
+
+      const reviewIds = [
+        "severance-review",
+        "long-service-review",
+        "end-of-year-review",
+        "additional-entitlements-review",
+        "deductions-review",
+        "tax-clearance",
+        "special-circumstances",
+      ];
+
+      const setVal = (id, value) => {
+        const el = byId(id);
+        el.value = value;
+        el.dispatchEvent(new win.Event("input", { bubbles: true }));
+        el.dispatchEvent(new win.Event("change", { bubbles: true }));
+      };
+
+      const completeVisibleVerification = () => {
+        for (const checkbox of doc.querySelectorAll('#final-payment-form input[type="checkbox"]')) {
+          if (checkbox.disabled) {
+            continue;
+          }
+          checkbox.checked = true;
+          checkbox.dispatchEvent(new win.Event("change", { bubbles: true }));
+        }
+        for (const id of reviewIds) {
+          setVal(id, "no");
+        }
+      };
+
+      win.confirm = () => true;
+
+      const writtenTexts = [];
+      const simulatedClipboard = {
+        writeText(text) {
+          writtenTexts.push(text);
+          return Promise.resolve();
+        },
+      };
+      Object.defineProperty(win.navigator, "clipboard", {
+        configurable: true,
+        get: () => simulatedClipboard,
+      });
+
+      const verificationUrl = new URL("./ui/verification.js", win.location.href).href;
+      const { getInputRevisionTracker } = await win.eval(
+        `import(${JSON.stringify(verificationUrl)})`,
+      );
+      const tracker = getInputRevisionTracker();
+
+      const resultLineIds = [
+        "result-outstanding-salary",
+        "result-prorated-salary",
+        "result-pilon",
+        "result-statutory-leave",
+        "result-contractual-leave",
+        "result-annual-leave",
+        "result-other-payments",
+      ];
+      const staleAmountTokens = [
+        "HK$12,500.00",
+        "HK$37,600.00",
+        "HK$1,000.00",
+        "HK$8,000.00",
+        "HK$3,500.00",
+        "HK$21,000.00",
+        "HK$3,450.00",
+        "HK$650.00",
+      ];
+      const observed = {};
+
+      const captureUiState = (details, reviewSelectIds) => ({
+        startDate: byId("employment-start").value,
+        terminationDate: byId("termination-date").value,
+        probationStatus: byId("probation-status").value,
+        salary: byId("monthly-basic-salary").value,
+        rows: [...doc.querySelectorAll(".other-payment-row")].map((row) => [
+          row.querySelector(".payment-name").value,
+          row.querySelector(".payment-amount").value,
+          row.querySelector(".payment-verified").checked,
+        ]),
+        checkboxes: [...doc.querySelectorAll('#final-payment-form input[type="checkbox"]')].map(
+          (checkbox) => [
+            checkbox.id || checkbox.className,
+            checkbox.checked,
+            checkbox.disabled,
+          ],
+        ),
+        reviews: reviewSelectIds.map((id) => [id, byId(id).value]),
+        progressValue: byId("verification-progress").value,
+        detailsOpen: details.open,
+        noticeVisible: byId("notice").hidden === false,
+        employmentHidden: byId("employment").hidden === true,
+        activeNav: doc.querySelector('.sidebar nav a[href="#notice"]').getAttribute("aria-current"),
+        hash: win.location.hash,
+        sampleMarker: byId("final-payment-form").dataset.sampleData,
+        sampleBannerHidden: byId("sample-data-banner").hidden,
+      });
+
+      try {
+        // ==================================================
+        // X88-01 — Actual UI UAT001 → probation unsure → W012
+        // ==================================================
+        {
+          byId("lang-en").click();
+          await tick();
+
+          byId("load-sample-data").click();
+          await tick();
+          byId("calculate-payment").click();
+          await tick();
+
+          const initialCompleted =
+            doc.documentElement.lang === "en-HK" &&
+            byId("total-type").textContent === "Gross Final Payment" &&
+            byId("gross-total").textContent === "HK$37,600.00" &&
+            byId("calculation-status").textContent === "Completed" &&
+            byId("worksheet-total-label").textContent === "Gross Final Payment" &&
+            byId("worksheet-total").textContent === "HK$37,600.00" &&
+            byId("copy-summary").disabled === false;
+
+          // Change probation status using normal form events (triggers full employment invalidation).
+          setVal("probation-status", "unsure");
+
+          const invalidationClearedVerification =
+            byId("employment-verified").checked === false &&
+            Number(byId("verification-progress").value) === 0 &&
+            byId("progress-text").textContent === "0 of 6 sections confirmed";
+
+          // Complete every currently visible/enabled independent verification step through the UI.
+          completeVisibleVerification();
+          const enabledCheckboxes = [
+            ...doc.querySelectorAll('#final-payment-form input[type="checkbox"]'),
+          ].filter((checkbox) => !checkbox.disabled);
+          const verificationAfterReverify =
+            enabledCheckboxes.length >= 14 &&
+            enabledCheckboxes.every((checkbox) => checkbox.checked) &&
+            reviewIds.every((id) => byId(id).value === "no") &&
+            Number(byId("verification-progress").value) === 5 &&
+            byId("progress-text").textContent === "5 of 6 sections confirmed";
+
+          byId("calculate-payment").click();
+          await tick();
+
+          const w012En =
+            byId("total-type").textContent === "Calculated Subtotal" &&
+            byId("gross-total").textContent === "HK$12,500.00" &&
+            byId("calculation-status").textContent === "Review Required" &&
+            byId("worksheet-total-label").textContent === "Calculated Subtotal" &&
+            byId("worksheet-total").textContent === "HK$12,500.00" &&
+            byId("review-warnings").textContent.includes(
+              "[Entitlement Review · W012] Probation status requires verification.",
+            ) &&
+            byId("summary-probation-status").textContent === "Unsure" &&
+            byId("result-outstanding-salary").textContent === "HK$1,000.00" &&
+            byId("result-prorated-salary").textContent === "HK$8,000.00" &&
+            byId("result-other-payments").textContent === "HK$3,500.00 (Display roll-up)" &&
+            byId("result-pilon").textContent === "Review Required (—)" &&
+            byId("result-statutory-leave").textContent === "Review Required (—)" &&
+            byId("result-contractual-leave").textContent === "Review Required (—)" &&
+            byId("result-annual-leave").textContent === "Review Required (—)" &&
+            byId("detail-pilon").textContent.includes(
+              "Employment qualification or verification must be resolved before PILON can be finalized.",
+            ) &&
+            byId("detail-statutory-leave").textContent.includes(
+              "Employment qualification or verification must be resolved before statutory annual leave can be finalized.",
+            ) &&
+            byId("detail-contractual-leave").textContent.includes(
+              "Employment qualification or verification must be resolved before contractual annual leave can be finalized.",
+            ) &&
+            byId("worksheet-items").textContent.includes("Commission") &&
+            byId("worksheet-items").textContent.includes("HK$1,500.00") &&
+            byId("worksheet-items").textContent.includes("Bonus") &&
+            byId("worksheet-items").textContent.includes("HK$2,000.00") &&
+            byId("worksheet-items").textContent.includes("Review Required") &&
+            byId("copy-summary").disabled === false;
+
+          const currentResult = tracker.getCurrentResult();
+          const w012ResultContract =
+            currentResult !== null &&
+            currentResult.status === "reviewRequired" &&
+            currentResult.inputRevision === tracker.getRevision() &&
+            currentResult.total?.type === "calculatedSubtotal" &&
+            currentResult.total?.amount === 12500;
+
+          observed.w012Distinguished = initialCompleted && w012En && w012ResultContract;
+
+          test(
+            "X88-01 - Actual UI UAT001 completes at HK$37,600.00, then probation unsure yields W012 Calculated Subtotal HK$12,500.00",
+            initialCompleted &&
+              invalidationClearedVerification &&
+              verificationAfterReverify &&
+              w012En &&
+              w012ResultContract,
+          );
+        }
+
+        // ==================================================
+        // X88-02 — W012 Copy Summary EN/TC & live language switch
+        // ==================================================
+        {
+          byId("copy-summary").click();
+          await tick();
+          const enCopiedText = writtenTexts[writtenTexts.length - 1] ?? "";
+          const enCopyOk =
+            writtenTexts.length === 1 &&
+            enCopiedText.includes("- Probation Status: Unsure") &&
+            enCopiedText.includes(
+              "- Calculated Subtotal: HK$12,500.00 (incomplete — unresolved entitlements remain)",
+            ) &&
+            enCopiedText.includes("- Calculation Status: Review Required") &&
+            enCopiedText.includes(
+              "- [Entitlement Review · W012] Probation status requires verification.",
+            ) &&
+            enCopiedText.includes(
+              "- Note: Entitlements are not fully confirmed. This Calculated Subtotal includes independently verified items only and is not a complete Gross Final Payment or Net Payment.",
+            ) &&
+            enCopiedText.includes("- Prior Wages: HK$1,000.00 [Calculated]") &&
+            enCopiedText.includes("- Final Salary: HK$8,000.00 [Calculated]") &&
+            enCopiedText.includes("- Employer PILON: — [Review Required]") &&
+            enCopiedText.includes("- Statutory Annual Leave: — [Review Required]") &&
+            enCopiedText.includes("- Contractual Annual Leave: — [Review Required]") &&
+            enCopiedText.includes("- Commission: HK$1,500.00 [Calculated]") &&
+            enCopiedText.includes("- Bonus: HK$2,000.00 [Calculated]") &&
+            enCopiedText.includes(
+              "- Other Payments (Display roll-up, not added again to total): HK$3,500.00",
+            ) &&
+            enCopiedText.includes("Synthetic Sample Data (UAT001 — modified)") &&
+            !enCopiedText.includes("- Gross Final Payment:") &&
+            !enCopiedText.includes("HK$37,600.00") &&
+            byId("copy-status").textContent === "Payment summary copied to clipboard." &&
+            byId("manual-copy-container").hidden === true;
+
+          const resultBeforeSwitch = tracker.getCurrentResult();
+          const revisionBeforeSwitch = tracker.getRevision();
+          const formRevisionBefore = byId("final-payment-form").dataset.inputRevision;
+          const renderedRevisionBefore = byId("final-summary").dataset.renderedRevision;
+
+          byId("lang-zh").click();
+          await tick();
+
+          const zhLocalizedUi =
+            doc.documentElement.lang === "zh-Hant-HK" &&
+            tracker.getCurrentResult() === resultBeforeSwitch &&
+            resultBeforeSwitch !== null &&
+            tracker.getRevision() === revisionBeforeSwitch &&
+            Number.isInteger(revisionBeforeSwitch) &&
+            revisionBeforeSwitch > 0 &&
+            byId("final-payment-form").dataset.inputRevision === formRevisionBefore &&
+            formRevisionBefore === String(revisionBeforeSwitch) &&
+            byId("final-summary").dataset.renderedRevision === renderedRevisionBefore &&
+            renderedRevisionBefore === String(revisionBeforeSwitch) &&
+            byId("summary-probation-status").textContent === "未能確定" &&
+            byId("summary-termination-reason").textContent === "僱主終止僱傭合約" &&
+            byId("total-type").textContent === "已計算小計" &&
+            byId("gross-total").textContent === "HK$12,500.00" &&
+            byId("calculation-status").textContent === "須人工覆核" &&
+            byId("worksheet-total-label").textContent === "已計算小計" &&
+            byId("worksheet-total").textContent === "HK$12,500.00" &&
+            byId("review-warnings").textContent.includes(
+              "[權益覆核 · W012] 試用期狀態須要核實。",
+            ) &&
+            byId("result-outstanding-salary").textContent === "HK$1,000.00" &&
+            byId("result-prorated-salary").textContent === "HK$8,000.00" &&
+            byId("result-other-payments").textContent === "HK$3,500.00（僅供顯示彙總）" &&
+            byId("result-pilon").textContent === "須人工覆核（—）" &&
+            byId("result-statutory-leave").textContent === "須人工覆核（—）" &&
+            byId("result-contractual-leave").textContent === "須人工覆核（—）" &&
+            byId("result-annual-leave").textContent === "須人工覆核（—）" &&
+            byId("detail-pilon").textContent.includes(
+              "須先解決僱傭資格或核實問題，方可確定代通知金。",
+            ) &&
+            byId("detail-statutory-leave").textContent.includes(
+              "須先解決僱傭資格或核實問題，方可確定法定年假薪酬。",
+            ) &&
+            byId("detail-contractual-leave").textContent.includes(
+              "須先解決僱傭資格或核實問題，方可確定額外合約年假薪酬。",
+            ) &&
+            byId("worksheet-items").textContent.includes("Commission") &&
+            byId("worksheet-items").textContent.includes("Bonus") &&
+            byId("worksheet-items").textContent.includes("HK$1,500.00") &&
+            byId("worksheet-items").textContent.includes("HK$2,000.00") &&
+            byId("worksheet-items").textContent.includes("法定年假") &&
+            byId("worksheet-items").textContent.includes("額外合約年假") &&
+            byId("copy-status").textContent === "" &&
+            byId("manual-copy-container").hidden === true &&
+            byId("manual-copy-text").value === "" &&
+            byId("copy-summary").disabled === false;
+
+          byId("copy-summary").click();
+          await tick();
+          const zhCopiedText = writtenTexts[writtenTexts.length - 1] ?? "";
+          const zhCopyOk =
+            writtenTexts.length === 2 &&
+            zhCopiedText.includes("- 試用期狀態：未能確定") &&
+            zhCopiedText.includes(
+              "- 已計算小計：HK$12,500.00（未完整 — 尚有未解決的付款權益）",
+            ) &&
+            zhCopiedText.includes("- 計算狀態：須人工覆核") &&
+            zhCopiedText.includes("- [權益覆核 · W012] 試用期狀態須要核實。") &&
+            zhCopiedText.includes(
+              "- 備註：付款權益尚未完全確認。此「已計算小計」僅包含已獨立核實的項目，並非完整的離職應付款項總額（扣減前）或實發淨額。",
+            ) &&
+            zhCopiedText.includes("- 前期未付工資：HK$1,000.00 [已計算]") &&
+            zhCopiedText.includes("- 最後工資期薪金：HK$8,000.00 [已計算]") &&
+            zhCopiedText.includes("- 僱主應付代通知金：— [須人工覆核]") &&
+            zhCopiedText.includes("- 法定年假：— [須人工覆核]") &&
+            zhCopiedText.includes("- 額外合約年假：— [須人工覆核]") &&
+            zhCopiedText.includes("- Commission：HK$1,500.00 [已計算]") &&
+            zhCopiedText.includes("- Bonus：HK$2,000.00 [已計算]") &&
+            zhCopiedText.includes(
+              "- 其他款項（僅供顯示彙總，不重複計入總額）：HK$3,500.00",
+            ) &&
+            zhCopiedText.includes("虛構示範資料（UAT001 — 已修改）") &&
+            !zhCopiedText.includes("- 離職應付款項總額（扣減前）：") &&
+            !zhCopiedText.includes("- Gross Final Payment:") &&
+            !zhCopiedText.includes("HK$37,600.00") &&
+            byId("copy-status").textContent === "已將薪酬摘要複製至剪貼簿。" &&
+            byId("manual-copy-container").hidden === true;
+
+          test(
+            "X88-02 - W012 Copy Summary outputs localized EN/TC summaries and switches locale without recalculation",
+            enCopyOk && zhLocalizedUi && zhCopyOk,
+          );
+        }
+
+        // ==================================================
+        // X88-03 — Invalidation, disabled Copy, recovery & active-locale copy
+        // ==================================================
+        {
+          const revisionBeforeEdit = tracker.getRevision();
+          const resultBeforeEdit = tracker.getCurrentResult();
+
+          // Edit salary via normal UI events; obsolete W012 result and copy state must be rejected.
+          setVal("monthly-basic-salary", "21000");
+          await tick();
+
+          const invalidated =
+            resultBeforeEdit !== null &&
+            tracker.getCurrentResult() === null &&
+            tracker.getRevision() > revisionBeforeEdit &&
+            byId("total-type").textContent === "須重新計算" &&
+            byId("gross-total").textContent === "—" &&
+            byId("calculation-status").textContent === "須重新計算" &&
+            byId("worksheet-status").textContent === "須重新計算" &&
+            byId("summary-probation-status").textContent === "—" &&
+            byId("review-warnings").textContent.includes(
+              "自上次計算後輸入資料已更改。請按「計算離職薪酬」重新計算。",
+            ) &&
+            byId("copy-summary").disabled === true &&
+            byId("copy-status").textContent === "" &&
+            byId("manual-copy-container").hidden === true &&
+            byId("manual-copy-text").value === "";
+
+          const writesBeforeDisabledClick = writtenTexts.length;
+          byId("copy-summary").click();
+          await tick();
+          const disabledClickNoWrite =
+            byId("copy-summary").disabled === true &&
+            writtenTexts.length === writesBeforeDisabledClick &&
+            byId("copy-status").textContent === "" &&
+            byId("manual-copy-container").hidden === true;
+
+          // Restore original synthetic salary and probation status through normal UI events.
+          setVal("monthly-basic-salary", "20000");
+          setVal("probation-status", "no");
+          completeVisibleVerification();
+          byId("calculate-payment").click();
+          await tick();
+
+          const recoveredResult = tracker.getCurrentResult();
+          const recovered =
+            doc.documentElement.lang === "zh-Hant-HK" &&
+            recoveredResult !== null &&
+            recoveredResult.status === "completed" &&
+            recoveredResult.inputRevision === tracker.getRevision() &&
+            recoveredResult.total?.type === "grossFinalPayment" &&
+            recoveredResult.total?.amount === 37600 &&
+            byId("total-type").textContent === "離職應付款項總額（扣減前）" &&
+            byId("gross-total").textContent === "HK$37,600.00" &&
+            byId("calculation-status").textContent === "計算完成" &&
+            byId("worksheet-total-label").textContent === "離職應付款項總額（扣減前）" &&
+            byId("worksheet-total").textContent === "HK$37,600.00" &&
+            byId("summary-probation-status").textContent === "非試用期內" &&
+            !byId("review-warnings").textContent.includes("W012") &&
+            byId("sample-data-banner").textContent.includes("虛構示範資料（UAT001 — 已修改）") &&
+            byId("final-payment-form").dataset.sampleData === "UAT001" &&
+            byId("copy-summary").disabled === false;
+
+          const writesBeforeCopy = writtenTexts.length;
+          byId("copy-summary").click();
+          await tick();
+          const zhRecoveredCopy = writtenTexts[writtenTexts.length - 1] ?? "";
+          const activeLocaleCopyOk =
+            writtenTexts.length === writesBeforeCopy + 1 &&
+            zhRecoveredCopy.includes("- 試用期狀態：非試用期內") &&
+            zhRecoveredCopy.includes("- 離職應付款項總額（扣減前）：HK$37,600.00") &&
+            zhRecoveredCopy.includes("- 計算狀態：計算完成") &&
+            zhRecoveredCopy.includes("- Commission：HK$1,500.00 [已計算]") &&
+            zhRecoveredCopy.includes("- Bonus：HK$2,000.00 [已計算]") &&
+            zhRecoveredCopy.includes("虛構示範資料（UAT001 — 已修改）") &&
+            !zhRecoveredCopy.includes("未能確定") &&
+            !zhRecoveredCopy.includes("- 已計算小計：") &&
+            byId("copy-status").textContent === "已將薪酬摘要複製至剪貼簿。" &&
+            byId("manual-copy-container").hidden === true;
+
+          test(
+            "X88-03 - Salary edit invalidates W012 and Copy, then restoring synthetic inputs and recalculating recovers HK$37,600.00",
+            invalidated && disabledClickNoWrite && recovered && activeLocaleCopyOk,
+          );
+        }
+
+        // ==================================================
+        // X88-04 — Status distinction & blocking states across locales
+        // ==================================================
+        {
+          // Completed (Gross) state in active zh-Hant-HK from X88-03, and after live switch to en-HK.
+          const completedZh =
+            byId("total-type").textContent === "離職應付款項總額（扣減前）" &&
+            byId("gross-total").textContent === "HK$37,600.00" &&
+            byId("calculation-status").textContent === "計算完成" &&
+            byId("worksheet-total-label").textContent === "離職應付款項總額（扣減前）" &&
+            byId("worksheet-total").textContent === "HK$37,600.00" &&
+            byId("copy-summary").disabled === false;
+          const completedResult = tracker.getCurrentResult();
+          const completedRevision = tracker.getRevision();
+
+          byId("lang-en").click();
+          await tick();
+          const completedEn =
+            doc.documentElement.lang === "en-HK" &&
+            tracker.getCurrentResult() === completedResult &&
+            tracker.getRevision() === completedRevision &&
+            byId("total-type").textContent === "Gross Final Payment" &&
+            byId("gross-total").textContent === "HK$37,600.00" &&
+            byId("calculation-status").textContent === "Completed" &&
+            byId("worksheet-total-label").textContent === "Gross Final Payment" &&
+            byId("worksheet-total").textContent === "HK$37,600.00" &&
+            byId("copy-summary").disabled === false &&
+            byId("copy-status").textContent === "" &&
+            byId("manual-copy-container").hidden === true;
+
+          byId("lang-zh").click();
+          await tick();
+
+          // W011 global hold (copyable W012/completed result replaced by non-copyable hold).
+          setVal("special-circumstances", "yes");
+          byId("calculate-payment").click();
+          await tick();
+
+          const w011ZhLinesMatch = resultLineIds.every(
+            (id) => byId(id).textContent === "須人工覆核（—）",
+          );
+          const w011Zh =
+            byId("total-type").textContent === "暫無可計算金額" &&
+            byId("gross-total").textContent === "—" &&
+            byId("calculation-status").textContent === "須人工覆核" &&
+            byId("worksheet-total-label").textContent === "暫無可計算金額" &&
+            byId("worksheet-total").textContent === "—" &&
+            byId("copy-summary").disabled === true &&
+            byId("copy-status").textContent === "" &&
+            byId("manual-copy-container").hidden === true &&
+            byId("manual-copy-text").value === "" &&
+            byId("review-warnings").textContent.includes(
+              "[權益覆核 · W011] 請覆核特殊終止僱傭情況。",
+            ) &&
+            !byId("review-warnings").textContent.includes("W012") &&
+            byId("detail-outstanding-salary").textContent.includes(
+              "特殊終止僱傭情況（W011）尚未解決，此項目暫緩作人工覆核。",
+            ) &&
+            w011ZhLinesMatch &&
+            !byId("worksheet-items").textContent.includes("HK$") &&
+            staleAmountTokens.every(
+              (token) => !byId("worksheet-items").textContent.includes(token),
+            ) &&
+            resultLineIds.every((id) => !byId(id).textContent.includes("HK$"));
+
+          const w011StrBeforeDisabled = writtenTexts.length;
+          byId("copy-summary").click();
+          await tick();
+          const w011ZhDisabledClick =
+            writtenTexts.length === w011StrBeforeDisabled &&
+            byId("copy-status").textContent === "" &&
+            byId("manual-copy-container").hidden === true;
+
+          // Switch locale while W011 hold is displayed.
+          byId("lang-en").click();
+          await tick();
+          const w011EnLinesMatch = resultLineIds.every(
+            (id) => byId(id).textContent === "Review Required (—)",
+          );
+          const w011En =
+            doc.documentElement.lang === "en-HK" &&
+            byId("total-type").textContent === "No Calculable Amount" &&
+            byId("gross-total").textContent === "—" &&
+            byId("calculation-status").textContent === "Review Required" &&
+            byId("worksheet-total-label").textContent === "No Calculable Amount" &&
+            byId("worksheet-total").textContent === "—" &&
+            byId("copy-summary").disabled === true &&
+            byId("copy-status").textContent === "" &&
+            byId("manual-copy-container").hidden === true &&
+            byId("review-warnings").textContent.includes(
+              "[Entitlement Review · W011] Review special termination circumstances.",
+            ) &&
+            !byId("review-warnings").textContent.includes("W012") &&
+            byId("detail-outstanding-salary").textContent.includes(
+              "Held for manual review while special termination circumstances (W011) remain unresolved.",
+            ) &&
+            w011EnLinesMatch &&
+            !byId("worksheet-items").textContent.includes("HK$") &&
+            staleAmountTokens.every(
+              (token) => !byId("worksheet-items").textContent.includes(token),
+            ) &&
+            resultLineIds.every((id) => !byId(id).textContent.includes("HK$"));
+
+          const w011EnBeforeDisabled = writtenTexts.length;
+          byId("copy-summary").click();
+          await tick();
+          const w011EnDisabledClick =
+            writtenTexts.length === w011EnBeforeDisabled &&
+            byId("copy-status").textContent === "" &&
+            byId("manual-copy-container").hidden === true;
+
+          // ERR001 blocking error (date order) replaces W011 and suppresses every total/roll-up.
+          // Employment edits clear all verification/review answers, so re-confirm them through the UI.
+          setVal("employment-start", "2027-01-01");
+          completeVisibleVerification();
+          byId("calculate-payment").click();
+          await tick();
+
+          const errEnCoreLinesMatch =
+            [
+              "result-outstanding-salary",
+              "result-prorated-salary",
+              "result-pilon",
+              "result-statutory-leave",
+              "result-contractual-leave",
+            ].every((id) => byId(id).textContent === "Error (—)") &&
+            byId("result-annual-leave").textContent === "— (Suppressed)" &&
+            byId("result-other-payments").textContent === "— (Suppressed)";
+          const errEn =
+            doc.documentElement.lang === "en-HK" &&
+            tracker.getCurrentResult() === null &&
+            byId("total-type").textContent === "Calculation Blocked (Error)" &&
+            byId("gross-total").textContent === "—" &&
+            byId("calculation-status").textContent === "Error" &&
+            byId("worksheet-total-label").textContent === "Total Suppressed (Error)" &&
+            byId("worksheet-total").textContent === "—" &&
+            byId("copy-summary").disabled === true &&
+            byId("copy-status").textContent === "" &&
+            byId("manual-copy-container").hidden === true &&
+            byId("review-warnings").textContent.includes(
+              "[Error · ERR001] Termination date cannot precede employment start date.",
+            ) &&
+            !byId("review-warnings").textContent.includes("W011") &&
+            byId("detail-pilon").textContent.includes(
+              "Employment qualification or verification must be resolved before PILON can be finalized.",
+            ) &&
+            errEnCoreLinesMatch &&
+            !byId("worksheet-items").textContent.includes("HK$") &&
+            staleAmountTokens.every(
+              (token) => !byId("worksheet-items").textContent.includes(token),
+            ) &&
+            resultLineIds.every((id) => !byId(id).textContent.includes("HK$"));
+
+          const errEnBeforeDisabled = writtenTexts.length;
+          byId("copy-summary").click();
+          await tick();
+          const errEnDisabledClick =
+            writtenTexts.length === errEnBeforeDisabled &&
+            byId("copy-status").textContent === "" &&
+            byId("manual-copy-container").hidden === true;
+
+          // Switch locale while blocking ERR001 result is displayed.
+          byId("lang-zh").click();
+          await tick();
+          const errZhCoreLinesMatch =
+            [
+              "result-outstanding-salary",
+              "result-prorated-salary",
+              "result-pilon",
+              "result-statutory-leave",
+              "result-contractual-leave",
+            ].every((id) => byId(id).textContent === "錯誤（—）") &&
+            byId("result-annual-leave").textContent === "—（已隱藏）" &&
+            byId("result-other-payments").textContent === "—（已隱藏）";
+          const errZh =
+            doc.documentElement.lang === "zh-Hant-HK" &&
+            tracker.getCurrentResult() === null &&
+            byId("total-type").textContent === "計算已暫停（錯誤）" &&
+            byId("gross-total").textContent === "—" &&
+            byId("calculation-status").textContent === "錯誤" &&
+            byId("worksheet-total-label").textContent === "總額已隱藏（錯誤）" &&
+            byId("worksheet-total").textContent === "—" &&
+            byId("copy-summary").disabled === true &&
+            byId("copy-status").textContent === "" &&
+            byId("manual-copy-container").hidden === true &&
+            byId("review-warnings").textContent.includes(
+              "[錯誤 · ERR001] 離職日期不可早於入職日期。",
+            ) &&
+            !byId("review-warnings").textContent.includes("W011") &&
+            byId("detail-pilon").textContent.includes(
+              "須先解決僱傭資格或核實問題，方可確定代通知金。",
+            ) &&
+            !byId("detail-outstanding-salary").textContent.includes(
+              "特殊終止僱傭情況（W011）",
+            ) &&
+            byId("detail-outstanding-salary").textContent.includes("前期未付工資 — 錯誤") &&
+            errZhCoreLinesMatch &&
+            !byId("worksheet-items").textContent.includes("HK$") &&
+            staleAmountTokens.every(
+              (token) => !byId("worksheet-items").textContent.includes(token),
+            ) &&
+            resultLineIds.every((id) => !byId(id).textContent.includes("HK$"));
+
+          const errZhBeforeDisabled = writtenTexts.length;
+          byId("copy-summary").click();
+          await tick();
+          const errZhDisabledClick =
+            writtenTexts.length === errZhBeforeDisabled &&
+            byId("copy-status").textContent === "" &&
+            byId("manual-copy-container").hidden === true;
+
+          test(
+            "X88-04 - Actual UI distinguishes Completed, W012, W011 and ERR001 in both locales with no stale totals or copyable summaries",
+            observed.w012Distinguished &&
+              completedZh &&
+              completedEn &&
+              w011Zh &&
+              w011ZhDisabledClick &&
+              w011En &&
+              w011EnDisabledClick &&
+              errEn &&
+              errEnDisabledClick &&
+              errZh &&
+              errZhDisabledClick,
+          );
+        }
+
+        // ==================================================
+        // X88-05 — Material gap: modified-sample state preservation & privacy
+        // ==================================================
+        {
+          // Reset preserves active zh-Hant-HK locale and returns to initial localized state.
+          byId("reset-form").click();
+          await tick();
+          const resetPreservedZh =
+            doc.documentElement.lang === "zh-Hant-HK" &&
+            byId("lang-zh").getAttribute("aria-pressed") === "true" &&
+            byId("employment-start").value === "" &&
+            byId("sample-data-banner").hidden === true &&
+            byId("copy-summary").disabled === true &&
+            byId("total-type").textContent === "尚未計算" &&
+            byId("calculation-status").textContent === "等待計算" &&
+            byId("progress-text").textContent === "已確認 0 / 6 個部分";
+
+          byId("load-sample-data").click();
+          await tick();
+          const loadedBannerZh = byId("sample-data-banner").textContent;
+          const loadedMarkerZh =
+            loadedBannerZh.includes("虛構示範資料（UAT001）") &&
+            !loadedBannerZh.includes("已修改") &&
+            byId("final-payment-form").dataset.sampleData === "UAT001" &&
+            byId("sample-data-banner").hidden === false;
+
+          // Modify a synthetic sample value; marker becomes modified and affected verification clears.
+          const firstNameInput = doc.querySelector(".payment-name");
+          firstNameInput.value = "Commission (Q4)";
+          firstNameInput.dispatchEvent(new win.Event("input", { bubbles: true }));
+          firstNameInput.dispatchEvent(new win.Event("change", { bubbles: true }));
+          await tick();
+          const modifiedBannerZh = byId("sample-data-banner").textContent;
+          const modifiedMarkerZh =
+            modifiedBannerZh.includes("虛構示範資料（UAT001 — 已修改）") &&
+            byId("sample-data-banner").hidden === false &&
+            byId("final-payment-form").dataset.sampleData === "UAT001";
+
+          completeVisibleVerification();
+          const verifiedBeforeCalculate =
+            Number(byId("verification-progress").value) === 6 &&
+            byId("progress-text").textContent === "已確認 6 / 6 個部分";
+
+          // Navigate to another section and expand a Calculation Details disclosure before switching.
+          const salaryDetails = byId("detail-prorated-salary").closest("details");
+          salaryDetails.open = true;
+          win.location.hash = "#notice";
+          await tick(25);
+          const navigatedBeforeSwitch =
+            win.location.hash === "#notice" &&
+            byId("notice").hidden === false &&
+            byId("employment").hidden === true &&
+            doc.querySelector('.sidebar nav a[href="#notice"]').getAttribute("aria-current") ===
+              "location";
+
+          const baselineState = captureUiState(salaryDetails, reviewIds);
+
+          let networkCalls = 0;
+          let storageMutations = 0;
+          let cookieWrites = 0;
+          const origFetch = win.fetch;
+          const origXhrOpen = win.XMLHttpRequest.prototype.open;
+          const origBeacon = win.navigator.sendBeacon;
+          const origSetItem = win.Storage.prototype.setItem;
+          const origRemoveItem = win.Storage.prototype.removeItem;
+          const origClear = win.Storage.prototype.clear;
+          const cookieDesc = Object.getOwnPropertyDescriptor(win.Document.prototype, "cookie");
+          const resourcesBefore = win.performance.getEntriesByType("resource").length;
+
+          win.fetch = () => {
+            networkCalls += 1;
+            return Promise.reject(new Error("blocked"));
+          };
+          win.XMLHttpRequest.prototype.open = function (...args) {
+            networkCalls += 1;
+            return origXhrOpen.apply(this, args);
+          };
+          if (typeof origBeacon === "function") {
+            win.navigator.sendBeacon = () => {
+              networkCalls += 1;
+              return false;
+            };
+          }
+          win.Storage.prototype.setItem = function (...args) {
+            storageMutations += 1;
+            return origSetItem.apply(this, args);
+          };
+          win.Storage.prototype.removeItem = function (...args) {
+            storageMutations += 1;
+            return origRemoveItem.apply(this, args);
+          };
+          win.Storage.prototype.clear = function (...args) {
+            storageMutations += 1;
+            return origClear.apply(this, args);
+          };
+          if (cookieDesc && cookieDesc.configurable) {
+            Object.defineProperty(doc, "cookie", {
+              configurable: true,
+              get: () => cookieDesc.get.call(doc),
+              set: (value) => {
+                cookieWrites += 1;
+                return cookieDesc.set.call(doc, value);
+              },
+            });
+          }
+
+          let resultAfterCalculate = null;
+          let revisionAfterCalculate = 0;
+          let renderedRevisionAfterCalculate = "";
+          let enState = null;
+          let zhState = null;
+          let calculatedZhOk = false;
+          let enSwitchOk = false;
+          let zhSwitchBackOk = false;
+          let resourcesAfter = resourcesBefore;
+
+          try {
+            byId("calculate-payment").click();
+            await tick();
+            resultAfterCalculate = tracker.getCurrentResult();
+            revisionAfterCalculate = tracker.getRevision();
+            renderedRevisionAfterCalculate = byId("final-summary").dataset.renderedRevision;
+            calculatedZhOk =
+              resultAfterCalculate !== null &&
+              resultAfterCalculate.status === "completed" &&
+              resultAfterCalculate.total?.amount === 37600 &&
+              byId("total-type").textContent === "離職應付款項總額（扣減前）" &&
+              byId("gross-total").textContent === "HK$37,600.00" &&
+              byId("calculation-status").textContent === "計算完成" &&
+              byId("copy-summary").disabled === false;
+
+            byId("lang-en").click();
+            await tick();
+            enState = captureUiState(salaryDetails, reviewIds);
+            enSwitchOk =
+              doc.documentElement.lang === "en-HK" &&
+              JSON.stringify(enState) === JSON.stringify(baselineState) &&
+              byId("sample-data-banner").textContent.includes(
+                "Synthetic Sample Data (UAT001 — modified):",
+              ) &&
+              byId("progress-text").textContent === "6 of 6 sections confirmed" &&
+              byId("total-type").textContent === "Gross Final Payment" &&
+              byId("gross-total").textContent === "HK$37,600.00" &&
+              byId("calculation-status").textContent === "Completed" &&
+              byId("copy-summary").disabled === false &&
+              byId("copy-status").textContent === "" &&
+              byId("manual-copy-container").hidden === true;
+
+            byId("lang-zh").click();
+            await tick();
+            zhState = captureUiState(salaryDetails, reviewIds);
+            zhSwitchBackOk =
+              doc.documentElement.lang === "zh-Hant-HK" &&
+              JSON.stringify(zhState) === JSON.stringify(baselineState) &&
+              byId("sample-data-banner").textContent === modifiedBannerZh &&
+              byId("progress-text").textContent === "已確認 6 / 6 個部分" &&
+              byId("total-type").textContent === "離職應付款項總額（扣減前）" &&
+              byId("gross-total").textContent === "HK$37,600.00" &&
+              byId("calculation-status").textContent === "計算完成" &&
+              byId("copy-summary").disabled === false &&
+              byId("copy-status").textContent === "" &&
+              byId("manual-copy-container").hidden === true &&
+              tracker.getCurrentResult() === resultAfterCalculate &&
+              tracker.getRevision() === revisionAfterCalculate &&
+              byId("final-payment-form").dataset.inputRevision ===
+                String(revisionAfterCalculate) &&
+              byId("final-summary").dataset.renderedRevision ===
+                renderedRevisionAfterCalculate &&
+              renderedRevisionAfterCalculate === String(revisionAfterCalculate) &&
+              salaryDetails.open === true;
+
+            resourcesAfter = win.performance.getEntriesByType("resource").length;
+          } finally {
+            win.fetch = origFetch;
+            win.XMLHttpRequest.prototype.open = origXhrOpen;
+            if (typeof origBeacon === "function") {
+              win.navigator.sendBeacon = origBeacon;
+            }
+            win.Storage.prototype.setItem = origSetItem;
+            win.Storage.prototype.removeItem = origRemoveItem;
+            win.Storage.prototype.clear = origClear;
+            if (cookieDesc && cookieDesc.configurable) {
+              delete doc.cookie;
+            }
+          }
+
+          test(
+            "X88-05 - Modified Sample Data, verification, navigation, expanded details and result survive locale switching with zero persistence or network",
+            resetPreservedZh &&
+              loadedMarkerZh &&
+              modifiedMarkerZh &&
+              verifiedBeforeCalculate &&
+              navigatedBeforeSwitch &&
+              calculatedZhOk &&
+              enState !== null &&
+              zhState !== null &&
+              enSwitchOk &&
+              zhSwitchBackOk &&
+              networkCalls === 0 &&
+              storageMutations === 0 &&
+              cookieWrites === 0 &&
+              resourcesAfter === resourcesBefore &&
+              win.localStorage.length === 0 &&
+              win.sessionStorage.length === 0 &&
+              doc.cookie === "",
+          );
+        }
+
+        finish();
+      } catch (error) {
+        finish(error);
+      }
+    });
+
+    frame.src = "../index.html";
+  </script>
+</body>
+</html>

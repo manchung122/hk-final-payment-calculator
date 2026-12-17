@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en-HK">
+<head>
+  <meta charset="UTF-8" />
+  <title>Stage 8.5 Dynamic UI Localization Integration Tests</title>
+</head>
+<body>
+  <h1>Stage 8.5 Dynamic UI Localization Integration Tests</h1>
+  <pre id="results">Running tests...</pre>
+  <iframe id="app" style="position: absolute; left: -9999px; width: 1280px; height: 800px; border: 0;"></iframe>
+
+  <script type="module">
+    import { createTestSession } from "./test-utils.js";
+
+    const frame = document.getElementById("app");
+    const results = document.getElementById("results");
+
+    frame.addEventListener("load", async () => {
+      const doc = frame.contentDocument;
+      const win = frame.contentWindow;
+      const { test, finish } = createTestSession(results);
+
+      const confirmMessages = [];
+      let nextConfirm = true;
+      win.confirm = (msg) => {
+        confirmMessages.push(msg);
+        return nextConfirm;
+      };
+
+      const simulatedClipboard = {
+        writeText() {
+          const err = new Error("Denied");
+          err.name = "NotAllowedError";
+          return Promise.reject(err);
+        },
+      };
+      Object.defineProperty(win.navigator, "clipboard", {
+        configurable: true,
+        get: () => simulatedClipboard,
+      });
+
+      const byId = (id) => doc.getElementById(id);
+      const setVal = (id, value) => {
+        const el = byId(id);
+        el.value = value;
+        el.dispatchEvent(new win.Event("input", { bubbles: true }));
+        el.dispatchEvent(new win.Event("change", { bubbles: true }));
+      };
+      const tick = () => new Promise((r) => setTimeout(r, 20));
+
+      try {
+        // DU85-01 — Verification Progress text & sidebar tooltips localize live without revision bump
+        {
+          const revBefore = byId("final-payment-form").dataset.inputRevision;
+          const enProgress = byId("progress-text").textContent;
+          const enTooltip = doc.querySelector('.sidebar nav a[href="#employment"]').title;
+
+          byId("lang-zh").click();
+          await tick();
+          const zhProgress = byId("progress-text").textContent;
+          const zhTooltip = doc.querySelector('.sidebar nav a[href="#employment"]').title;
+          const revAfter = byId("final-payment-form").dataset.inputRevision;
+
+          test(
+            "DU85-01 - Verification Progress text and sidebar tooltips localize live with unchanged revision",
+            enProgress === "0 of 6 sections confirmed" &&
+              enTooltip === "Section requires input or verification" &&
+              zhProgress === "已確認 0 / 6 個部分" &&
+              zhTooltip === "此部分尚須輸入或核實" &&
+              revBefore === revAfter,
+          );
+        }
+
+        // DU85-02 — Average wages reference guidance banners localize live (BR014 & BR021)
+        {
+          byId("load-sample-data").click();
+          await tick();
+          const noticeZh = byId("notice-reference-guidance").textContent;
+          const leaveZh = byId("leave-reference-guidance").textContent;
+
+          byId("lang-en").click();
+          await tick();
+          const noticeEn = byId("notice-reference-guidance").textContent;
+          const leaveEn = byId("leave-reference-guidance").textContent;
+
+          test(
+            "DU85-02 - Live PILON and Statutory Leave reference banners localize in both languages",
+            noticeZh.includes("發出通知日期") &&
+              noticeZh.includes("2025-12-01 至 2026-11-30") &&
+              leaveZh.includes("BR021") &&
+              leaveZh.includes("2025-12-01 至 2026-11-30") &&
+              noticeEn.includes("Notice Given Date") &&
+              leaveEn.includes("Employment Termination Date (BR021)"),
+          );
+        }
+
+        // DU85-03 — Duplicate payment message localizes live while preserving user-entered descriptions
+        {
+          byId("add-payment").click();
+          const rows = [...doc.querySelectorAll(".other-payment-row")];
+          const added = rows[rows.length - 1];
+          added.querySelector(".payment-name").value = "Commission";
+          added.querySelector(".payment-name").dispatchEvent(new win.Event("input", { bubbles: true }));
+          added.querySelector(".payment-amount").value = "1500";
+          added.querySelector(".payment-amount").dispatchEvent(new win.Event("input", { bubbles: true }));
+          await tick();
+
+          const dupEn = byId("other-payments-duplicate-message").textContent;
+          byId("lang-zh").click();
+          await tick();
+          const dupZh = byId("other-payments-duplicate-message").textContent;
+
+          byId("other-payments-duplicates-verified").checked = true;
+          byId("other-payments-duplicates-verified").dispatchEvent(new win.Event("change", { bubbles: true }));
+          await tick();
+          const confirmedZh = byId("other-payments-duplicate-message").textContent;
+
+          test(
+            "DU85-03 - Duplicate Other Payments message localizes pending & confirmed states while preserving names",
+            dupEn.includes("Possible duplicate payments in rows 1, 3") &&
+              dupZh.includes("第 1, 3 列可能存在重複付款項目") &&
+              confirmedZh.includes("HR 已確認第 1, 3 列相符項目屬獨立款項") &&
+              rows[0].querySelector(".payment-name").value === "Commission" &&
+              rows[1].querySelector(".payment-name").value === "Bonus",
+          );
+        }
+
+        // DU85-04 — UAT001 in zh-Hant-HK produces HK$37,600.00 + localized banners, LOS & warnings
+        {
+          nextConfirm = true;
+          byId("load-sample-data").click();
+          await tick();
+          byId("calculate-payment").click();
+          await tick();
+
+          const bannerZh = byId("sample-data-banner").textContent;
+          const totalZh = byId("gross-total").textContent;
+          const losZh = byId("summary-length-of-service").textContent;
+          const warningsZh = byId("review-warnings").textContent;
+
+          test(
+            "DU85-04 - UAT001 in zh-Hant-HK yields HK$37,600.00 with localized banner, LOS and W005",
+            bannerZh.includes("虛構示範資料（UAT001）") &&
+              totalZh === "HK$37,600.00" &&
+              losZh === "1,080 個公曆日（僅供參考；不構成法定服務年期判定）" &&
+              warningsZh.includes("計算完成") &&
+              warningsZh.includes("[資訊 · W005]") &&
+              warningsZh.includes("本系統不會自動計算強積金供款"),
+          );
+        }
+
+        // DU85-05 — W001 live language switching after warnings exist (unchanged inputRevision & Copy)
+        {
+          byId("lang-en").click();
+          setVal("severance-review", "yes");
+          byId("calculate-payment").click();
+          await tick();
+
+          byId("copy-summary").click();
+          await tick();
+          const revBefore = Number(byId("manual-copy-container").dataset.copyRevision);
+          const warningsEn = byId("review-warnings").textContent;
+
+          byId("lang-zh").click();
+          await tick();
+          const warningsZh = byId("review-warnings").textContent;
+          const copyStillEnabled = byId("copy-summary").disabled === false;
+
+          byId("copy-summary").click();
+          await tick();
+          const revAfter = Number(byId("manual-copy-container").dataset.copyRevision);
+
+          test(
+            "DU85-05 - W001 warnings update live on switch with unchanged inputRevision and Subtotal HK$37,600.00",
+            warningsEn.includes("[Entitlement Review · W001]") &&
+              warningsZh.includes("[權益覆核 · W001]") &&
+              warningsZh.includes("遣散費") &&
+              byId("gross-total").textContent === "HK$37,600.00" &&
+              copyStillEnabled &&
+              revBefore > 0 &&
+              revAfter === revBefore,
+          );
+        }
+
+        // DU85-06 — W010 (Tax Clearance / IR56G Payment Release Review)
+        {
+          setVal("severance-review", "no");
+          setVal("tax-clearance", "yes");
+          byId("calculate-payment").click();
+          await tick();
+
+          const warningsZh = byId("review-warnings").textContent;
+          // Stage 8.6 presentation update: #total-type now localizes to "離職應付款項總額（扣減前）" in zh-Hant-HK
+          test(
+            "DU85-06 - W010 keeps Gross HK$37,600.00 and renders localized Payment Release Review",
+            byId("gross-total").textContent === "HK$37,600.00" &&
+              byId("total-type").textContent === "離職應付款項總額（扣減前）" &&
+              warningsZh.includes("[付款發放條件覆核 · W010]") &&
+              warningsZh.includes("IR56G"),
+          );
+        }
+
+        // DU85-07 — W011 (Special Termination Circumstances global hold)
+        {
+          setVal("tax-clearance", "no");
+          setVal("special-circumstances", "yes");
+          byId("calculate-payment").click();
+          await tick();
+
+          const warningsZh = byId("review-warnings").textContent;
+          byId("lang-en").click();
+          await tick();
+          const warningsEn = byId("review-warnings").textContent;
+
+          test(
+            "DU85-07 - W011 suppresses total, disables Copy and switches warning language live",
+            byId("gross-total").textContent === "—" &&
+              byId("copy-summary").disabled === true &&
+              warningsZh.includes("[權益覆核 · W011]") &&
+              warningsZh.includes("特殊終止僱傭情況") &&
+              warningsEn.includes("[Entitlement Review · W011]"),
+          );
+        }
+
+        // DU85-08 — W012 (Continuous Contract Unsure Subtotal HK$12,500.00)
+        {
+          nextConfirm = true;
+          byId("load-sample-data").click();
+          await tick();
+          setVal("continuous-contract", "unsure");
+          // Re-verify fields cleared by employment dependency invalidation
+          byId("employment-verified").checked = true;
+          byId("employment-verified").dispatchEvent(new win.Event("change", { bubbles: true }));
+          byId("salary-verified").checked = true;
+          byId("salary-verified").dispatchEvent(new win.Event("change", { bubbles: true }));
+          byId("proration-verified").checked = true;
+          byId("proration-verified").dispatchEvent(new win.Event("change", { bubbles: true }));
+          byId("salary-overlap-verified").checked = true;
+          byId("salary-overlap-verified").dispatchEvent(new win.Event("change", { bubbles: true }));
+          byId("other-payments-verified").checked = true;
+          byId("other-payments-verified").dispatchEvent(new win.Event("change", { bubbles: true }));
+          byId("other-payments-overlap-verified").checked = true;
+          byId("other-payments-overlap-verified").dispatchEvent(new win.Event("change", { bubbles: true }));
+          doc.querySelectorAll(".payment-verified").forEach((cb) => {
+            cb.checked = true;
+            cb.dispatchEvent(new win.Event("change", { bubbles: true }));
+          });
+          ["severance-review", "long-service-review", "end-of-year-review", "additional-entitlements-review", "deductions-review", "tax-clearance", "special-circumstances"].forEach((id) => setVal(id, "no"));
+          byId("calculate-payment").click();
+          await tick();
+
+          byId("lang-zh").click();
+          await tick();
+          const warningsZh = byId("review-warnings").textContent;
+
+          test(
+            "DU85-08 - W012 produces Subtotal HK$12,500.00 and localizes W012 warning live",
+            byId("gross-total").textContent === "HK$12,500.00" &&
+              warningsZh.includes("[權益覆核 · W012]") &&
+              warningsZh.includes("連續性合約狀態須要核實"),
+          );
+        }
+
+        // DU85-09 — ERR001 blocking error updates live on switch without recalculating & keeps Copy disabled
+        {
+          byId("lang-en").click();
+          setVal("employment-start", "2027-01-01");
+          byId("calculate-payment").click();
+          await tick();
+
+          const revBefore = byId("final-payment-form").dataset.inputRevision;
+          const errEn = byId("review-warnings").textContent;
+          byId("lang-zh").click();
+          await tick();
+          const errZh = byId("review-warnings").textContent;
+          const revAfter = byId("final-payment-form").dataset.inputRevision;
+
+          test(
+            "DU85-09 - ERR001 error message switches to zh-Hant-HK live while keeping total blocked & Copy disabled",
+            errEn.includes("[Error · ERR001] Termination date cannot precede employment start date.") &&
+              errZh.includes("[錯誤 · ERR001] 離職日期不可早於入職日期。") &&
+              byId("gross-total").textContent === "—" &&
+              byId("copy-summary").disabled === true &&
+              revBefore === revAfter,
+          );
+        }
+
+        // DU85-10 — Confirmation dialogs localized & Reset preserves zh-Hant-HK with localized initial warnings
+        {
+          confirmMessages.length = 0;
+          nextConfirm = true;
+          byId("reset-form").click();
+          await tick();
+
+          const resetPromptZh = confirmMessages[0] || "";
+          const initialWarningsZh = byId("review-warnings").textContent;
+          const keptZh = doc.documentElement.lang === "zh-Hant-HK";
+
+          confirmMessages.length = 0;
+          byId("load-sample-data").click();
+          await tick();
+          byId("load-sample-data").click();
+          await tick();
+          const samplePromptZh = confirmMessages[0] || "";
+
+          test(
+            "DU85-10 - Confirmation dialogs localize and Reset preserves zh-Hant-HK initial warnings",
+            resetPromptZh.includes("確定重設表格") &&
+              samplePromptZh.includes("確定載入虛構示範資料（UAT001）") &&
+              keptZh &&
+              initialWarningsZh.includes("尚未完成計算。") &&
+              initialWarningsZh.includes("[資訊 · W005]"),
+          );
+        }
+
+        // DU85-11 — Modified Sample Data banner & stale warning localize and switch live
+        {
+          byId("calculate-payment").click();
+          await tick();
+          setVal("monthly-basic-salary", "21000");
+          await tick();
+
+          const bannerModZh = byId("sample-data-banner").textContent;
+          const staleZh = byId("review-warnings").textContent;
+          byId("lang-en").click();
+          await tick();
+          const bannerModEn = byId("sample-data-banner").textContent;
+          const staleEn = byId("review-warnings").textContent;
+
+          test(
+            "DU85-11 - Modified Sample Data banner and stale warning update live across locales",
+            bannerModZh.includes("虛構示範資料（UAT001 — 已修改）") &&
+              staleZh.includes("自上次計算後輸入資料已更改") &&
+              bannerModEn.includes("Synthetic Sample Data (UAT001 — modified)") &&
+              staleEn.includes("Inputs changed since last calculation."),
+          );
+        }
+
+        // DU85-12 — Unexpected technical failure shows safe localized message without raw internal details
+        {
+          byId("lang-zh").click();
+          const salaryInput = byId("monthly-basic-salary");
+          salaryInput.id = "monthly-basic-salary-missing-test";
+          try {
+            byId("calculate-payment").click();
+          } finally {
+            salaryInput.id = "monthly-basic-salary";
+          }
+          await tick();
+
+          const failZh = byId("review-warnings").textContent;
+          byId("lang-en").click();
+          await tick();
+          const failEn = byId("review-warnings").textContent;
+
+          test(
+            "DU85-12 - Technical failure renders safe localized message without leaking internal DOM errors",
+            failZh.includes("[錯誤]") &&
+              failZh.includes("計算意外失敗") &&
+              !failZh.includes("Field not found") &&
+              failEn.includes("[Error]") &&
+              failEn.includes("Calculation failed unexpectedly.") &&
+              !failEn.includes("Field not found") &&
+              byId("gross-total").textContent === "—" &&
+              byId("copy-summary").disabled === true,
+          );
+        }
+
+        finish();
+      } catch (error) {
+        finish(error);
+      }
+    });
+
+    frame.src = "../index.html";
+  </script>
+</body>
+</html>

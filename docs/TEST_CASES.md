@@ -313,3 +313,320 @@ Executed on 2026-12-16 after upgrading current version strings to `v1.0.0 Portfo
 | Node.js regression (`node tests/run-node-tests.mjs`) | **361/361** across 12 suites, exit 0 |
 | Chrome Headless regression (`node tests/run-chrome-tests.mjs`) | **508/508** across 19 suites, exit 0 (Clipboard API simulated; real OS clipboard verified manually in Stage 6.5) |
 | Runner protocol tests (`node --test tests/runner-protocol.test.mjs`) | **8/8**, exit 0 |
+
+## Stage 8.3 — i18n Core Architecture (`feature/i18n`, Development)
+
+Executed on 2026-12-17 on local branch `feature/i18n` (version remains `v1.0.0 Portfolio Release`; production UI integration pending Stage 8.4+).
+
+| Check | Existing Regression | New i18n Tests | Combined Total |
+|---|---|---|---|
+| Node.js (`node tests/run-node-tests.mjs`) | **361/361** (12 suites) | **24/24** (`tests/i18n.test.js`) | **385/385** (13 suites, exit 0) |
+| Chrome Headless (`node tests/run-chrome-tests.mjs`) | **508/508** (19 suites) | **24/24** (`tests/i18n.test.html`) | **532/532** (20 suites, exit 0) |
+| Runner protocol (`node --test tests/runner-protocol.test.mjs`) | **8/8** | — | **8/8** (exit 0) |
+
+### Added test coverage (`I18N01–I18N24`)
+
+- `I18N01–I18N08`: English (`en*`) and Chinese (`zh*`) variant mapping, ordered preference priority, unsupported fallthrough, `{ languages, language }` navigator-like fallback, empty/malformed/throwing-getter resilience, and safe default `detectBrowserLocale()`.
+- `I18N09–I18N11`: `isSupportedLocale`, bidirectional in-memory `setLocale`/`getLocale`, and deterministic rejection of unsupported locale values without corrupting active state.
+- `I18N12–I18N19`: Bilingual lookup, `en-HK` fallback dictionary resolution (`createI18n`), named placeholder interpolation, numeric `0` and `""` preservation, safe `"—"` fallback for missing/invalid/prototype keys and parameters (no raw key or `{param}` exposure), single-pass non-executing interpolation, and zero DOM/state side effects.
+- `I18N20–I18N24`: 100% key parity (18/18 keys), 100% interpolation parameter parity, `camelCase` namespace convention, zero persistent storage writes (`localStorage`/`sessionStorage`/cookies), and zero network requests.
+
+## Stage 8.4 — Static UI Localization (`feature/i18n`, Development)
+
+Executed on 2026-12-17 on local branch `feature/i18n` (version remains `v1.0.0 Portfolio Release`; `tests/run-chrome-tests.mjs` passes `--accept-lang=en-HK` for deterministic cross-OS baseline execution while `tests/i18n-static-ui.test.html` tests English, Chinese, unsupported fallback, and live bidirectional switching).
+
+| Check | Existing Baseline | New Stage 8.4 Tests | Combined Total |
+|---|---|---|---|
+| Node.js (`node tests/run-node-tests.mjs`) | **385/385** (13 suites) | — (3 approved terminology expectations aligned in `I18N12`/`I18N14`) | **385/385** (13 suites, exit 0) |
+| Chrome Headless (`node tests/run-chrome-tests.mjs`) | **532/532** (20 suites) | **18/18** (`tests/i18n-static-ui.test.html`, `UI84-01–UI84-18`) | **550/550** (21 suites, exit 0) |
+| Runner protocol (`node --test tests/runner-protocol.test.mjs`) | **8/8** | — | **8/8** (exit 0) |
+| 6-Viewport Bilingual Responsive Check (`1920×1080` to `320×568`, `en-HK` & `zh-Hant-HK`) | — | **12/12** exact viewport checks | **12/12** (exit 0) |
+
+### Added test coverage (`UI84-01–UI84-18`)
+
+- `UI84-01–UI84-03`: Initial English (`["en-US"]`), Chinese (`["zh-HK"]`), and unsupported (`["fr-FR", "ja-JP"]`) browser preference detection & `html[lang]` sync.
+- `UI84-04–UI84-06`: Live bidirectional switching without reload, static DOM translation across all sections/options/attributes/disclaimers, and invariance of DOM IDs, `<option value>`, and official link attributes.
+- `UI84-07–UI84-12`: Preservation of form values, dynamic Other Payments rows (`Commission`/`Bonus` intact + localized row labels), verification checkboxes, Review Checklist answers, Verification Progress, active section, expanded `<details>`, Sample Data marker, `inputRevision` (zero form events), valid `HK$37,600.00` result & Copy eligibility, while clearing obsolete `#copy-status` and manual-copy fallback.
+- `UI84-13–UI84-18`: `Reset Form` locale preservation, Clipboard `copyInFlight` lock disabling/restoring `#lang-en`/`#lang-zh`, 100% static binding resolution + missing-key fail-safe (preserving existing warning text instead of `"—"`), zero persistent storage writes, zero network requests, and keyboard/ARIA accessibility.
+
+### Stage 8.4.1 — Targeted Quality Improvements (`Q84-01`–`Q84-06` & Legal Wording)
+
+Executed on 2026-12-17 on `feature/i18n`:
+
+| Check | Stage 8.4 Baseline | Stage 8.4.1 Added / Hardened | Combined Total |
+|---|---|---|---|
+| Node.js (`node tests/run-node-tests.mjs`) | **385/385** (13 suites) | — | **385/385** (13 suites, exit 0) |
+| Chrome Headless (`node tests/run-chrome-tests.mjs`) | **550/550** (21 suites; `UI84-11/14/16/17/18` hardened) | **3/3** (`LD01–LD03` real-Chrome `--accept-lang` detection) | **553/553** (24 suites, exit 0) |
+| Runner protocol (`node --test tests/runner-protocol.test.mjs`) | **8/8** | — | **8/8** (exit 0) |
+
+- `Q84-01` (`LD01–LD03`, `tests/i18n-locale-detection.test.html`): Real Chrome `--accept-lang=en-US`, `--accept-lang=zh-HK`, and `--accept-lang=fr-FR,ja-JP` initial load against live `index.html` verifying `navigator.language`/`navigator.languages`, `html[lang]`, switcher state, static UI translation, and local-only resources.
+- `Q84-02` (`UI84-11`): Direct `inputRevision` (`dataset.copyRevision`) and canonical summary text equality before/after switching with zero form events and no debug APIs.
+- `Q84-03` (`UI84-14`): Clipboard lock and restoration across success, `NotAllowedError` rejection, and `30ms` timeout, plus obsolete status/fallback cleanup without invalidating results.
+- `Q84-04` (`UI84-16`): `Storage.prototype` (`setItem`/`removeItem`/`clear`) and `document.cookie` setter spies with pre-seeded sentinels detecting overwrite attempts.
+- `Q84-05` (`UI84-17` & `LD01–LD03`): Performance resource origin verification on initial load plus `fetch`, `XMLHttpRequest.prototype.open`, and `navigator.sendBeacon` spies during switching.
+- `Q84-06` (`UI84-18`): Native `<button type="button">` focus (`activeElement`), non-prevented `Enter`/`Space` `keydown`, and focused activation. (Note: headless `--dump-dom` verifies synthetic `keydown` non-prevention and focused activation; live OS keyboard navigation remains part of manual browser UAT.)
+
+## Stage 8.5 — Dynamic Message Localization (`feature/i18n`, Development)
+
+Executed on 2026-12-17 on local branch `feature/i18n` (version remains `v1.0.0 Portfolio Release`; `UI84-09` aligned for newly localized `#progress-text` while keeping `#verification-progress.value` invariant; zero formula, rounding, or Business Rules changes).
+
+| Check | Existing Baseline | New Stage 8.5 Tests | Combined Total |
+|---|---|---|---|
+| Node.js (`node tests/run-node-tests.mjs`) | **385/385** (13 suites) | **20/20** (`tests/i18n-dynamic-messages.test.js`, `DM85-01–DM85-20`) | **405/405** (14 suites, exit 0) |
+| Chrome Headless (`node tests/run-chrome-tests.mjs`) | **553/553** (24 suites) | **32/32** (`DM85-01–DM85-20` + `tests/i18n-dynamic-ui.test.html` `DU85-01–DU85-12`) | **585/585** (26 suites, exit 0) |
+| Runner protocol (`node --test tests/runner-protocol.test.mjs`) | **8/8** | — | **8/8** (exit 0) |
+
+### Added test coverage (`DM85-01–DM85-20` & `DU85-01–DU85-12`)
+
+- `DM85-01–DM85-07`: Every distinct validation error & review warning variant across all 8 validation modules (`ERR001–ERR004`, `W001–W018`, parameterized `{calendarDays}` / `{employedDays}` / `{payrollMonth}`, all 14 review yes/confirm variants, `W015–W017` cross-module overlaps).
+- `DM85-08–DM85-11`: Locale-independent `modules/` domain `errorKey` metadata, `createDomainErrorDescriptor`, missing-translation protection (never silencing errors/warnings as `"—"`), and scope-localized prefix preserving canonical codes.
+- `DM85-12–DM85-20`: Dynamic Length of Service & Average Wages reference period localization (`BR014`/`BR021`/shorter period/N/A/manual review), UAT001 `HK$37,600.00` canonical Result Object invariance across locales, `W001`/`W010`/`W011`/`W012`/`ERR001` semantics invariance, safe `ERR_TECHNICAL` messaging, English backward compatibility, single-pass interpolation safety, and 357-key dictionary parity.
+- `DU85-01–DU85-12`: Live browser localization of Verification Progress, sidebar tooltips, live reference banners, duplicate Other Payments notices, `UAT001` (`HK$37,600.00`), live language switching on existing `W001`/`W010`/`W011`/`W012`/`ERR001` warnings & errors without recalculation or `inputRevision` mutation, confirmation dialogs, modified Sample Data banner, stale warnings, and safe technical failure fallback.
+
+### Stage 8.5.1 — Targeted Quality Improvements (`Q85-01`–`Q85-04`)
+
+Executed on 2026-12-17 on `feature/i18n`:
+
+| Check | Stage 8.5 Baseline | Stage 8.5.1 New Tests | Combined Total |
+|---|---|---|---|
+| Node.js (`node tests/run-node-tests.mjs`) | **405/405** (14 suites; `DM85-20` hardened) | **4/4** (`DM85-21–DM85-24`) | **409/409** (14 suites, exit 0) |
+| Chrome Headless (`node tests/run-chrome-tests.mjs`) | **585/585** (26 suites; `DM85-20` hardened) | **4/4** (`DM85-21–DM85-24`) | **589/589** (26 suites, exit 0) |
+| Runner protocol (`node --test tests/runner-protocol.test.mjs`) | **8/8** | — | **8/8** (exit 0) |
+
+- `Q85-01` (`DM85-21`): `resolveLocalizedMessage()` rejects missing/`null`/`undefined`/`NaN` required interpolation params in favour of complete canonical message (or safe `error.technical.unexpected`) without emitting `"—"`, while preserving `0` and literal user text.
+- `Q85-02` (`DM85-22`): Technical errors (`errorCategory === "technical"` or `code === "ERR_TECHNICAL"`) never fall back to raw internal `error.message` even when `messageKey` or params are missing; `buildFinalPaymentResult()` validation/aggregation technical catch paths emit safe messages only.
+- `Q85-03` (`DM85-23–DM85-24`, `DM85-11`, `DM85-13`, `DU85-06`): Traditional Chinese terminology standardized to `付款發放條件覆核` and `扣減項目覆核`; `ERR_TECHNICAL` localizes system payment labels via canonical `labelKey` while preserving user-entered Other Payments names verbatim.
+- `Q85-04` (`DM85-20`): Multi-scenario audit across completed, subtotal, release-review, global-hold, blocking `ERR001`/`ERR004`, invalid/stale/technical revision, and all 14 Review Checklist keys confirming 100% dictionary resolution and required parameter presence.
+
+## Stage 8.6 — Result & Worksheet Localization (`feature/i18n`, Development)
+
+Executed on 2026-12-17 on local branch `feature/i18n` (version remains `v1.0.0 Portfolio Release`; presentation-only alignment in `UI84-11` for `#calculation-status` and `DU85-06` for `#total-type`; zero changes in `modules/` or validation rules).
+
+| Check | Existing Baseline | New Stage 8.6 Tests | Combined Total |
+|---|---|---|---|
+| Node.js (`node tests/run-node-tests.mjs`) | **409/409** (14 suites) | **16/16** (`tests/i18n-result-worksheet.test.js`, `RW86-01–RW86-16`) | **425/425** (15 suites, exit 0) |
+| Chrome Headless (`node tests/run-chrome-tests.mjs`) | **589/589** (26 suites) | **28/28** (`RW86-01–RW86-16` + `tests/i18n-result-worksheet-ui.test.html` `RWU86-01–RWU86-12`) | **617/617** (28 suites, exit 0) |
+| Runner protocol (`node --test tests/runner-protocol.test.mjs`) | **8/8** | — | **8/8** (exit 0) |
+
+### Added test coverage (`RW86-01–RW86-16` & `RWU86-01–RWU86-12`)
+
+- `RW86-01–RW86-07`: F001–F005 `labelKey`/`formulaKey`/`stepDescriptors`/`total.labelKey`/`reasonKey` coverage, localized operators & `RoundHalfUp`, missing key/parameter protection, verbatim user-entered Other Payments names & localized blank fallback.
+- `RW86-08–RW86-16`: Canonical `Result Object` invariance across locales (`UAT001` `HK$37,600.00`, `W001`, `W010`, `W011`, `W012`, `ERR001`), verified zero vs `Not Applicable` vs `null` distinction, custom basis & employee PILON metadata, zero regression in deferred English `Copy Payment Summary`, 427-key parity, approved HK terminology, single-pass special-char safety, legacy step fallback, and pure module invariance.
+- `RWU86-01–RWU86-12`: End-to-end live browser localization of Result Panel, Calculation Details & Final Payment Worksheet across `UAT001`, bidirectional switch without recalculation/revision change (preserving expanded `<details>` & Copy), `W001`, `W010`, `W011`, `W012`, `ERR001`, zero vs N/A vs `null`, XSS-safe custom basis & payment names, stale/initial/technical-failure states, and unchanged English Copy Summary + Clipboard lock.
+
+### Stage 8.6.1 — Targeted Quality Improvements (`Q86-01`–`Q86-03`)
+
+Executed on 2026-12-17 on `feature/i18n`:
+
+| Check | Stage 8.6 Baseline | Stage 8.6.1 New Tests | Combined Total |
+|---|---|---|---|
+| Node.js (`node tests/run-node-tests.mjs`) | **425/425** (15 suites; `RW86-08` hardened) | **1/1** (`RW86-17`) | **426/426** (15 suites, exit 0) |
+| Chrome Headless (`node tests/run-chrome-tests.mjs`) | **617/617** (28 suites; `RW86-08` & `RWU86-02` hardened) | **1/1** (`RW86-17`) | **618/618** (28 suites, exit 0) |
+| Runner protocol (`node --test tests/runner-protocol.test.mjs`) | **8/8** | — | **8/8** (exit 0) |
+
+- `Q86-01` (`RW86-17`): Hardened `resolveCalculationSteps()` in `i18n/messages.js` to iterate `Math.max(canonicalSteps.length, descriptors.length)`, preserving the full canonical `calculation.steps` array and falling back to the corresponding canonical step whenever `stepDescriptors` are partial, `null`, missing `.message`, or missing required params — without omitting steps or displaying `error.technical.unexpected`.
+- `Q86-02` (`RWU86-02`): Strengthened `tests/i18n-result-worksheet-ui.test.html` using the existing `getInputRevisionTracker()` export inside the iframe's browser context (no production debug APIs) to assert exact `Result Object` reference identity (`tracker.getCurrentResult() === resultBefore`), unchanged positive integer `tracker.getRevision()`, valid matching `dataset.inputRevision` / `dataset.renderedRevision` / `dataset.copyRevision`, expanded `<details>`, and Copy eligibility across bidirectional switching.
+- `Q86-03` (`RW86-08`): Strengthened `tests/i18n-result-worksheet.test.js` to assert both locale invariance (`en-HK` vs `zh-Hant-HK`) and independently specified expected business outcomes (`UAT001`: `completed` / Gross `37600`; `W001`: `reviewRequired` / Subtotal `37600`; `W010`: `reviewRequired` / Gross `37600`; `W011`: `reviewRequired` / `null`; `W012`: `reviewRequired` / Subtotal `12500`; `ERR001`: `error` / `null`).
+
+### Resolved Defensive Boundary Test (formerly Deferred to Stage 8.8)
+
+- **Resolved in Stage 8.7.1 (`Q87-04`, `RW86-18`)**: `resolveCalculationSteps()` now treats canonical `calculation.steps` length and order as authoritative when present, so surplus `stepDescriptors` cannot add calculation steps. Verified in Node.js and Chrome Headless for surplus descriptors, empty canonical steps arrays, missing/partial descriptors, and missing parameters.
+
+## Stage 8.7 — HR Guidance, Copy Summary & Official Links Localization (`feature/i18n`, Development)
+
+Executed on 2026-12-17 on local branch `feature/i18n` (version remains `v1.0.0 Portfolio Release`; presentation-only alignment in `UI84-11` and `RWU86-12` because live UI Copy Summary now localizes in `zh-Hant-HK` while preserving `HK$37,600.00` and `inputRevision`; zero changes to `modules/` or validation rules).
+
+| Check | Existing Baseline (Stage 8.6.1) | New Stage 8.7 Tests | Combined Total |
+|---|---|---|---|
+| Node.js (`node tests/run-node-tests.mjs`) | **426/426** (15 suites) | **16/16** (`tests/i18n-copy-links.test.js`, `CL87-01–CL87-16`) | **442/442** (16 suites, exit 0) |
+| Chrome Headless (`node tests/run-chrome-tests.mjs`) | **618/618** (28 suites) | **28/28** (`CL87-01–CL87-16` + `tests/i18n-copy-links-ui.test.html` `CLU87-01–CLU87-12`) | **646/646** (30 suites, exit 0; Clipboard API simulated) |
+| Runner protocol (`node --test tests/runner-protocol.test.mjs`) | **8/8** | — | **8/8** (exit 0) |
+
+### Added test coverage (`CL87-01–CL87-16` & `CLU87-01–CLU87-12`)
+
+- `CL87-01–CL87-12`: Deterministic `en-HK` default when `locale` is omitted (independent of global `setLocale()`), full `zh-Hant-HK` summary output for `UAT001` (`HK$37,600.00`), identical leaf amounts & display-only roll-ups across locales, `W001`/`W010`/`W012` localized summaries, `W011`/`ERR001` non-copyable enforcement, verified zero vs `Not Applicable` vs `null`, loaded & modified Sample Data markers, verbatim user-entered Other Payments names, missing-key/safe technical fallback, and unsupported locale fallback.
+- `CL87-13–CL87-16`: All 9 verified static HTTPS EN/TC official links in `i18n/official-links.js` (including corrected `cap57d` Termination & `cap57i` Annual Leave labels), safe English fallback with availability note & unsafe protocol rejection, dictionary key parity (473 keys at Stage 8.7 baseline; **474** after Stage 8.7.1 `copySummary.rollup.annualLeave`), and F018 HR Guidance terminology consistency.
+- `CLU87-01–CLU87-12`: Simulated Clipboard API success, permission denial (`NotAllowedError`), unavailable API, timeout + late completion after timeout (`S6-M04`), duplicate copy rejection & language-switcher lock/restore, language-switch obsolete feedback cleanup without revision change, input invalidation & Reset Form, modified Sample Data summary, `W011`/ineligible/stale error feedback, live 9-link `href`/`label`/`target`/`rel` switching, zero network requests & zero form-data leakage, and end-to-end `UAT001` `zh-Hant-HK` summary verification. (Real OS clipboard verification remains manual UAT.)
+
+### Stage 8.7.1 — Targeted Quality Improvements (`Q87-01`–`Q87-04`)
+
+Executed on 2026-12-17 on `feature/i18n` (version remains `v1.0.0 Portfolio Release`; no changes to `modules/`, validation rules, legal content, or UI layout; one non-navigation summary label key added to dictionaries):
+
+| Check | Stage 8.7 Baseline | Stage 8.7.1 New Tests | Combined Total |
+|---|---|---|---|
+| Node.js (`node tests/run-node-tests.mjs`) | **442/442** (16 suites) | **5/5** (`I18N25`, `CL87-17`, `CL87-18`, `CL87-19`, `RW86-18`) | **447/447** (16 suites, exit 0) |
+| Chrome Headless (`node tests/run-chrome-tests.mjs`) | **646/646** (30 suites) | **8/8** (`I18N25`, `CL87-17`, `CL87-18`, `CL87-19`, `RW86-18`, `CLU87-13`, `CLU87-14`, `CLU87-15`) | **654/654** (30 suites, exit 0; Clipboard API simulated) |
+| Runner protocol (`node --test tests/runner-protocol.test.mjs`) | **8/8** | — | **8/8** (exit 0) |
+
+- `Q87-01` (`CLU87-14`, `CLU87-15`): Corrected the `ClipboardTimeoutError` branch in `ui/copy-summary.js` to verify `isStillCurrent()` (attempt identity and revision validity) before returning timeout fallback content. Invalidated attempts now return `{ copied: false, staleAfterAsync: true, fallback: false, reason: "staleRevision" }` without obsolete summary text or manual fallback; verified during pending writes in both `en-HK` and `zh-Hant-HK`.
+- `Q87-02` (`CL87-19`): Replaced the navigation key `nav.annualLeave` in `application/summary-formatter.js` with non-navigation key `copySummary.rollup.annualLeave` (`"Annual Leave"` / `"年假薪酬"`), producing the exact expected display roll-up line without `04.` numbering while preserving amounts and aggregation semantics.
+- `Q87-03` (`CL87-13`, `CLU87-10`): Strengthened both tests with independently specified expected English and Traditional Chinese URLs and labels for all nine official link identifiers; no expected values are derived from the registry under test. Existing HTTPS, query-free, fallback, `target`, `rel`, privacy and zero-network assertions are retained.
+- `Q87-04` (`RW86-18`): Corrected `resolveCalculationSteps()` in `i18n/messages.js` so canonical `calculation.steps` length and order are authoritative; surplus `stepDescriptors` are ignored, empty canonical arrays return `[]`, and missing/partial descriptors, missing-parameter protection and legacy fallback remain intact.
+- Additional hardening retained from the initial Stage 8.7.1 pass: `I18N25` (explicit-locale availability checks), `CL87-17` (official-link fail-safe), `CL87-18` (caller-provided sample notice), and `CLU87-13` (explicit unsupported copy locale fallback).
+
+### Stage 8.7.2 — Manual UAT Acceptance; Stage 8.7.3 — Git Checkpoint Preparation
+
+Executed on 2026-12-17 on `feature/i18n` (HEAD `2055251` plus accepted uncommitted Stage 8.7/8.7.1 changes; no application source changes in Stage 8.7.2 or checkpoint preparation; version remains `v1.0.0 Portfolio Release`):
+
+- **Manual UAT**: `UAT87-01–UAT87-10` all **PASS** with no additional findings; cumulative bilingual manual UAT **40/40** passed. Recorded in [MANUAL_UAT.md](MANUAL_UAT.md).
+- **Acceptance**: `Q87-01`–`Q87-04` accepted; all four additional defensive improvements accepted. Stage 8.7.2 recorded as accepted by the Product Owner and independent reviewer.
+- **Approved Verification Results**: Node.js `447/447` independently verified; Runner Protocol `8/8` independently verified; additional independent simulated clipboard tests `8/8` passed; dictionaries `474` keys per locale with full key and parameter parity.
+- **Local Checkpoint Regression (re-executed 2026-12-17)**:
+
+| Check | Actual Local Result |
+|---|---|
+| `node tests/run-node-tests.mjs` | **447/447 passed** (16 suites, exit 0) |
+| `node tests/run-chrome-tests.mjs` | **654/654 passed** (30 suites, exit 0; Clipboard API simulated; local development environment only — independent Chrome verification not claimed) |
+| `node --test tests/runner-protocol.test.mjs` | **8/8 passed** (exit 0) |
+| `git diff --check` | **exit 0**, no whitespace errors |
+
+- **Documentation & Checkpoint Preparation Only**: `docs/MANUAL_UAT.md`, `docs/TEST_CASES.md`, `docs/I18N_REQUIREMENTS.md`, `docs/I18N_TRANSLATION_INVENTORY.md`, `docs/RELEASE_READINESS.md`, `README.md`, and `CHANGELOG.md` reconciled; no commit, push, merge, rebase, tag, deployment, version bump, or Stage 8.8 work performed.
+- **Outstanding**: Physical mobile/tablet testing, screen-reader testing, and independent Hong Kong legal professional review remain pending.
+
+## Stage 8.8.1 Translation Quality Audit & Stage 8.8.2 Corrections (`feature/i18n`, Development)
+
+Executed on 2026-12-17 starting from committed Stage 8.7.3 checkpoint `e3bbb1e` on `feature/i18n` (version remains `v1.0.0 Portfolio Release`; no payroll calculation, validation rule, legal content, dictionary key count, or manual UAT change):
+
+| Check | Stage 8.7.2 Baseline | Stage 8.8.2 New Tests | Actual Local Result |
+|---|---|---|---|
+| Node.js (`node tests/run-node-tests.mjs`) | **447/447** (16 suites) | **14/14** (`CL87-20–CL87-24` [5] + `KI88-01–KI88-09` [9, Node-only]) | **461/461 passed** (17 suites, exit 0) |
+| Chrome Headless (`node tests/run-chrome-tests.mjs`) | **654/654** (30 suites) | **5/5** (`CL87-20–CL87-24`) | **659/659 passed** (30 suites, exit 0; local development environment only; Clipboard API simulated; independent Chrome verification not claimed) |
+| Runner protocol (`node --test tests/runner-protocol.test.mjs`) | **8/8** | **1/1** (isolated `common.unsure` mutation diagnostic test) | **9/9 passed** (exit 0) |
+| `git diff --check` | exit 0 | — | exit 0, no whitespace errors |
+| Dictionary parity | 474 keys/locale | unchanged | **474 keys/locale**, full key and `{placeholder}` parity |
+
+### Stage 8.8.1 Audit Findings & Stage 8.8.2 Resolutions
+
+- **AUD-01 (`CL87-20–CL87-22`)**: Fixed `PROBATION_STATUS_KEYS.unsure` in `application/summary-formatter.js` from non-existent `common.unsure` to existing `common.choice.unsure`. Regression coverage verifies `yes` / `no` / `unsure` in `en-HK` and `zh-Hant-HK` produce exact localized output (`Under Probation` / `Not Under Probation` / `Unsure` and `試用期內` / `非試用期內` / `未能確定`, never `—`), `unsure` yields `reviewRequired` with `W012` and remains Copy Summary eligible, and payment amounts / Calculated Subtotal semantics are unchanged.
+- **Deterministic fixture and expected amounts (`makeUat001()` in `tests/i18n-copy-links.test.js`)**: synthetic `UAT001` snapshot — monthly basic salary `20,000`, partial month Fixed 30 days, payable days `15`, divisor `30`, salary already paid `2,000` → final salary `8,000`; prior outstanding wages `1,000`; employer PILON `21,000` (notice given, 1 month outstanding, verified average monthly wages `21,000`); statutory leave `(accrued 3 + pro-rata 2) × 690 = 3,450`; contractual leave `1 × 650 = 650`; Other Payments `Commission 1,500` + `Bonus 2,000`. With probation `yes`/`no` total Gross Final Payment is `1,000 + 8,000 + 21,000 + 3,450 + 650 + 1,500 + 2,000` = **HK$37,600.00**. With probation `unsure` (`W012`), PILON and both leave items are held for review and verified leaf items are `1,000 + 8,000 + 1,500 + 2,000` = **Calculated Subtotal HK$12,500.00**. The Stage 8.8.1 audit reported `HK$10,500.00` using a separate fixture whose exact definition was not available for verification here; the discrepancy is treated as a fixture difference, not a calculation defect. The independently established expected subtotal for `makeUat001()` remains **HK$12,500.00**.
+- **AUD-02 (`CL87-18` preserved; `CL87-23`, `CL87-24` added)**: Caller-provided non-blank sample notice without `caseId` is preserved verbatim in both locales; missing/blank notice without `caseId` uses localized defaults; normal UI-generated loaded/modified sample descriptors with `caseId: "UAT001"` remain localized. No sample-data or `app.js` change.
+- **AUD-03**: Reconciled `docs/I18N_TRANSLATION_INVENTORY.md` (historical Stage 8.2.2 proposed keys marked historical; current 474-key dictionaries recorded as authoritative), `docs/I18N_REQUIREMENTS.md` (status and Stage 8.8 record), `CHANGELOG.md`, and this test record. No new manual UAT was performed or recorded.
+- **AUD-04 (`KI88-01–KI88-09`, Node-only)**: Added dependency-free `tests/translation-key-scanner.mjs` and `tests/i18n-key-integrity.test.js`, registered under `nodeOnlySuites` in `tests/test-manifest.mjs` (not a browser suite). Scanner inspects production HTML/JS (`index.html`, `app.js`, `ui/`, `application/`, `modules/`, non-dictionary `i18n/`) excluding dictionaries, tests, docs and CSS; checks static key literals, HTML `data-i18n`/title/placeholder/accessibility attributes, mapping objects, structured `messageKey`/`labelKey`/`formulaKey`/`reasonKey`, official link label keys, and documented dynamic `validation.review.<prefix>.yes/.confirm` keys against both dictionaries. Negative tests prove detection of `common.unsure` in a mapping object with file/line/locale, invalid HTML/structured/single-locale keys, and missing dynamic `yes`/`confirm` keys. Potentially unused keys are diagnostic only. Limitation: regex-based extraction is not a full parser, does not strip comments, handles same-line quoted dotted literals, and does not prove 100% runtime dynamic-key coverage.
+- **Not performed**: No new manual UAT, version bump, commit, push, merge, rebase, tag, deployment, or Stage 8.8.3 work.
+
+### Stage 8.8.2.1 — Guardrail Quality Improvements (`Q882-01`, `Q882-02`)
+
+Executed on 2026-12-17 on `feature/i18n` (no production application changes, no parser redesign, no new dependencies, dictionary baseline remains 474 keys per locale):
+
+- **`Q882-01` Actionable Test Failure Diagnostics**: `tests/i18n-key-integrity.test.js` now publishes production scanner errors through the structured `report.errors` channel (`session.finish(...productionScan.errors)`), so `tests/run-node-tests.mjs` displays source file, line/column, invalid key, affected locale and dynamic pattern details where applicable, in addition to `Failed test: KI88-01.` and non-zero exit status. Added an end-to-end isolated mutation test in `tests/runner-protocol.test.mjs` that copies the repository to a temporary directory, restores `unsure: "common.unsure"` in the temporary `application/summary-formatter.js`, runs `node tests/run-node-tests.mjs`, and asserts non-zero exit plus actionable diagnostics for `application/summary-formatter.js:<line>:<column>`, `common.unsure`, `en-HK` and `zh-Hant-HK`. Temporary copy is removed afterward; no invalid key remains in the working tree. Runner Protocol total is now **9/9**.
+- **`Q882-02` Orphan Keys Diagnostic Only**: Removed the `productionScan.orphans.length === 0` hard-failure condition from `KI88-09`. Synthetic orphan detection (`unused.example`), dynamic key coverage, defensive key coverage (`defensive.fallback`), missing-reference failures, dictionary 474-key/placeholder parity checks and all existing test IDs are preserved. Potentially unused keys can be reported diagnostically without failing scanner integrity validation solely for being potentially unused; no dictionary entries are removed.
+- **Deferred to Stage 8.8.3**: `CL87-20–CL87-24` execute `formatPaymentSummary()` in Node and Chrome but do not exercise the actual application copy-button workflow. Full UI integration coverage for `probationStatus: "unsure"`, language switching, `W012` and clipboard output is deferred to **Stage 8.8.3**.
+- **Scanner limitations (unchanged)**: regex-based extraction is not a full parser, does not strip comments, recognizes same-line quoted dotted literals, and does not claim complete runtime translation coverage or prove 100% dynamic-key coverage beyond the documented `validation.review.<prefix>.yes/.confirm` pattern.
+
+## Stage 8.8.3 — Cross-feature Regression Testing (`feature/i18n`, Development)
+
+Executed on 2026-12-17 on local branch `feature/i18n` (HEAD `e3bbb1e` plus uncommitted Stage 8.8.2/8.8.2.1/8.8.3 changes; version remains `v1.0.0 Portfolio Release`; test additions, manifest registration and documentation only; no production application, payroll, validation, legal, dictionary, dependency, scanner or expected-ID changes).
+
+| Check | Stage 8.8.2.1 Baseline | Stage 8.8.3 New Tests | Actual Local Result |
+|---|---|---|---|
+| Node.js (`node tests/run-node-tests.mjs`) | **461/461** (17 suites) | — | **461/461 passed** (17 suites, exit 0) |
+| Chrome Headless (`node tests/run-chrome-tests.mjs`) | **659/659** (30 suites) | **5/5** (`tests/i18n-cross-feature-ui.test.html`, `X88-01–X88-05`) | **664/664 passed** (31 suites, exit 0; local development environment only; Clipboard API simulated; independent Chrome verification not claimed) |
+| Runner protocol (`node --test tests/runner-protocol.test.mjs`) | **9/9** | — | **9/9 passed** (exit 0) |
+| `git diff --check` | exit 0 | — | exit 0, no whitespace errors |
+| Dictionary parity | 474 keys/locale | unchanged | **474 keys/locale**, full key and `{placeholder}` parity |
+
+### Stage 8.8.3 Cross-feature Regression Coverage (`X88-01–X88-05`)
+
+Executed through the actual application iframe and real form controls (`tests/i18n-cross-feature-ui.test.html`) with synthetic `UAT001` data loaded via `Load Sample Data (UAT001)`. No validation bypass, direct result injection or expected-value derivation from the formatter under test.
+
+- **Synthetic fixture and independently specified expected amounts**: monthly basic salary `20,000`; final payroll month `2026-12`; Partial Month; Fixed 30; payable days `15`; divisor `30`; salary already paid `2,000` → final salary `20,000 × 15 / 30 − 2,000` = `8,000`; previous outstanding wages `1,000`; employer PILON with notice given, notice date `2026-12-01`, `1` month outstanding, verified average monthly wages `21,000`; statutory annual leave `(accrued 3 + pro-rata 2) × 690` = `3,450`; contractual annual leave `1 × 650` = `650`; Other Payments `Commission 1,500` + `Bonus 2,000` = `3,500`; all seven Review Checklist answers `no`. Completed Gross Final Payment = `1,000 + 8,000 + 21,000 + 3,450 + 650 + 1,500 + 2,000` = **HK$37,600.00**. With probation `unsure` (`W012`), PILON, statutory leave and contractual leave are held for review and the verified leaf items `1,000 + 8,000 + 1,500 + 2,000` = **Calculated Subtotal HK$12,500.00**.
+- **`X88-01` Actual UI workflow (`en-HK`, `UAT001` → probation unsure → `W012`)**: force English, load `UAT001`, click Calculate, assert Completed Gross Final Payment `HK$37,600.00`, matching worksheet total and Copy eligible. Change `probation-status` to `unsure` through normal `input`/`change` events; assert employment verification clears and progress returns to `0 of 6 sections confirmed`. Complete every enabled verification checkbox and all seven review selects to `no` through normal UI events (progress `5 of 6 sections confirmed` because `W012` leaves employment review-required); click Calculate. Assert `W012` / `Review Required` / `Calculated Subtotal` `HK$12,500.00` in summary and worksheet, localized warning, Employment Summary probation status `Unsure`, verified leaves `HK$1,000.00` (prior wages), `HK$8,000.00` (final salary), `Commission HK$1,500.00`, `Bonus HK$2,000.00`, display roll-up `HK$3,500.00`, PILON / statutory leave / contractual leave / annual-leave roll-up held as `Review Required (—)` with localized reasons, Copy Summary eligible, and tracker Result Object `reviewRequired` with `total.type = calculatedSubtotal`, `total.amount = 12500`, matching `inputRevision`.
+- **`X88-02` Bilingual `W012` Copy Summary and live language switch**: click the actual Copy Summary button with a simulated Clipboard API. English output includes exact lines for `Probation Status: Unsure`, `Calculated Subtotal: HK$12,500.00 (incomplete — unresolved entitlements remain)`, `Calculation Status: Review Required`, `[Entitlement Review · W012] Probation status requires verification.`, the incomplete-subtotal note, verified leaf lines, held PILON/leave lines, `Other Payments (Display roll-up, not added again to total): HK$3,500.00`, modified sample marker and copy feedback, with no Gross Final Payment / `HK$37,600.00` representation. Switch to `zh-Hant-HK` without recalculating: same Result Object reference, unchanged `inputRevision` and form/rendered revision datasets, localized Employment Summary (`未能確定` / `僱主終止僱傭合約`), `已計算小計` / `HK$12,500.00` / `須人工覆核`, localized `W012` warning, worksheet amounts and held-item reasons, prior clipboard feedback and manual fallback cleared, Copy still eligible. Click Copy again and assert exact Traditional Chinese lines including `試用期狀態：未能確定`, `已計算小計：HK$12,500.00（未完整 — 尚有未解決的付款權益）`, `計算狀態：須人工覆核`, localized W012 warning, incomplete note, verified leaves, held lines, `Commission` / `Bonus` unchanged, Chinese display roll-up, modified sample marker, localized copy feedback, and no incorrect gross-total representation.
+- **`X88-03` Invalidation, disabled Copy, recovery and active-locale copy**: after copying `W012`, edit monthly basic salary to `21,000` through normal UI events. Assert old Result Object invalidated (`tracker.getCurrentResult() === null`, revision increased), stale UI `須重新計算` / totals `—`, obsolete copy feedback and manual fallback cleared, Copy disabled; clicking the disabled Copy button adds no clipboard write. Restore synthetic salary `20,000` and probation `no` through normal UI events, complete enabled verification checkboxes and review selects, click Calculate. Assert recovered Completed Gross Final Payment `HK$37,600.00` in active `zh-Hant-HK` with matching Result Object/revision, modified sample marker, no `W012`, Copy eligible; click Copy and confirm active-locale Chinese summary contains `試用期狀態：非試用期內`, `離職應付款項總額（扣減前）：HK$37,600.00`, `計算狀態：計算完成`, `Commission` / `Bonus`, and no stale `W012` / subtotal wording.
+- **`X88-04` Status distinction and blocking states in both locales**: actual UI distinguishes Completed (`HK$37,600.00` Gross; verified in `zh-Hant-HK` and after live switch to `en-HK` with same Result Object/revision), `W012` (eligible `HK$12,500.00` subtotal with held items; `en-HK` in X88-01 and `zh-Hant-HK` in X88-02), `W011` global hold (after changing Special Termination Circumstances to `yes` and recalculating: `No Calculable Amount` / `暫無可計算金額`, `Review Required` / `須人工覆核`, totals `—`, all payment rows held, localized `W011` warning and hold reason, no stale `W012` or `HK$` amounts in payment rows/worksheet, Copy disabled; verifies live `zh-Hant-HK` → `en-HK` switch while displayed and direct disabled-button click adds no clipboard write), and `ERR001` blocking error (employment start `2027-01-01` after termination `2026-12-15`: `Error` / `錯誤`, `Calculation Blocked (Error)` / `計算已暫停（錯誤）`, `Total Suppressed (Error)` / `總額已隱藏（錯誤）`, totals `—`, core payment rows `Error (—)` / `錯誤（—）`, roll-ups `— (Suppressed)` / `—（已隱藏）`, localized `ERR001` warning, no stale `W011`/`W012`/`HK$` values, Copy disabled; verifies live `en-HK` → `zh-Hant-HK` switch while displayed and direct disabled-button click adds no clipboard write).
+- **`X88-05` Material gap checks for language switching and privacy**: Reset preserves active `zh-Hant-HK` locale and returns localized initial state; loaded `UAT001` and modified `UAT001 — 已修改` sample markers render in Chinese; after editing one Other Payments row name and completing verification (`6 of 6`), navigating to `#notice` and expanding a Calculation Details disclosure, install spies for `fetch` / XHR / `sendBeacon`, `localStorage` / `sessionStorage` mutations, `document.cookie` writes and performance resource entries; Calculate (Completed `HK$37,600.00` in Chinese), switch to `en-HK` and back to `zh-Hant-HK`, and assert all captured input values, Other Payments rows/verification flags, checkbox checked/disabled states, review selects, progress, section visibility/navigation/hash/active nav, expanded details, sample marker/banner, Result Object identity, `inputRevision` and rendered revision are preserved, with zero network calls, zero storage/cookie mutations, no added resource entries and empty storage/cookie. Clipboard feedback matching the active output locale is covered by X88-02/X88-03.
+
+### Existing Coverage Mapped (Not Duplicated in Stage 8.8.3)
+
+- **Status protection / copy eligibility already covered**: `RWU86-01`, `RWU86-03–RWU86-07`, `DU85-04–DU85-09`, `CLU87-01`, `CLU87-09`, `AT08`, `AT09`, `AT13`, `AT17`.
+- **Language-switch preservation, Reset, markers, feedback and privacy already covered**: `UI84-07–UI84-18` (inputs, verification, other rows, progress, sections, expanded details, sample marker, revision/result/copy preservation, Reset preserving locale, zero storage/cookie writes, local-only load with zero network/resource entries), `DU85-01–DU85-12` (live switching, banner/stale warning, Reset), `SD01–SD10`, `RI01–RI16`, `CLU87-06–CLU87-08`, `CLU87-11`, `CS16`, `AT16`, `I18N23–I18N24`.
+
+### Defects, Limitations & Not Performed
+
+- **Production defects**: None reproduced during Stage 8.8.3. Initial test-authoring failures were corrected expected-state assumptions in the new test only (verification progress is `5 of 6` under `W012`; employment edits clear review answers and require UI re-verification before `W011`/`ERR001` checks); no production code or business rule was changed.
+- **Limitations**: Chrome Headless local environment only; Clipboard API simulated (real OS clipboard paste was covered in historical manual UAT, not re-tested here; cumulative bilingual manual UAT remains **40/40**). No physical mobile/tablet testing, screen-reader testing or independent Hong Kong legal review performed. Project remains an educational/portfolio prototype (`v1.0.0 Portfolio Release`), not production payroll software.
+- **Not performed**: No payroll/validation/legal changes, dependencies, unrelated refactors, scanner expansion, version bump, new manual UAT, commit, push, merge, rebase, tag, deployment, or Stage 8.8.4/8.9 work.
+
+## Stage 8.8.4 — Acceptance & Git Checkpoint Preparation (`feature/i18n`, Development)
+
+Executed on 2026-12-17 on `feature/i18n` at HEAD `e3bbb1e` plus accepted uncommitted Stage 8.8 changes (documentation-only; no source or test modifications; current version remains `v1.0.0 Portfolio Release`, target `v1.1.0` not applied):
+
+- **Accepted outcomes**: AUD-01–AUD-04, Q882-01–Q882-02 and X88-01–X88-05 accepted by the Product Owner (X88 source review accepted; local browser tests passed). Stage 8.8.4 acceptance and Git checkpoint preparation complete pending Product Owner checkpoint approval.
+- **Accepted verification record**: Node.js `461/461` (17 suites, independently verified); Chrome Headless `664/664` (31 suites, locally verified only; simulated Clipboard API; independent Chrome execution not completed); Runner Protocol `9/9` (independently verified); dictionaries `474` keys per locale with full key and `{placeholder}` parity; bilingual Manual UAT `40/40` historical cumulative (no new manual UAT).
+- **Documentation reconciliation**: Updated `README.md` (status, 17 Node suites, 31 browser pages, limitations), `CHANGELOG.md`, `docs/RELEASE_READINESS.md`, this test record, `docs/I18N_REQUIREMENTS.md` and `docs/I18N_TRANSLATION_INVENTORY.md`; historical `v1.0.0` records and Stage 8.8.1–8.8.3 development evidence preserved.
+- **Verification for this documentation-only step**: Full regression suites were not re-run because application and test sources remain unchanged; accepted results above remain the current evidence. `git diff --check` exited 0; no unintended application changes, temporary files or sensitive data identified.
+- **Remaining limitations**: regex translation key scanner extraction limitations; simulated Clipboard API in automated tests; independent Chrome execution not completed; physical mobile/tablet testing outstanding; screen-reader testing outstanding; independent Hong Kong legal professional review outstanding. Project remains an educational/portfolio prototype, not production payroll software.
+- **Not performed**: No source/test modifications, new features, unrelated improvements, version bump, commit, push, merge, rebase, tag, deployment, or Stage 8.9 work. Proposed checkpoint file list and commit message prepared for Product Owner approval.
+
+## Stage 8.9 — Targeted UX Corrections (UX89-01–UX89-05) plus refinements Q892-01–Q892-03 (`feature/i18n`, Development)
+
+Executed on 2026-12-17 on local branch `feature/i18n` at commit `5de4528` (HEAD `e3bbb1e` plus accepted uncommitted Stage 8.8 changes; version remains `v1.0.0 Portfolio Release`). No calculation, validation, legal, dictionary, or version changes.
+
+| Check | Result |
+|---|---|
+| Node.js (`node tests/run-node-tests.mjs`) | **472/472 passed** across 18 suites (17 baseline + `ux89-regressions` `UX89-01–UX89-11`), exit 0 |
+| Runner protocol (`node --test tests/runner-protocol.test.mjs`) | **9/9 passed**, exit 0 |
+| Chrome Headless (`node tests/run-chrome-tests.mjs`) | **671/671 passed** across 32 suites (incl. new `i18n-ux89-ui.test.html` `UX89B-01–UX89B-07`), exit 0 |
+| `git diff --check` | exit 0, no whitespace errors |
+| Dictionary parity | Unchanged: **474 keys per locale** with full key and `{placeholder}` parity |
+
+### New Node-only regression suite: `tests/ux89-regressions.test.js`
+
+Node-only suite (`nodeOnlySuites` in `tests/test-manifest.mjs`) verifying Stage 8.9 targeted UX corrections without browser dependencies:
+
+- **UX89-01 / UX89-02**: `#lang-en` has `lang="en-HK"`; `#lang-zh` has `lang="zh-Hant-HK"` in `index.html`.
+- **UX89-03 / UX89-04**: Both language buttons preserve `type="button"`, `data-locale`, and `aria-pressed` attributes.
+- **UX89-05 / UX89-06 / UX89-07 / UX89-08**: `styles.css` colour rules present for `#total-type`, `.status-neutral`, `.sidebar nav a.active`, `.app-footer p` — all `#475569` except active sidebar `#1d4ed8`.
+- **UX89-09**: `getBlockingIssues()` includes `ERR001`/`ERR004`, excludes `W011`/`W012`/`W005`, returns exactly 2 codes for the sample fixture.
+- **UX89-10**: Non-error result (`reviewRequired`) yields zero blocking issues.
+- **UX89-11**: `null` and `{}` results yield zero blocking issues.
+
+### New browser integration suite: `tests/i18n-ux89-ui.test.html` (UX89B-01–UX89B-07)
+
+Registered in `tests/test-manifest.mjs` `browserSuites` (7 browser tests, executed in real Chrome Headless against the live app UI). Independent expected outputs verified per test:
+
+- **UX89B-01** — ERR001 blocking summary appears near Calculate and receives focus (`#error-summary` focused, field `aria-invalid="true"`).
+- **UX89B-02** — EN↔ZH switching updates error heading and issue text without recalculation (result object identity & `inputRevision` preserved) and without focus stealing (focus moves to the active language switcher button, not the error summary).
+- **UX89B-03** — Field carries `aria-invalid="true"` and `aria-describedby` referencing both `error-summary` and the unique `error-item-*` ID.
+- **UX89B-04** — Error item IDs and field `aria-describedby` tokens are unique (no duplicates).
+- **UX89B-05** — Input invalidation, reset, and successful recalculation clear obsolete errors (summary hidden, `aria-invalid` removed, help-text tokens preserved).
+- **UX89B-06** — W011 and W012 review outcomes do not display the blocking summary.
+- **UX89B-07** — Worksheet scroll hint `.is-visible` matches actual `table.scrollWidth > container.clientWidth` after resize, locale switch, and result render.
+
+### Q892 refinements (implemented in source)
+
+- **Q892-01** (`app.js`): `refreshDynamicPresentationForLocale()` now refreshes the blocking error summary in the ordinary result branch so heading and issue messages update to the active locale on language switch — without recalculation, without stealing focus from the language switcher, without touching `inputRevision` or copy eligibility.
+- **Q892-02** (`app.js`): `refreshWorksheetScrollHint()` is also invoked after every locale refresh (result, stale, technical-failure branches).
+- **Q892-03** (`ui/result-renderer.js`, `styles.css`): unique per-issue `error-item-<field>-<index>` IDs (no duplicate DOM IDs); each field associated with all its error messages via `aria-describedby` while preserving pre-existing help-text tokens; only error-summary-owned tokens removed on clear; `#error-summary` has a visible `:focus-visible` outline. Screen-reader compatibility is **not claimed** without manual assistive-technology testing.
+
+### Manifest registration
+
+`tests/test-manifest.mjs`:
+- `["ux89-regressions", ids("UX89-", 11)]` added to `nodeOnlySuites` (uses `fs`; not browser-safe).
+- `{ file: "tests/i18n-ux89-ui.test.html", expectedIds: ids("UX89B-", 7) }` added to `browserSuites`.
+
+### Files changed
+
+- `index.html` — `lang` attributes on `#lang-en`/`#lang-zh`; `#error-summary` + `#error-summary-list` inserted after `.form-actions`.
+- `styles.css` — colour fixes (`#475569` / `#1d4ed8`), `.table-scroll-hint.is-visible` rule, `#error-summary:focus-visible` outline; mobile-only hint override removed.
+- `app.js` — wires scroll-hint refresh + error summary render/clear/focus into calculate/invalidation/reset/language-switch/resize/hashchange; Q892-01/Q892-02 refinements.
+- `ui/worksheet-scroll-hint.js` — NEW: overflow detection helper.
+- `ui/result-renderer.js` — `renderErrorSummary`, `clearErrorSummary`, exported `getBlockingIssues`; Q892-03 unique IDs & `aria-describedby` associations.
+- `tests/ux89-regressions.test.js` — NEW Node-only regression suite (11 tests).
+- `tests/i18n-ux89-ui.test.html` — NEW browser integration suite (7 tests).
+- `tests/test-manifest.mjs` — registered both new suites.
+
+### Limitations & not performed
+
+- Screen-reader compatibility of the error summary is **not claimed** without manual assistive-technology testing.
+- UAT89-09 physical device testing and UAT89-10 screen-reader testing are **not recorded as completed** (no specific confirmation). Physical mobile/tablet testing, screen-reader testing, and independent Hong Kong legal review remain outstanding.
+- No commit, push, merge, rebase, tag, deployment, or version bump performed.
+
+### Stage 8.9.4 Acceptance (`feature/i18n`, 2026-12-17)
+
+Stage 8.9 (UX89-01–UX89-05) and Stage 8.9.2 refinements (Q892-01–Q892-03) are **accepted by the Product Owner**. Checkpoint preparation complete pending Product Owner checkpoint approval. No application source, test source, calculation, validation, legal, dictionary, or version changes beyond the accepted Stage 8.9 work.
+
+- **Independent source review** (`AUD-01–AUD-04`, `Q882-01–Q882-02`, `X88-01–X88-05`): accepted in prior Stage 8.8 stages; preserved as historical record.
+- **Local automated tests**: Node.js `472/472` (18 suites), Runner Protocol `9/9` independently verified; Chrome Headless `671/671` (32 suites incl. `UX89B-01–UX89B-07`) verified on the Product Owner's Mac; independent Chrome execution not completed in this Kilo environment.
+- **Product Owner's manual UAT**: UAT89-01–UAT89-08 accepted based on Product Owner's confirmation; responsive viewport-locale matrix `14/14` accepted based on Product Owner's manual UAT confirmation; cumulative bilingual Manual UAT now `48/48` (Stage 8.4.2 `10/10` + 8.5.2 `10/10` + 8.6.2 `10/10` + 8.7.2 `10/10` + Stage 8.9 accepted).
+- Current version is `v1.1.0 Portfolio Release`; target `v1.1.0` applied.

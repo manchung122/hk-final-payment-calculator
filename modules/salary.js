@@ -11,6 +11,7 @@ export class SalaryOverpaymentError extends RangeError {
   constructor() {
     super("Salary already paid exceeds entitlement. Manual review required.");
     this.name = "SalaryOverpaymentError";
+    this.errorKey = "domain.salary.overpayment";
   }
 }
 
@@ -46,11 +47,15 @@ export function calculateProratedSalary({
     validateNonNegativeNumber(payableDays, "Payable days");
 
     if (prorationDivisor === 0) {
-      throw new RangeError("Proration divisor must be greater than zero.");
+      const error = new RangeError("Proration divisor must be greater than zero.");
+      error.errorKey = "validation.salary.divisorPositive";
+      throw error;
     }
 
     if (payableDays > prorationDivisor) {
-      throw new RangeError("Payable days cannot exceed the divisor.");
+      const error = new RangeError("Payable days cannot exceed the divisor.");
+      error.errorKey = "validation.salary.payableDaysExceedDivisor";
+      throw error;
     }
 
     salaryEntitlement = prorateMoney(

@@ -2,6 +2,8 @@
 
 > **Current Version**: `v1.0.0 Portfolio Release` (Stage 7.1 Release Preparation)
 > **Positioning**: **Educational and portfolio demonstration only. Not a production payroll system.**
+>
+> **Stage 8.9.4 Status Note (`feature/i18n`, 2026-12-17)**: Bilingual localization Stages 8.4–8.8.3 are accepted on `feature/i18n` (AUD-01–AUD-04, Q882-01–Q882-02, X88-01–X88-05); Stage 8.9 (UX89-01–UX89-05 plus Q892-01–Q892-03 refinements) is accepted by the Product Owner; Stage 8.9.4 acceptance and Git checkpoint preparation are complete pending Product Owner checkpoint approval. Latest accepted results: Node.js `472/472` (18 suites, independently verified), Chrome Headless `671/671` (32 suites, verified on Product Owner's Mac; independent Chrome execution not completed in this Kilo environment), Runner Protocol `9/9` (independently verified); dictionaries `474` keys per locale with full key and `{placeholder}` parity; bilingual Manual UAT `48/48` cumulative (including UAT89-01–UAT89-08 accepted). Sections 1–6 below preserve the Stage 6.6 `v1.0.0` baseline record and historical test counts; current acceptance status, limitations and checkpoint details are recorded here and in Section 7.
 
 ## 1. Feature Completion & Deferral Matrix (`F001–F024`)
 
@@ -70,3 +72,34 @@ When the Product Owner chooses to deploy FinalPay HK to a static host (e.g. GitH
 5. **Privacy & Security Hygiene**: Zero backend, zero cookies, zero `localStorage`/`sessionStorage`, zero tracking, and zero external auto-loaded scripts/styles/images. Recommend configuring static host headers (`Content-Security-Policy: default-src 'self'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`) if supported by the host.
 6. **Public Visibility of `tests/` & `docs/`**: All test fixtures use synthetic fictional data only (zero PII). If deploying directly from the repository root, note that `tests/*.html` will be publicly accessible unless excluded by deployment config—verify no real employee data is ever committed.
 7. **Browser Caching**: After future updates, static CDNs may cache `.js`/`.css` assets briefly; verify fresh reload after deployment.
+
+## 7. Stage 8.9.4 Acceptance & Git Checkpoint Preparation Record (`feature/i18n`, 2026-12-17)
+
+### Accepted Scope & Verification
+- **Accepted outcomes**: Stage 8.9 (UX89-01–UX89-05 — worksheet scroll hint, colour contrast corrections, blocking error summary gating, language button accessibility, native date input browser/OS locale dependency note) and Stage 8.9.2 refinements (Q892-01–Q892-03 — locale-refresh error summary refresh without recalculation/focus stealing/revision change; worksheet scroll hint refresh after every locale refresh; unique per-issue error item IDs with `aria-describedby` field associations preserving pre-existing help-text tokens; `#error-summary` visible `:focus-visible` outline) are accepted by the Product Owner. Prior Stage 8.8 outcomes (AUD-01–AUD-04, Q882-01–Q882-02, X88-01–X88-05) remain accepted as historical record. Stage 8.9.4 acceptance and Git checkpoint preparation complete pending Product Owner checkpoint approval.
+- **Node.js**: `472/472` passed (18 suites), independently verified.
+- **Chrome Headless**: `671/671` passed (32 suites incl. `UX89B-01–UX89B-07`), verified on the Product Owner's Mac; independent Chrome execution not completed in this Kilo environment; simulated Clipboard API.
+- **Runner Protocol**: `9/9` passed, independently verified.
+- **Dictionary parity**: `474` keys per locale with full key and `{placeholder}` parity.
+- **Bilingual Manual UAT**: `48/48` cumulative (Stage 8.4.2 `10/10` + Stage 8.5.2 `10/10` + Stage 8.6.2 `10/10` + Stage 8.7.2 `10/10` + Stage 8.9 UAT89-01–UAT89-08 accepted based on Product Owner's confirmation; responsive viewport-locale matrix `14/14` accepted based on Product Owner's manual UAT confirmation).
+- **Version / Git**: current version is `v1.1.0 Portfolio Release` (working tree); target `v1.1.0` applied; no commit, push, merge, rebase, tag or deployment performed.
+
+### Stage 8.9 Coverage Added Before Checkpoint
+- Added `tests/ux89-regressions.test.js` (`UX89-01–UX89-11`, Node-only, registered in `tests/test-manifest.mjs` `nodeOnlySuites`) and `tests/i18n-ux89-ui.test.html` (`UX89B-01–UX89B-07`, browser, registered in `tests/test-manifest.mjs` `browserSuites`), covering ERR001 blocking summary near Calculate with focus, locale switching without recalculation or focus stealing, field `aria-invalid`/`aria-describedby` associations, no duplicate DOM IDs, invalidation/reset/recalc clearing obsolete errors, W011/W012 not showing blocking summary, and worksheet scroll hint matching actual overflow after resize, locale switch and result render.
+- Full test design, independent expected values and existing coverage mapping are recorded in [TEST_CASES.md](TEST_CASES.md) and [CHANGELOG.md](../CHANGELOG.md).
+
+### Documentation & Checkpoint Reconciliation
+- Reconciled `README.md` (i18n status, 18 Node suites, 32 browser pages, 48/48 manual UAT), `CHANGELOG.md` (added Stage 8.9.4 acceptance entry; updated Stage 8.9.2 Testing section), `docs/UI_UX_REVIEW.md`, `docs/TEST_CASES.md`, `docs/I18N_REQUIREMENTS.md` and this readiness record.
+- Historical `v1.0.0` release records (including CHANGELOG `[1.0.0]` and Sections 1–6 above) preserved unchanged.
+- Working tree contains only accepted Stage 8.9/Q892 source, test and documentation changes (9 modified + 3 new files). No temporary files or sensitive data identified.
+- `git diff --check`: exit 0, no whitespace errors. Full regression suites not re-run because application and test sources remain unchanged since independent verification.
+- Proposed checkpoint file list and exact commit message (`fix(ui): improve bilingual responsive layout and accessible error feedback`) prepared for Product Owner approval; no Git checkpoint action performed.
+
+### Remaining Limitations (Retained)
+1. **Regex Scanner Extraction Limitations**: `tests/translation-key-scanner.mjs` is a regex-based extractor, not a full JavaScript/HTML parser; it does not strip comments, recognizes same-line quoted dotted literals and the documented dynamic review pattern only, and does not prove complete runtime translation coverage.
+2. **Simulated Clipboard API**: Automated browser tests simulate `navigator.clipboard`; real OS system clipboard paste remains historical manual UAT evidence only (`S6-M04` Residual Risk retained).
+3. **Independent Chrome Execution**: Chrome suites are locally verified only (Chrome Headless on Product Owner's Mac); independent execution in Chrome has not been completed.
+4. **Physical Mobile/Tablet Testing**: Outstanding (native touch keyboards and physical viewport ergonomics not tested; UAT89-09 not recorded as completed without specific confirmation).
+5. **Screen-Reader Testing**: Outstanding (live VoiceOver / NVDA testing not performed; UAT89-10 not recorded as completed without specific confirmation). Screen-reader compatibility of the error summary is **not claimed** without manual assistive-technology testing.
+6. **Independent Hong Kong Legal Review**: Outstanding (Cap. 57 / Cap. 608 / Cap. 485 / Cap. 112 and related statutory interpretation/eligibility confirmation remain pending qualified legal review).
+7. **Production Positioning**: Educational and portfolio demonstration only; not a production payroll system.

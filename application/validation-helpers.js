@@ -49,17 +49,23 @@ export function createValidation({ mode = "entry" } = {}) {
     issues.push({ item, field, severity, message, ...details });
   }
 
-  function addMissing(item, field, message) {
+  function addMissing(item, field, message, details = {}) {
     addIssue(item, field, mode === "calculate" ? "error" : "review", message, {
       code: "ERR002",
+      ...details,
     });
   }
 
   function validateDate(item, field, value) {
     if (value == null) {
-      addMissing(item, field, "Date has not been provided.");
+      addMissing(item, field, "Date has not been provided.", {
+        messageKey: "validation.common.dateMissing",
+      });
     } else if (!isValidDate(value)) {
-      addIssue(item, field, "error", "Invalid date.", { code: "ERR001" });
+      addIssue(item, field, "error", "Invalid date.", {
+        code: "ERR001",
+        messageKey: "validation.common.dateInvalid",
+      });
     } else {
       return true;
     }
@@ -68,9 +74,13 @@ export function createValidation({ mode = "entry" } = {}) {
 
   function validateChoice(item, field, value, choices) {
     if (value == null) {
-      addMissing(item, field, "Selection is required.");
+      addMissing(item, field, "Selection is required.", {
+        messageKey: "validation.common.selectionRequired",
+      });
     } else if (!choices.includes(value)) {
-      addIssue(item, field, "error", "Unsupported selection.");
+      addIssue(item, field, "error", "Unsupported selection.", {
+        messageKey: "validation.common.selectionUnsupported",
+      });
     } else {
       return true;
     }
@@ -79,10 +89,13 @@ export function createValidation({ mode = "entry" } = {}) {
 
   function validateNumber(item, field, value, code = "ERR003", raw = undefined) {
     if (value == null) {
-      addMissing(item, field, "Value has not been provided.");
+      addMissing(item, field, "Value has not been provided.", {
+        messageKey: "validation.common.valueMissing",
+      });
     } else if (!isNonNegativeNumber(value)) {
       addIssue(item, field, "error", "Value must be a non-negative number.", {
         code,
+        messageKey: "validation.common.valueNonNegative",
       });
     } else if (!isExactNumberRepresentation(value, raw)) {
       addIssue(
@@ -90,7 +103,7 @@ export function createValidation({ mode = "entry" } = {}) {
         field,
         "error",
         "Entered value exceeds the exact numeric precision supported by the calculator.",
-        { code },
+        { code, messageKey: "validation.common.valuePrecisionExceeded" },
       );
     } else {
       return true;
@@ -119,7 +132,7 @@ export function createValidation({ mode = "entry" } = {}) {
       field,
       "error",
       "Enter an amount within the supported range with at most two decimal places.",
-      { code: "ERR003" },
+      { code: "ERR003", messageKey: "validation.common.currencyInvalid" },
     );
     return null;
   }

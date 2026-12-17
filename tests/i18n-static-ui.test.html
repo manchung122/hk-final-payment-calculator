@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en-HK">
+<head>
+  <meta charset="UTF-8" />
+  <title>Stage 8.4 Static UI Localization Integration Tests</title>
+</head>
+<body>
+  <h1>Stage 8.4 Static UI Localization Integration Tests</h1>
+  <pre id="results">Running tests...</pre>
+  <iframe id="app" style="position: absolute; left: -9999px; width: 1280px; height: 800px; border: 0;"></iframe>
+
+  <script type="module">
+    import { enHK } from "../i18n/en-hk.js";
+    import { zhHantHK } from "../i18n/zh-hant-hk.js";
+    import { buildFinalPaymentResult } from "../application/result-builder.js";
+    import { copyPaymentSummary } from "../ui/copy-summary.js";
+    import { applyStaticTranslations, initializeLanguageSwitcher } from "../ui/dom-i18n.js";
+    import { readFormData } from "../ui/input-reader.js";
+    import { createTestSession } from "./test-utils.js";
+
+    const frame = document.getElementById("app");
+    const results = document.getElementById("results");
+
+    frame.addEventListener("load", async () => {
+      const doc = frame.contentDocument;
+      const win = frame.contentWindow;
+      const { test, finish } = createTestSession(results);
+
+      let confirmResult = true;
+      win.confirm = () => confirmResult;
+
+      let clipboardMode = "resolve";
+      let pendingResolve = null;
+      let pendingReject = null;
+      const simulatedClipboard = {
+        writeText() {
+          if (clipboardMode === "deferred") {
+            return new Promise((resolve, reject) => {
+              pendingResolve = resolve;
+              pendingReject = reject;
+            });
+          }
+          if (clipboardMode === "reject") {
+            const err = new Error("Denied");
+            err.name = "NotAllowedError";
+            return Promise.reject(err);
+          }
+          return Promise.resolve();
+        },
+      };
+
+      Object.defineProperty(win.navigator, "clipboard", {
+        configurable: true,
+        get: () => simulatedClipboard,
+      });
+
+      const byId = (id) => doc.getElementById(id);
+
+      try {
+        // UI84-01 — Initial English browser preference
+        {
+          const sandboxDoc = doc.implementation.createHTMLDocument("Sandbox");
+          sandboxDoc.body.innerHTML = `
+            <div class="language-switcher" role="group" data-i18n-aria-label="a11y.languageSwitcher">
+              <button type="button" data-locale="en-HK" aria-pressed="false">EN</button>
+              <button type="button" data-locale="zh-Hant-HK" aria-pressed="false">繁體中文</button>
+            </div>
+            <h2 data-i18n="employment.heading">Employment Information</h2>
+          `;
+          const detected = initializeLanguageSwitcher({
+            root: sandboxDoc,
+            preferences: ["en-US"],
+          });
+          test(
+            "UI84-01 - Initial English preference resolves to en-HK",
+            detected === "en-HK" &&
+              sandboxDoc.documentElement.lang === "en-HK" &&
+              sandboxDoc.querySelector('[data-locale="en-HK"]').getAttribute("aria-pressed") === "true" &&
+              sandboxDoc.querySelector("h2").textContent === "Employment Information",
+          );
+        }
+
+        // UI84-02 — Initial Chinese browser preference
+        {
+          const sandboxDoc = doc.implementation.createHTMLDocument("Sandbox");
+          sandboxDoc.body.innerHTML = `
+            <div class="language-switcher" role="group" data-i18n-aria-label="a11y.languageSwitcher">
+              <button type="button" data-locale="en-HK" aria-pressed="false">EN</button>
+              <button type="button" data-locale="zh-Hant-HK" aria-pressed="false">繁體中文</button>
+            </div>
+            <h2 data-i18n="employment.heading">Employment Information</h2>
+          `;
+          const detected = initializeLanguageSwitcher({
+            root: sandboxDoc,
+            preferences: ["zh-HK"],
+          });
+          test(
+            "UI84-02 - Initial Chinese preference resolves to zh-Hant-HK",
+            detected === "zh-Hant-HK" &&
+              sandboxDoc.documentElement.lang === "zh-Hant-HK" &&
+              sandboxDoc.querySelector('[data-locale="zh-Hant-HK"]').getAttribute("aria-pressed") === "true" &&
+              sandboxDoc.querySelector("h2").textContent === "僱傭資料",
+          );
+        }
+
+        // UI84-03 — Unsupported browser preference falls back to en-HK
+        {
+          const sandboxDoc = doc.implementation.createHTMLDocument("Sandbox");
+          sandboxDoc.body.innerHTML = `
+            <div class="language-switcher" role="group">
+              <button type="button" data-locale="en-HK">EN</button>
+              <button type="button" data-locale="zh-Hant-HK">繁體中文</button>
+            </div>
+            <h2 data-i18n="salary.heading">Salary Information</h2>
+          `;
+          const detected = initializeLanguageSwitcher({
+            root: sandboxDoc,
+            preferences: ["fr-FR", "ja-JP"],
+          });
+          test(
+            "UI84-03 - Unsupported language falls back to en-HK",
+            detected === "en-HK" &&
+              sandboxDoc.documentElement.lang === "en-HK" &&
+              sandboxDoc.querySelector("h2").textContent === "Salary Information",
+          );
+        }
+
+        // UI84-04 — Actual bidirectional switching in live app without page reload
+        {
+          const navStart = win.performance?.timeOrigin;
+          const langEn = byId("lang-en");
+          const langZh = byId("lang-zh");
+
+          langZh.click();
+          const zhActive =
+            doc.documentElement.lang === "zh-Hant-HK" &&
+            doc.title === zhHantHK["app.pageTitle"] &&
+            langZh.getAttribute("aria-pressed") === "true" &&
+            langEn.getAttribute("aria-pressed") === "false";
+
+          langEn.click();
+          const enActive =
+            doc.documentElement.lang === "en-HK" &&
+            doc.title === enHK["app.pageTitle"] &&
+            langEn.getAttribute("aria-pressed") === "true" &&
+            langZh.getAttribute("aria-pressed") === "false";
+
+          langZh.click();
+          const zhAgain =
+            doc.documentElement.lang === "zh-Hant-HK" &&
+            win.performance?.timeOrigin === navStart;
+
+          test(
+            "UI84-04 - Bidirectional language switching updates lang, title and active state without reload",
+            zhActive && enActive && zhAgain,
+          );
+        }
+
+        // UI84-05 — Static DOM translation across sections, options, placeholder, aria-label, disclaimers
+        {
+          byId("lang-zh").click();
+          const navEmployment = doc.querySelector('.sidebar nav a[href="#employment"]').textContent;
+          const reasonOption = doc.querySelector('#termination-reason option[value="resignation"]').textContent;
+          const unsureOption = doc.querySelector('#severance-review option[value="unsure"]').textContent;
+          const calcBtn = byId("calculate-payment").textContent;
+          const monthPlaceholder = byId("final-payroll-month").getAttribute("placeholder");
+          const navAria = doc.querySelector(".sidebar nav").getAttribute("aria-label");
+          const footerDisclaimer = doc.querySelector('.app-footer [data-i18n="app.footerDisclaimer"]').textContent;
+
+          test(
+            "UI84-05 - Static UI elements translate cleanly to zh-Hant-HK",
+            navEmployment === "01. 僱傭資料" &&
+              reasonOption === "僱員辭職" &&
+              unsureOption === "未能確定" &&
+              calcBtn === "計算離職薪酬" &&
+              monthPlaceholder === "YYYY-MM" &&
+              navAria === "工作區導航" &&
+              footerDisclaimer === "僅供學習及作品集展示用途，並非正式薪酬計算系統。",
+          );
+        }
+
+        // UI84-06 — Option values, DOM IDs and official link href/target/rel remain unchanged
+        {
+          const optionValues = [...doc.querySelectorAll("#termination-reason option")].map(o => o.value);
+          const links = [...doc.querySelectorAll("#official-references .official-links-list a")];
+          const linksSafe =
+            links.length === 9 &&
+            links.every(
+              (a) =>
+                a.href.startsWith("https://") &&
+                a.target === "_blank" &&
+                a.rel === "noopener noreferrer",
+            );
+          test(
+            "UI84-06 - Option values, DOM IDs and official link attributes stay invariant",
+            JSON.stringify(optionValues) ===
+              JSON.stringify(["", "resignation", "termination", "contract-expiry", "probation-termination", "other"]) &&
+              linksSafe,
+          );
+        }
+
+        // Load Sample Data (UAT001) and calculate to test full state preservation
+        byId("lang-en").click();
+        byId("load-sample-data").click();
+        byId("calculate-payment").click();
+
+        // Expand a Calculation Details disclosure and navigate to #notice
+        const firstDetails = doc.querySelector(".summary-panel details");
+        firstDetails.open = true;
+        win.location.hash = "#notice";
+        await new Promise((r) => setTimeout(r, 20));
+
+        // Capture pre-switch state
+        const beforeStart = byId("employment-start").value;
+        const beforeSalary = byId("monthly-basic-salary").value;
+        const beforeProgressVal = byId("verification-progress").value;
+        const beforeProgressText = byId("progress-text").textContent;
+        const beforeTotal = byId("gross-total").textContent;
+        const beforeStatus = byId("calculation-status").textContent;
+        const beforeSampleBannerHidden = byId("sample-data-banner").hidden;
+        const beforeRows = [...doc.querySelectorAll(".other-payment-row")].map((row) => ({
+          name: row.querySelector(".payment-name").value,
+          amount: row.querySelector(".payment-amount").value,
+          verified: row.querySelector(".payment-verified").checked,
+        }));
+
+        // Track spurious input/change events during language switch
+        let formEventsFired = 0;
+        const form = byId("final-payment-form");
+        const countEvent = () => {
+          formEventsFired += 1;
+        };
+        form.addEventListener("input", countEvent);
+        form.addEventListener("change", countEvent);
+
+        // Trigger a manual copy fallback first so we verify direct inputRevision, canonical summary & cleanup
+        clipboardMode = "reject";
+        byId("copy-summary").click();
+        await new Promise((r) => setTimeout(r, 20));
+        const hadManualFallbackBeforeSwitch = !byId("manual-copy-container").hidden;
+        const hadCopyStatusBeforeSwitch = byId("copy-status").textContent.length > 0;
+        const revisionBeforeSwitch = Number(byId("manual-copy-container").dataset.copyRevision);
+        const summaryBeforeSwitch = byId("manual-copy-text").value;
+
+        // Switch language to zh-Hant-HK
+        byId("lang-zh").click();
+        await new Promise((r) => setTimeout(r, 20));
+
+        form.removeEventListener("input", countEvent);
+        form.removeEventListener("change", countEvent);
+
+        const clearedStatusAfterSwitch = byId("copy-status").textContent === "";
+        const clearedFallbackAfterSwitch =
+          byId("manual-copy-container").hidden === true &&
+          byId("manual-copy-text").value === "";
+
+        // Re-trigger manual copy fallback after switch to directly inspect inputRevision & canonical summary
+        byId("copy-summary").click();
+        await new Promise((r) => setTimeout(r, 20));
+        const revisionAfterSwitch = Number(byId("manual-copy-container").dataset.copyRevision);
+        const summaryAfterSwitch = byId("manual-copy-text").value;
+        // Switch back and forth once more so fallback is cleared cleanly
+        byId("lang-en").click();
+        byId("lang-zh").click();
+
+        // UI84-07 — Form values preserved verbatim
+        test(
+          "UI84-07 - Form input values are preserved across language switching",
+          byId("employment-start").value === beforeStart &&
+            byId("monthly-basic-salary").value === beforeSalary &&
+            byId("termination-reason").value === "termination",
+        );
+
+        // UI84-08 — Dynamic Other Payments rows preserved (including Commission / Bonus) & row labels localized
+        {
+          const afterRows = [...doc.querySelectorAll(".other-payment-row")];
+          const rowDataMatch =
+            afterRows.length === beforeRows.length &&
+            afterRows.every((row, i) =>
+              row.querySelector(".payment-name").value === beforeRows[i].name &&
+              row.querySelector(".payment-amount").value === beforeRows[i].amount &&
+              row.querySelector(".payment-verified").checked === beforeRows[i].verified,
+            );
+          const rowLabelsLocalized =
+            afterRows[0].querySelector(".remove-payment").textContent === "移除" &&
+            afterRows[0].querySelector('[data-i18n="otherPayments.descriptionLabel"]').textContent === "款項說明";
+          test(
+            "UI84-08 - Dynamic rows preserve Commission/Bonus values and localize row labels",
+            rowDataMatch &&
+              beforeRows[0].name === "Commission" &&
+              beforeRows[1].name === "Bonus" &&
+              rowLabelsLocalized,
+          );
+        }
+
+        // UI84-09 — Verification checkboxes, Review Checklist answers & Verification Progress preserved
+        // (Stage 8.5 presentation update: #progress-text now localizes to zh-Hant-HK while progress value stays 6)
+        test(
+          "UI84-09 - Verification checkboxes, Review answers and Verification Progress preserved",
+          byId("employment-verified").checked === true &&
+            byId("salary-verified").checked === true &&
+            byId("severance-review").value === "no" &&
+            byId("verification-progress").value === beforeProgressVal &&
+            byId("progress-text").textContent === `已確認 ${beforeProgressVal} / 6 個部分`,
+        );
+
+        // UI84-10 — Active navigation section, expanded details and Sample Data marker preserved
+        test(
+          "UI84-10 - Active section, expanded details and Sample Data marker preserved",
+          byId("notice").hidden === false &&
+            byId("employment").hidden === true &&
+            firstDetails.open === true &&
+            byId("sample-data-banner").hidden === beforeSampleBannerHidden &&
+            byId("final-payment-form").dataset.sampleData === "UAT001",
+        );
+
+        // UI84-11 (Q84-02) — Direct inputRevision & canonical Result Object equality, zero form events
+        // (Stage 8.6–8.7 presentation update: #calculation-status and Copy Summary now localize in zh-Hant-HK while revision & HK$37,600.00 stay identical)
+        test(
+          "UI84-11 - Direct inputRevision and canonical result state unchanged with zero form events",
+          formEventsFired === 0 &&
+            Number.isInteger(revisionBeforeSwitch) &&
+            revisionBeforeSwitch > 0 &&
+            revisionAfterSwitch === revisionBeforeSwitch &&
+            summaryBeforeSwitch.includes("Gross Final Payment: HK$37,600.00") &&
+            summaryAfterSwitch.includes("離職應付款項總額（扣減前）：HK$37,600.00") &&
+            byId("gross-total").textContent === beforeTotal &&
+            beforeStatus === "Completed" &&
+            byId("calculation-status").textContent === "計算完成" &&
+            byId("copy-summary").disabled === false,
+        );
+
+        // UI84-12 — Current result & copy eligibility preserved while obsolete copy feedback/fallback cleared
+        test(
+          "UI84-12 - Obsolete copy status and manual fallback cleared without invalidating result or Copy",
+          hadManualFallbackBeforeSwitch &&
+            hadCopyStatusBeforeSwitch &&
+            clearedStatusAfterSwitch &&
+            clearedFallbackAfterSwitch &&
+            byId("gross-total").textContent === "HK$37,600.00" &&
+            byId("copy-summary").disabled === false,
+        );
+
+        // UI84-13 — Reset Form preserves active language (zh-Hant-HK)
+        {
+          confirmResult = true;
+          byId("reset-form").click();
+          await new Promise((r) => setTimeout(r, 20));
+          test(
+            "UI84-13 - Reset Form clears data while preserving active zh-Hant-HK locale",
+            doc.documentElement.lang === "zh-Hant-HK" &&
+              byId("lang-zh").getAttribute("aria-pressed") === "true" &&
+              byId("employment-start").value === "" &&
+              doc.querySelectorAll(".other-payment-row").length === 0 &&
+              byId("sample-data-banner").hidden === true,
+          );
+        }
+
+        // UI84-14 (Q84-03) — Clipboard copyInFlight lock across success, rejection AND timeout
+        {
+          byId("load-sample-data").click();
+          byId("calculate-payment").click();
+
+          // 1) Successful clipboard write
+          clipboardMode = "deferred";
+          byId("copy-summary").click();
+          await new Promise((r) => setTimeout(r, 20));
+          const lockedOnSuccess =
+            byId("lang-en").disabled === true && byId("lang-zh").disabled === true;
+          byId("lang-en").click();
+          const blockedOnSuccess = doc.documentElement.lang === "zh-Hant-HK";
+          pendingResolve?.();
+          await new Promise((r) => setTimeout(r, 20));
+          const restoredOnSuccess =
+            byId("lang-en").disabled === false && byId("lang-zh").disabled === false;
+          byId("lang-en").click();
+          const clearedAfterSuccessSwitch =
+            byId("copy-status").textContent === "" &&
+            byId("gross-total").textContent === "HK$37,600.00" &&
+            byId("copy-summary").disabled === false;
+
+          // 2) Rejected clipboard write
+          clipboardMode = "deferred";
+          byId("copy-summary").click();
+          await new Promise((r) => setTimeout(r, 20));
+          const lockedOnReject =
+            byId("lang-en").disabled === true && byId("lang-zh").disabled === true;
+          const denyErr = new Error("Denied");
+          denyErr.name = "NotAllowedError";
+          pendingReject?.(denyErr);
+          await new Promise((r) => setTimeout(r, 20));
+          const restoredOnReject =
+            byId("lang-en").disabled === false &&
+            byId("lang-zh").disabled === false &&
+            byId("manual-copy-container").hidden === false;
+          byId("lang-zh").click();
+          const clearedAfterRejectSwitch =
+            byId("copy-status").textContent === "" &&
+            byId("manual-copy-container").hidden === true &&
+            byId("gross-total").textContent === "HK$37,600.00" &&
+            byId("copy-summary").disabled === false;
+
+          // 3) Clipboard timeout (controlled 30ms timeout with never-resolving clipboard promise)
+          const liveSnapshot = readFormData(doc);
+          const sampleResult = buildFinalPaymentResult(liveSnapshot, { inputRevision: 1 });
+          const hangingClipboard = { writeText: () => new Promise(() => {}) };
+          const timeoutPromise = copyPaymentSummary({
+            result: sampleResult,
+            snapshot: liveSnapshot,
+            clipboard: hangingClipboard,
+            timeoutMs: 30,
+            root: doc,
+          });
+          await new Promise((r) => setTimeout(r, 5));
+          const lockedOnTimeout =
+            byId("lang-en").disabled === true && byId("lang-zh").disabled === true;
+          const timeoutOutcome = await timeoutPromise;
+          const restoredOnTimeout =
+            timeoutOutcome.timedOut === true &&
+            byId("lang-en").disabled === false &&
+            byId("lang-zh").disabled === false &&
+            byId("manual-copy-container").hidden === false;
+          byId("lang-en").click();
+          const clearedAfterTimeoutSwitch =
+            byId("copy-status").textContent === "" &&
+            byId("manual-copy-container").hidden === true &&
+            byId("gross-total").textContent === "HK$37,600.00" &&
+            byId("copy-summary").disabled === false;
+
+          test(
+            "UI84-14 - Clipboard copyInFlight locks & restores switcher across success, rejection and timeout",
+            lockedOnSuccess &&
+              blockedOnSuccess &&
+              restoredOnSuccess &&
+              clearedAfterSuccessSwitch &&
+              lockedOnReject &&
+              restoredOnReject &&
+              clearedAfterRejectSwitch &&
+              lockedOnTimeout &&
+              restoredOnTimeout &&
+              clearedAfterTimeoutSwitch,
+          );
+        }
+
+        // UI84-15 — Every static binding in index.html + template resolves in both dictionaries,
+        // and missing keys never overwrite existing warning text with a dash
+        {
+          const collectKeys = (rootNode) => {
+            const keys = [];
+            rootNode.querySelectorAll("[data-i18n]").forEach((el) => keys.push(el.dataset.i18n));
+            rootNode.querySelectorAll("[data-i18n-placeholder]").forEach((el) => keys.push(el.dataset.i18nPlaceholder));
+            rootNode.querySelectorAll("[data-i18n-aria-label]").forEach((el) => keys.push(el.dataset.i18nAriaLabel));
+            rootNode.querySelectorAll("[data-i18n-title]").forEach((el) => keys.push(el.dataset.i18nTitle));
+            return keys;
+          };
+
+          const allBoundKeys = [
+            ...collectKeys(doc),
+            ...collectKeys(byId("other-payment-template").content),
+          ];
+          const allResolved =
+            allBoundKeys.length > 100 &&
+            allBoundKeys.every(
+              (key) =>
+                Object.hasOwn(enHK, key) &&
+                Object.hasOwn(zhHantHK, key) &&
+                enHK[key].trim().length > 0 &&
+                zhHantHK[key].trim().length > 0,
+            );
+
+          // Missing-key fail-safe: must preserve existing warning text rather than replacing with "—"
+          const failSafeEl = doc.createElement("p");
+          failSafeEl.dataset.i18n = "nonexistent.warning.key";
+          failSafeEl.textContent = "Critical statutory warning must remain visible.";
+          const wrapper = doc.createElement("div");
+          wrapper.appendChild(failSafeEl);
+          applyStaticTranslations(wrapper);
+
+          test(
+            "UI84-15 - All static bindings resolve in both dictionaries and missing keys preserve existing text",
+            allResolved &&
+              failSafeEl.textContent === "Critical statutory warning must remain visible.",
+          );
+        }
+
+        // UI84-16 (Q84-04) — Detect actual storage and cookie write/overwrite operations
+        {
+          win.localStorage.setItem("__fp_sentinel__", "v1");
+          win.sessionStorage.setItem("__fp_sentinel__", "v1");
+
+          let storageMutations = 0;
+          let cookieWrites = 0;
+
+          const origSetItem = win.Storage.prototype.setItem;
+          const origRemoveItem = win.Storage.prototype.removeItem;
+          const origClear = win.Storage.prototype.clear;
+          const cookieDesc = Object.getOwnPropertyDescriptor(win.Document.prototype, "cookie");
+
+          win.Storage.prototype.setItem = function (...args) {
+            storageMutations += 1;
+            return origSetItem.apply(this, args);
+          };
+          win.Storage.prototype.removeItem = function (...args) {
+            storageMutations += 1;
+            return origRemoveItem.apply(this, args);
+          };
+          win.Storage.prototype.clear = function (...args) {
+            storageMutations += 1;
+            return origClear.apply(this, args);
+          };
+          if (cookieDesc && cookieDesc.configurable) {
+            Object.defineProperty(doc, "cookie", {
+              configurable: true,
+              get: () => cookieDesc.get.call(doc),
+              set: (val) => {
+                cookieWrites += 1;
+                return cookieDesc.set.call(doc, val);
+              },
+            });
+          }
+
+          try {
+            byId("lang-zh").click();
+            byId("lang-en").click();
+            byId("lang-zh").click();
+            byId("lang-en").click();
+          } finally {
+            win.Storage.prototype.setItem = origSetItem;
+            win.Storage.prototype.removeItem = origRemoveItem;
+            win.Storage.prototype.clear = origClear;
+            if (cookieDesc && cookieDesc.configurable) {
+              delete doc.cookie;
+            }
+            win.localStorage.removeItem("__fp_sentinel__");
+            win.sessionStorage.removeItem("__fp_sentinel__");
+          }
+
+          test(
+            "UI84-16 - Zero localStorage, sessionStorage or cookie writes (including overwrites)",
+            storageMutations === 0 && cookieWrites === 0,
+          );
+        }
+
+        // UI84-17 (Q84-05) — Monitor initial load resources + fetch/XHR/sendBeacon on language switch
+        {
+          const initialResources = win.performance.getEntriesByType("resource");
+          const initialAllLocal =
+            initialResources.length > 0 &&
+            initialResources.every((entry) => {
+              try {
+                return new URL(entry.name).origin === win.location.origin;
+              } catch {
+                return false;
+              }
+            });
+
+          let fetchCalls = 0;
+          let xhrCalls = 0;
+          let beaconCalls = 0;
+
+          const origFetch = win.fetch;
+          const origXhrOpen = win.XMLHttpRequest.prototype.open;
+          const origBeacon = win.navigator.sendBeacon;
+
+          win.fetch = (...args) => {
+            fetchCalls += 1;
+            return origFetch.apply(win, args);
+          };
+          win.XMLHttpRequest.prototype.open = function (...args) {
+            xhrCalls += 1;
+            return origXhrOpen.apply(this, args);
+          };
+          if (typeof origBeacon === "function") {
+            win.navigator.sendBeacon = (...args) => {
+              beaconCalls += 1;
+              return origBeacon.apply(win.navigator, args);
+            };
+          }
+
+          const resourcesBeforeSwitch = win.performance.getEntriesByType("resource").length;
+          try {
+            byId("lang-zh").click();
+            byId("lang-en").click();
+            await new Promise((r) => setTimeout(r, 20));
+          } finally {
+            win.fetch = origFetch;
+            win.XMLHttpRequest.prototype.open = origXhrOpen;
+            if (typeof origBeacon === "function") {
+              win.navigator.sendBeacon = origBeacon;
+            }
+          }
+          const resourcesAfterSwitch = win.performance.getEntriesByType("resource").length;
+
+          test(
+            "UI84-17 - Initial load uses local resources only and switching triggers zero network requests",
+            initialAllLocal &&
+              fetchCalls === 0 &&
+              xhrCalls === 0 &&
+              beaconCalls === 0 &&
+              resourcesAfterSwitch === resourcesBeforeSwitch,
+          );
+        }
+
+        // UI84-18 (Q84-06) — Keyboard focus, non-prevented Enter/Space keydown & activation
+        {
+          const switcher = byId("language-switcher");
+          const langEn = byId("lang-en");
+          const langZh = byId("lang-zh");
+
+          langZh.focus();
+          const zhFocused = doc.activeElement === langZh;
+          const enterEvent = new win.KeyboardEvent("keydown", {
+            key: "Enter",
+            code: "Enter",
+            bubbles: true,
+            cancelable: true,
+          });
+          langZh.dispatchEvent(enterEvent);
+          const enterNotBlocked = !enterEvent.defaultPrevented;
+          // Activate focused button (simulating native button Enter activation)
+          doc.activeElement.click();
+          const switchedViaZhFocus =
+            doc.documentElement.lang === "zh-Hant-HK" &&
+            langZh.getAttribute("aria-pressed") === "true";
+
+          langEn.focus();
+          const enFocused = doc.activeElement === langEn;
+          const spaceEvent = new win.KeyboardEvent("keydown", {
+            key: " ",
+            code: "Space",
+            bubbles: true,
+            cancelable: true,
+          });
+          langEn.dispatchEvent(spaceEvent);
+          const spaceNotBlocked = !spaceEvent.defaultPrevented;
+          doc.activeElement.click();
+          const switchedViaEnFocus =
+            doc.documentElement.lang === "en-HK" &&
+            langEn.getAttribute("aria-pressed") === "true";
+
+          const unlabeledInputs = [...doc.querySelectorAll("input, select, textarea")].filter((el) => {
+            if (el.id && doc.querySelector(`label[for="${el.id}"]`)) return false;
+            return !el.closest("label");
+          });
+
+          test(
+            "UI84-18 - Switcher keyboard focus, Enter/Space readiness, ARIA semantics and form labels intact",
+            switcher.getAttribute("role") === "group" &&
+              switcher.getAttribute("aria-label").length > 0 &&
+              langEn.tagName === "BUTTON" &&
+              langEn.type === "button" &&
+              langEn.tabIndex === 0 &&
+              langZh.tagName === "BUTTON" &&
+              langZh.type === "button" &&
+              langZh.tabIndex === 0 &&
+              zhFocused &&
+              enterNotBlocked &&
+              switchedViaZhFocus &&
+              enFocused &&
+              spaceNotBlocked &&
+              switchedViaEnFocus &&
+              unlabeledInputs.length === 0,
+          );
+        }
+
+        finish();
+      } catch (error) {
+        finish(error);
+      }
+    });
+
+    frame.src = "../index.html";
+  </script>
+</body>
+</html>
