@@ -1,8 +1,9 @@
 # FinalPay HK — Hong Kong Final Payment Calculator
 
-A portfolio project for Hong Kong HR, Compensation & Benefits and Payroll practitioners. English-language, browser-based, HKD, built with native HTML, CSS and ES Modules (zero frameworks, zero third-party runtime packages, zero backend or employee-data transmission).
+A portfolio project for Hong Kong HR, Compensation & Benefits and Payroll practitioners. Bilingual (English `en-HK` / Hong Kong Traditional Chinese `zh-Hant-HK` on `feature/i18n`), browser-based, HKD, built with native HTML, CSS and ES Modules (zero frameworks, zero third-party runtime packages, zero backend or employee-data transmission).
 
 - **Current Version**: `v1.0.0 Portfolio Release` (**Educational and portfolio demonstration only. Not a production payroll system.**)
+- **i18n Status**: Stages 8.4–8.7.2 accepted on `feature/i18n` pending Git checkpoint; 474 dictionary keys per locale with full key/parameter parity. Stage 8.8 has not started. See [I18N_REQUIREMENTS.md](docs/I18N_REQUIREMENTS.md) and [I18N_TRANSLATION_INVENTORY.md](docs/I18N_TRANSLATION_INVENTORY.md).
 - **Release Scope**: Complete portfolio release (`F001–F021` implemented; `F022–F024` deferred; see [RELEASE_READINESS.md](docs/RELEASE_READINESS.md)). Independent Hong Kong legal professional review, physical handheld testing, and screen-reader testing remain required before any production payroll consideration.
 
 ## Scope
@@ -29,8 +30,9 @@ Strict separation of concerns using native browser ES Modules:
 - `ui/` — DOM input reading (`input-reader.js`), conditional field visibility (`form-controls.js`), dynamic Other Payments rows (`other-payments.js`), synthetic sample loader (`sample-loader.js`), verification progress & dependency invalidation (`verification.js`), XSS-safe result rendering (`result-renderer.js`), and clipboard/manual-copy handling (`copy-summary.js`).
 - `application/` — DOM-decoupled validation (`validation-helpers.js`, `input-validation.js`, `notice-validation.js`, `annual-leave-validation.js`, `other-payments-validation.js`, `review-validation.js`, `cross-module-validation.js`), reusable synthetic sample fixture (`sample-data.js`), centralized dependency rules & `inputRevision` tracker (`data-dependencies.js`), workspace coordinator (`validation-coordinator.js`), Result Builder (`result-builder.js`), and plain-text summary formatter (`summary-formatter.js`).
 - `modules/` — Independent pure calculation, exact BigInt cent-precision monetary utilities and shared date-only utilities (`money.js`, `date-utils.js`, `validation.js`, `salary.js`, `notice.js`, `annual-leave.js`, `other-payments.js`, `final-payment.js`).
+- `i18n/` — Bilingual dictionaries (`en-hk.js`, `zh-hant-hk.js`), locale detection/localization helpers (`index.js`, `messages.js`), and verified official reference links (`official-links.js`).
 - `tests/` — Unit, application-layer and browser integration test suites plus portable regression runners.
-- `docs/` — Requirements, Business Rules, Validation Contract and Test Cases.
+- `docs/` — Requirements, Business Rules, Validation Contract, i18n records and Test Cases.
 
 Use synthetic employee data only; never store or enter real employee personal data in this repository.
 
@@ -54,10 +56,10 @@ Then open `http://127.0.0.1:8000/index.html` in a modern desktop or mobile brows
 ### Commands
 
 ```bash
-# Run all 12 JavaScript unit & application suites in Node.js (exits non-zero on failure)
+# Run all 16 JavaScript unit & application suites in Node.js (exits non-zero on failure)
 node tests/run-node-tests.mjs
 
-# Run all 19 browser test pages in Chrome Headless via an ephemeral local HTTP server
+# Run all 30 browser test pages in Chrome Headless via an ephemeral local HTTP server
 node tests/run-chrome-tests.mjs
 
 # Run the test runner's own protocol and timeout checks
@@ -82,6 +84,8 @@ Browser Copy Summary automated tests (`tests/copy-summary.test.html`) use a simu
 - [UI/UX & Responsive Design Review](docs/UI_UX_REVIEW.md)
 - [Manual UAT Record](docs/MANUAL_UAT.md)
 - [Portfolio Release Readiness Review](docs/RELEASE_READINESS.md)
+- [i18n Requirements & Architecture](docs/I18N_REQUIREMENTS.md)
+- [i18n Translation Inventory](docs/I18N_TRANSLATION_INVENTORY.md)
 - [Test Cases & Regression Evidence](docs/TEST_CASES.md)
 - [Changelog](CHANGELOG.md)
 

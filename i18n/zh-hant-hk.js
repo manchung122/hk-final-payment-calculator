@@ -242,7 +242,7 @@ export const zhHantHK = Object.freeze({
   "review.guidanceSummary":
     "HR 指引：遣散費／長期服務金（2025-05-01 轉制）、強積金有關入息、7 日付款期限及稅務責任",
   "review.guidanceItem1Title":
-    "遣散費／長期服務金資格及 2025 年 5 月 1 日取消強積金對沖：",
+    "遣散費／長期服務金資格及 2025 年 5 月 1 日取消強積金「對沖」：",
   "review.guidanceItem1Body":
     "遣散費一般適用於按連續性合約受僱滿 24 個月，並因裁員而被解僱（或固定期限合約期滿後因裁員不獲續約），或遭停工的僱員；長期服務金一般適用於受僱滿 5 年連續性合約之合資格解僱、年滿 65 歲辭職、健康理由或身故。由 2025 年 5 月 1 日（轉制日）起，僱主強積金強制性供款不可再對沖轉制後之遣散費／長期服務金，惟取消「對沖」安排不具追溯力，轉制前部分仍適用轉制前的強積金「對沖」安排。請於本系統外處理遣散費／長期服務金及對沖計算。",
   "review.guidanceItem2Title":
@@ -251,7 +251,7 @@ export const zhHantHK = Object.freeze({
     "《強制性公積金計劃條例》（第 485 章）下的「強積金有關入息」並不等同離職應付款項總額（扣減前）——法定遣散費／長期服務金不屬有關入息，且須受最低／最高有關入息水平及供款上限限制。釐定實發淨額前請另行計算強積金。",
   "review.guidanceItem3Title": "7 日付款期限及例外情況：",
   "review.guidanceItem3Body":
-    "根據第 57 章，離職款項一般須在切實可行範圍內盡快支付，無論如何不得遲於終止僱傭合約後 7 天，惟受特定法定例外規限（例如部分遣散費或年終酬金之支付期限）。請獨立核實適用期限。",
+    "根據第 57 章，離職款項一般須在切實可行範圍內盡快支付，無論如何不得遲於終止僱傭合約後 7 日，惟受特定法定例外規限（例如部分遣散費或年終酬金之支付期限）。請獨立核實適用期限。",
   "review.guidanceItem4Title":
     "稅務局申報責任（IR56F、IR56G、扣存款項及同意釋款書）：",
   "review.guidanceItem4Body":
@@ -287,13 +287,14 @@ export const zhHantHK = Object.freeze({
   "links.summary": "香港官方指引（勞工處、積金局、稅務局）",
   "links.cap57b": "勞工處 — 連續性僱傭合約（第 57 章常見問題）",
   "links.cap57c": "勞工處 — 工資及工資支付（第 57 章常見問題）",
-  "links.cap57d": "勞工處 — 休息日、法定假日及有薪年假（第 57 章常見問題）",
+  "links.cap57d": "勞工處 — 終止僱傭合約及代通知金（第 57 章常見問題）",
   "links.avgWagesCalc": "勞工處 — 12 個月平均工資參考計算機",
-  "links.cap57i": "勞工處 — 終止僱傭合約及代通知金（第 57 章常見問題）",
+  "links.cap57i": "勞工處 — 年假（第 57 章常見問題）",
   "links.statutoryCalc": "勞工處 — 法定僱傭權益參考計算機",
   "links.mpfOffsetting": "勞工處 — 取消強積金「對沖」安排（遣散費／長期服務金轉制）",
   "links.mpfaEmployees": "積金局 — 僱員強制性供款及有關入息",
   "links.irdObligations": "稅務局 — 僱主稅務責任（IR56F／IR56G／同意釋款書）",
+  "links.englishOnlyNote": "（僅提供英文版本）",
 
   // Stage 8.5 — Dynamic UI: Navigation tooltips, scopes, duplicates, dialogs & banners
   "nav.tooltip.confirmed": "此部分已確認",
@@ -606,4 +607,70 @@ export const zhHantHK = Object.freeze({
   "result.reason.otherPaymentsNoneConfirmed": "已確認並無其他應付款項。",
   "result.reason.otherPaymentsEmploymentUnresolved":
     "須先解決僱傭核實或適用範圍問題，方可納入其他款項。",
+
+  // Stage 8.7 — Copy Payment Summary & Clipboard Feedback
+  "copySummary.title": "FinalPay HK — 離職薪酬摘要（{version}）",
+  "copySummary.dataSource": "資料來源：{notice}",
+  "copySummary.sampleNoticeDefault":
+    "虛構示範資料 — 僅供示範及測試之虛構僱員資料；並非真實薪酬個案。",
+  "copySummary.sampleNoticeCase":
+    "虛構示範資料（{caseId}）— 僅供示範及測試之虛構僱員資料；並非真實薪酬個案。",
+  "copySummary.sampleNoticeModified":
+    "虛構示範資料（{caseId} — 已修改）— 僅供示範及測試之虛構僱員資料；並非真實薪酬個案。",
+  "copySummary.sampleTag": "[示範資料]",
+  "copySummary.section.employment": "僱傭摘要",
+  "copySummary.section.calculation": "計算摘要",
+  "copySummary.section.breakdown": "款項明細（計入總額之個別項目）",
+  "copySummary.section.rollups":
+    "分組顯示彙總（僅供參考 — 已計入上述個別項目，切勿重複加總）",
+  "copySummary.section.averageWages": "平均工資參考指引（僅供參考）",
+  "copySummary.section.warnings": "覆核項目及警告",
+  "copySummary.section.notices": "提示及免責聲明",
+  "copySummary.field.startDate": "- 入職日期：{value}",
+  "copySummary.field.terminationDate": "- 離職日期：{value}",
+  "copySummary.field.lengthOfService": "- 服務日數：{value}",
+  "copySummary.field.terminationReason": "- 離職原因：{value}",
+  "copySummary.field.probationStatus": "- 試用期狀態：{value}",
+  "copySummary.field.monthlyBasicSalary": "- 每月基本薪金：{value}",
+  "copySummary.field.finalPayrollMonth": "- 最後工資月份：{value}",
+  "copySummary.field.calculationStatus": "- 計算狀態：{value}",
+  "copySummary.total.subtotal":
+    "- 已計算小計：{amount}（未完整 — 尚有未解決的付款權益）",
+  "copySummary.total.gross":
+    "- 離職應付款項總額（扣減前）：{amount}（扣減前金額）",
+  "copySummary.note.subtotal":
+    "- 備註：付款權益尚未完全確認。此「已計算小計」僅包含已獨立核實的項目，並非完整的離職應付款項總額（扣減前）或實發淨額。",
+  "copySummary.note.gross":
+    "- 備註：離職應付款項總額（扣減前）尚未扣除適用扣減項目，並非實發淨額，亦不構成付款發放批准。",
+  "copySummary.line.calculated": "- {label}：{amount} [{status}]",
+  "copySummary.line.notApplicable": "- {label}：{status}",
+  "copySummary.line.notApplicableWithReason": "- {label}：{status}（{reason}）",
+  "copySummary.line.unresolved": "- {label}：— [{status}]",
+  "copySummary.rollup.complete": "僅供顯示彙總",
+  "copySummary.rollup.partial": "部分顯示彙總",
+  "copySummary.rollup.annualLeave": "年假薪酬",
+  "copySummary.rollup.line":
+    "- {label}（{tag}，不重複計入總額）：{amount}",
+  "copySummary.avgWages.pilon": "- 僱主應付代通知金：{text}",
+  "copySummary.avgWages.statutoryLeave": "- 法定年假：{text}",
+  "copySummary.warnings.none": "- 無",
+  "copySummary.deadlineReminder":
+    "- 付款期限提示：請獨立核實適用的法定離職付款期限（一般為終止合約後 7 日內，惟受法定例外規限）。",
+  "copySummary.referenceDisclaimer":
+    "- 僅供參考免責聲明：本系統僅供學習及作品集示範用途，並非法律意見、實發淨額或正式薪酬發放批准。請獨立核實所有法定權益、僱傭合約條款、強積金、扣減項目及清稅責任。",
+  "clipboard.noEligibleResult":
+    "無法複製摘要：目前沒有合資格的計算結果。",
+  "clipboard.staleInvalidated":
+    "無法複製摘要：計算結果已過時，請先重新計算。",
+  "clipboard.inProgress":
+    "正在複製薪酬摘要… 表單操作已暫時鎖定。",
+  "clipboard.copied": "已將薪酬摘要複製至剪貼簿。",
+  "clipboard.timeout":
+    "剪貼簿請求已逾時，表單操作已恢復。請於下方手動複製（瀏覽器已啟動的剪貼簿寫入無法中途撤回）。",
+  "clipboard.permissionDenied":
+    "剪貼簿權限被拒。請於下方文字方塊手動複製摘要。",
+  "clipboard.failed":
+    "剪貼簿複製失敗。請於下方文字方塊手動複製摘要。",
+  "clipboard.unavailable":
+    "此瀏覽器不支援 Clipboard API。請於下方文字方塊選取並手動複製摘要。",
 });

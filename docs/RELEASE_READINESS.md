@@ -2,6 +2,8 @@
 
 > **Current Version**: `v1.0.0 Portfolio Release` (Stage 7.1 Release Preparation)
 > **Positioning**: **Educational and portfolio demonstration only. Not a production payroll system.**
+>
+> **Stage 8.7.2 Status Note (`feature/i18n`, 2026-12-17)**: Bilingual localization (Stages 8.4–8.7.2) is accepted on `feature/i18n` pending Git checkpoint preparation. Latest local automated results: Node.js `447/447`, Chrome Headless `654/654` (local development environment; simulated Clipboard API), Runner Protocol `8/8`; dictionaries `474` keys per locale with parity. This Stage 6.6 readiness review remains the `v1.0.0` baseline record. Physical mobile/tablet testing, screen-reader testing, independent Hong Kong legal professional review, and Stage 8.8 remain outstanding.
 
 ## 1. Feature Completion & Deferral Matrix (`F001–F024`)
 

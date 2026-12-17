@@ -637,4 +637,82 @@ session.test(
   );
 }
 
+// RW86-18 — Canonical calculation.steps length/order is authoritative over surplus or missing descriptors (Q87-04)
+{
+  setLocale("zh-Hant-HK");
+  const surplus = resolveCalculationSteps({
+    steps: ["10 × 2 = 20"],
+    stepDescriptors: [
+      { message: "10 × 2 = 20" },
+      { message: "20 − 5 = 15" },
+    ],
+  });
+  const surplusLocalized = resolveCalculationSteps({
+    steps: ["20000 × 15 ÷ 30 = 10000"],
+    stepDescriptors: [
+      {
+        messageKey: "step.finalSalaryProrateRound",
+        messageParams: { salary: "20000", days: "15", divisor: "30", entitlement: "10000" },
+        message: "RoundHalfUp(20000 × 15 ÷ 30) = 10000",
+      },
+      {
+        messageKey: "step.finalSalarySubtractPaid",
+        messageParams: { entitlement: "10000", paid: "2000", amount: "8000" },
+        message: "10000 − 2000 = 8000",
+      },
+    ],
+  });
+  const emptyCanonical = resolveCalculationSteps({
+    steps: [],
+    stepDescriptors: [
+      {
+        messageKey: "step.priorWages",
+        messageParams: { input: "1", amount: "1" },
+        message: "1 = 1",
+      },
+    ],
+  });
+  const missingDescriptors = resolveCalculationSteps({
+    steps: ["First canonical", "Second canonical"],
+  });
+  const partialDescriptors = resolveCalculationSteps({
+    steps: ["1000 = 1000", "2000 = 2000"],
+    stepDescriptors: [
+      {
+        messageKey: "step.priorWages",
+        messageParams: { input: "1000", amount: "1000" },
+        message: "1000 = 1000",
+      },
+    ],
+  });
+  const missingParameter = resolveCalculationSteps({
+    steps: ["Fallback step"],
+    stepDescriptors: [
+      {
+        messageKey: "step.priorWages",
+        messageParams: { input: "1000" },
+        message: "Should not be used",
+      },
+    ],
+  });
+  setLocale("en-HK");
+
+  session.test(
+    "RW86-18 - resolveCalculationSteps keeps canonical steps authoritative for surplus descriptors, empty arrays, missing/partial descriptors and missing params",
+    surplus.length === 1 &&
+      surplus[0] === "10 × 2 = 20" &&
+      surplusLocalized.length === 1 &&
+      surplusLocalized[0] === "四捨五入（半入）(20000 × 15 ÷ 30) = 10000" &&
+      emptyCanonical.length === 0 &&
+      missingDescriptors.length === 2 &&
+      missingDescriptors[0] === "First canonical" &&
+      missingDescriptors[1] === "Second canonical" &&
+      partialDescriptors.length === 2 &&
+      partialDescriptors[0] === "1000 = 1000" &&
+      partialDescriptors[1] === "2000 = 2000" &&
+      missingParameter.length === 1 &&
+      missingParameter[0] === "Fallback step",
+  );
+}
+
 session.finish();

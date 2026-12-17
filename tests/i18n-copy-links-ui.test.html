@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>FinalPay HK — Stage 8.7 Copy Summary, Clipboard &amp; Official Links UI Tests</title>
+</head>
+<body>
+  <pre id="output"></pre>
+  <iframe id="app-frame" style="width: 1280px; height: 900px; border: 0;"></iframe>
+  <script type="module">
+    import { createTestSession } from "./test-utils.js";
+
+    const output = document.getElementById("output");
+    const { test, finish } = createTestSession(output);
+
+    const frame = document.getElementById("app-frame");
+    const tick = (ms = 25) => new Promise((r) => setTimeout(r, ms));
+
+    frame.addEventListener("load", async () => {
+      try {
+        const win = frame.contentWindow;
+        const doc = frame.contentDocument;
+        const byId = (id) => doc.getElementById(id);
+
+        let clipboardMode = "resolve";
+        let lastCopiedText = "";
+        let clipboardWriteCalls = 0;
+        let pendingResolve = null;
+        let pendingReject = null;
+
+        const mockClipboard = {
+          writeText: (text) => {
+            clipboardWriteCalls += 1;
+            lastCopiedText = text;
+            if (clipboardMode === "resolve") {
+              return Promise.resolve();
+            }
+            if (clipboardMode === "denied") {
+              const err = new Error("Permission denied");
+              err.name = "NotAllowedError";
+              return Promise.reject(err);
+            }
+            if (clipboardMode === "fail") {
+              return Promise.reject(new Error("Clipboard failure"));
+            }
+            if (clipboardMode === "deferred") {
+              return new Promise((resolve, reject) => {
+                pendingResolve = resolve;
+                pendingReject = reject;
+              });
+            }
+            return Promise.resolve();
+          },
+        };
+
+        let clipboardAvailable = true;
+        Object.defineProperty(win.navigator, "clipboard", {
+          configurable: true,
+          get: () => (clipboardAvailable ? mockClipboard : undefined),
+        });
+
+        win.confirm = () => true;
+
+        const setVal = (id, value) => {
+          const el = byId(id);
+          el.value = value;
+          el.dispatchEvent(new win.Event("input", { bubbles: true }));
+          el.dispatchEvent(new win.Event("change", { bubbles: true }));
+        };
+
+        const copySummaryUrl = new URL("./ui/copy-summary.js", win.location.href).href;
+        const verificationUrl = new URL("./ui/verification.js", win.location.href).href;
+        const dependenciesUrl = new URL("./application/data-dependencies.js", win.location.href).href;
+        const { copyPaymentSummary, clearCopyFeedback } = await win.eval(`import(${JSON.stringify(copySummaryUrl)})`);
+        const { getInputRevisionTracker } = await win.eval(`import(${JSON.stringify(verificationUrl)})`);
+        const { createInputRevisionTracker } = await win.eval(`import(${JSON.stringify(dependenciesUrl)})`);
+
+        // Prepare UAT001
+        byId("lang-en").click();
+        byId("load-sample-data").click();
+        await tick();
+        byId("calculate-payment").click();
+        await tick();
+
+        // CLU87-01 — Successful simulated Clipboard write in en-HK and zh-Hant-HK
+        {
+          clipboardMode = "resolve";
+          byId("copy-summary").click();
+          await tick();
+          const enCopied = lastCopiedText;
+          const enStatus = byId("copy-status").textContent;
+
+          byId("lang-zh").click();
+          await tick();
+          byId("copy-summary").click();
+          await tick();
+          const zhCopied = lastCopiedText;
+          const zhStatus = byId("copy-status").textContent;
+
+          test(
+            "CLU87-01 - Successful simulated Clipboard write produces localized summary and status in both locales",
+            enCopied.includes("Gross Final Payment: HK$37,600.00") &&
+              enStatus === "Payment summary copied to clipboard." &&
+              zhCopied.includes("離職應付款項總額（扣減前）：HK$37,600.00") &&
+              zhStatus === "已將薪酬摘要複製至剪貼簿。",
+          );
+        }
+
+        // CLU87-02 — Permission rejection (NotAllowedError) in both locales
+        {
+          clipboardMode = "denied";
+          byId("lang-en").click();
+          byId("copy-summary").click();
+          await tick();
+          const enDeniedStatus = byId("copy-status").textContent;
+          const enFallback = byId("manual-copy-text").value;
+
+          byId("lang-zh").click();
+          byId("copy-summary").click();
+          await tick();
+          const zhDeniedStatus = byId("copy-status").textContent;
+          const zhFallback = byId("manual-copy-text").value;
+          const zhRev = Number(byId("manual-copy-container").dataset.copyRevision);
+
+          test(
+            "CLU87-02 - Permission rejection shows localized feedback and revision-bound manual fallback in both locales",
+            enDeniedStatus === "Clipboard permission denied. Copy the summary manually from the box below." &&
+              enFallback.includes("Gross Final Payment: HK$37,600.00") &&
+              zhDeniedStatus === "剪貼簿權限被拒。請於下方文字方塊手動複製摘要。" &&
+              zhFallback.includes("離職應付款項總額（扣減前）：HK$37,600.00") &&
+              !byId("manual-copy-container").hidden &&
+              zhRev > 0,
+          );
+        }
+
+        // CLU87-03 — Clipboard API unavailable in both locales
+        {
+          clipboardAvailable = false;
+          byId("lang-en").click();
+          byId("copy-summary").click();
+          await tick();
+          const enUnavail = byId("copy-status").textContent;
+
+          byId("lang-zh").click();
+          byId("copy-summary").click();
+          await tick();
+          const zhUnavail = byId("copy-status").textContent;
+          const zhFallback = byId("manual-copy-text").value;
+          clipboardAvailable = true;
+
+          test(
+            "CLU87-03 - Clipboard API unavailable shows localized feedback and manual fallback in both locales",
+            enUnavail === "Clipboard API is unavailable. Select and copy the summary manually from the box below." &&
+              zhUnavail === "此瀏覽器不支援 Clipboard API。請於下方文字方塊選取並手動複製摘要。" &&
+              zhFallback.includes("FinalPay HK — 離職薪酬摘要"),
+          );
+        }
+
+        // CLU87-04 — Timeout and late completion after timeout in zh-Hant-HK
+        {
+          const tracker = getInputRevisionTracker();
+          const currentResult = tracker.getCurrentResult();
+          clipboardMode = "deferred";
+          const timeoutPromise = copyPaymentSummary({
+            result: currentResult,
+            snapshot: {
+              employment: { startDate: "2024-01-01", terminationDate: "2026-12-15", terminationReason: "termination", probationStatus: "no" },
+              salary: { monthlyBasicSalary: 20000, finalPayrollMonth: "2026-12" },
+            },
+            revisionTracker: tracker,
+            clipboard: mockClipboard,
+            timeoutMs: 30,
+            root: doc,
+          });
+          await tick(10);
+          const inProgressText = byId("copy-status").textContent;
+          const timeoutOutcome = await timeoutPromise;
+          const timeoutStatus = byId("copy-status").textContent;
+          const controlsRestored = !byId("lang-en").disabled && !byId("lang-zh").disabled && !byId("calculate-payment").disabled;
+
+          // Late settlement after timeout must not overwrite timeout feedback
+          pendingResolve?.();
+          await tick(20);
+          const statusAfterLateResolve = byId("copy-status").textContent;
+
+          test(
+            "CLU87-04 - Timeout shows localized S6-M04 notice, restores controls, and ignores late completion",
+            inProgressText === "正在複製薪酬摘要… 表單操作已暫時鎖定。" &&
+              timeoutOutcome.timedOut === true &&
+              timeoutStatus.includes("剪貼簿請求已逾時") &&
+              timeoutStatus.includes("無法中途撤回") &&
+              controlsRestored &&
+              statusAfterLateResolve === timeoutStatus &&
+              !byId("manual-copy-container").hidden,
+          );
+        }
+
+        // CLU87-05 — Duplicate copy rejection and language-switcher lock/restoration during pending write
+        {
+          clipboardMode = "deferred";
+          const callsBefore = clipboardWriteCalls;
+          byId("copy-summary").click();
+          await tick(10);
+          const lockedDuringWrite = byId("lang-en").disabled && byId("lang-zh").disabled;
+          // Attempt duplicate copy while in flight
+          const dupRes = await copyPaymentSummary({
+            result: getInputRevisionTracker().getCurrentResult(),
+            snapshot: {},
+            revisionTracker: getInputRevisionTracker(),
+            clipboard: mockClipboard,
+            root: doc,
+          });
+          const callsDuringFlight = clipboardWriteCalls;
+          pendingResolve?.();
+          await tick(20);
+          const unlockedAfterWrite = !byId("lang-en").disabled && !byId("lang-zh").disabled;
+
+          test(
+            "CLU87-05 - Duplicate copy is rejected while in flight and language switcher locks and restores",
+            lockedDuringWrite &&
+              dupRes.busy === true &&
+              dupRes.reason === "copyInFlight" &&
+              callsDuringFlight === callsBefore + 1 &&
+              unlockedAfterWrite,
+          );
+        }
+
+        // CLU87-06 — Language switch clears obsolete feedback/fallback without changing revision or Result Object
+        {
+          const tracker = getInputRevisionTracker();
+          const resultBefore = tracker.getCurrentResult();
+          const revBefore = tracker.getRevision();
+
+          clipboardMode = "denied";
+          byId("copy-summary").click();
+          await tick();
+          const hadFallback = !byId("manual-copy-container").hidden;
+
+          byId("lang-en").click();
+          await tick();
+          const clearedStatus = byId("copy-status").textContent === "";
+          const clearedFallback = byId("manual-copy-container").hidden && byId("manual-copy-text").value === "";
+          const resultSame = tracker.getCurrentResult() === resultBefore && tracker.getRevision() === revBefore;
+
+          clipboardMode = "resolve";
+          byId("copy-summary").click();
+          await tick();
+          const nextCopyEn = lastCopiedText.includes("FinalPay HK — Final Payment Summary");
+
+          test(
+            "CLU87-06 - Language switch clears obsolete copy feedback/fallback without invalidating revision and next Copy uses active locale",
+            hadFallback && clearedStatus && clearedFallback && resultSame && nextCopyEn,
+          );
+        }
+
+        // CLU87-07 — Input edit invalidation and Reset Form clear copy state while preserving zh-Hant-HK
+        {
+          byId("lang-zh").click();
+          clipboardMode = "denied";
+          byId("copy-summary").click();
+          await tick();
+          setVal("monthly-basic-salary", "21000");
+          await tick();
+          const clearedOnEdit =
+            byId("copy-summary").disabled === true &&
+            byId("copy-status").textContent === "" &&
+            byId("manual-copy-container").hidden === true;
+
+          byId("reset-form").click();
+          await tick();
+          const resetPreservedZh =
+            doc.documentElement.lang === "zh-Hant-HK" &&
+            byId("copy-summary").disabled === true &&
+            byId("copy-status").textContent === "";
+
+          test(
+            "CLU87-07 - Input edit and Reset Form invalidate Copy state while preserving active zh-Hant-HK locale",
+            clearedOnEdit && resetPreservedZh,
+          );
+        }
+
+        // CLU87-08 — Modified Sample Data marker & verbatim user-entered Other Payments in zh-Hant-HK
+        {
+          byId("load-sample-data").click();
+          await tick();
+          const firstPaymentName = doc.querySelector(".payment-name");
+          firstPaymentName.value = "Q4 Retention Bonus";
+          firstPaymentName.dispatchEvent(new win.Event("input", { bubbles: true }));
+          doc.querySelectorAll(".payment-verified").forEach((cb) => {
+            cb.checked = true;
+            cb.dispatchEvent(new win.Event("change", { bubbles: true }));
+          });
+          for (const id of ["other-payments-verified", "other-payments-overlap-verified"]) {
+            const cb = byId(id);
+            cb.checked = true;
+            cb.dispatchEvent(new win.Event("change", { bubbles: true }));
+          }
+          byId("calculate-payment").click();
+          await tick();
+
+          clipboardMode = "resolve";
+          byId("copy-summary").click();
+          await tick();
+
+          test(
+            "CLU87-08 - Modified Sample Data summary localizes modified marker and keeps user payment name verbatim",
+            lastCopiedText.includes("虛構示範資料（UAT001 — 已修改）") &&
+              lastCopiedText.includes("- Q4 Retention Bonus：HK$1,500.00 [已計算]"),
+          );
+        }
+
+        // CLU87-09 — W011 & ERR001 remain non-copyable and direct ineligible copy emits localized error
+        {
+          setVal("special-circumstances", "yes");
+          byId("calculate-payment").click();
+          await tick();
+          const w011Disabled = byId("copy-summary").disabled === true;
+
+          const noEligible = await copyPaymentSummary({
+            result: null,
+            snapshot: {},
+            revisionTracker: getInputRevisionTracker(),
+            root: doc,
+          });
+          const noEligibleStatus = byId("copy-status").textContent;
+
+          const staleOutcome = await copyPaymentSummary({
+            result: { status: "completed", total: { type: "grossFinalPayment", amount: 100 }, inputRevision: 0 },
+            snapshot: {},
+            revisionTracker: getInputRevisionTracker(),
+            root: doc,
+          });
+          const staleStatus = byId("copy-status").textContent;
+
+          test(
+            "CLU87-09 - W011 remains non-copyable and direct ineligible/stale copy calls emit localized errors",
+            w011Disabled &&
+              noEligible.copied === false &&
+              noEligibleStatus === "無法複製摘要：目前沒有合資格的計算結果。" &&
+              staleOutcome.copied === false &&
+              staleStatus === "無法複製摘要：計算結果已過時，請先重新計算。",
+          );
+        }
+
+        // CLU87-10 — All 9 official links match independently specified EN/TC URLs & labels with target/rel intact
+        {
+          const expectedLinks = {
+            cap57b: {
+              enHref: "https://www.labour.gov.hk/eng/faq/cap57b_whole.htm",
+              zhHref: "https://www.labour.gov.hk/tc/faq/cap57b_whole.htm",
+              enLabel: "Labour Department — Continuous Contract of Employment (Cap. 57 FAQ)",
+              zhLabel: "勞工處 — 連續性僱傭合約（第 57 章常見問題）",
+            },
+            cap57c: {
+              enHref: "https://www.labour.gov.hk/eng/faq/cap57c_whole.htm",
+              zhHref: "https://www.labour.gov.hk/tc/faq/cap57c_whole.htm",
+              enLabel: "Labour Department — Wages & Payment of Wages (Cap. 57 FAQ)",
+              zhLabel: "勞工處 — 工資及工資支付（第 57 章常見問題）",
+            },
+            cap57d: {
+              enHref: "https://www.labour.gov.hk/eng/faq/cap57d_whole.htm",
+              zhHref: "https://www.labour.gov.hk/tc/faq/cap57d_whole.htm",
+              enLabel: "Labour Department — Termination of Contract of Employment & PILON (Cap. 57 FAQ)",
+              zhLabel: "勞工處 — 終止僱傭合約及代通知金（第 57 章常見問題）",
+            },
+            avgWagesCalc: {
+              enHref: "https://www.labour.gov.hk/eng/labour/avgMonthSalaryCalculator.htm",
+              zhHref: "https://www.labour.gov.hk/tc/labour/avgMonthSalaryCalculator.htm",
+              enLabel: "Labour Department — 12-Month Average Wages Reference Calculator",
+              zhLabel: "勞工處 — 12 個月平均工資參考計算機",
+            },
+            cap57i: {
+              enHref: "https://www.labour.gov.hk/eng/faq/cap57i_whole.htm",
+              zhHref: "https://www.labour.gov.hk/tc/faq/cap57i_whole.htm",
+              enLabel: "Labour Department — Annual Leave (Cap. 57 FAQ)",
+              zhLabel: "勞工處 — 年假（第 57 章常見問題）",
+            },
+            statutoryCalc: {
+              enHref:
+                "https://www.labour.gov.hk/eng/labour/Statutory_Employment_Entitlements_Reference_Calculator.htm",
+              zhHref:
+                "https://www.labour.gov.hk/tc/labour/Statutory_Employment_Entitlements_Reference_Calculator.htm",
+              enLabel: "Labour Department — Statutory Employment Entitlements Reference Calculator",
+              zhLabel: "勞工處 — 法定僱傭權益參考計算機",
+            },
+            mpfOffsetting: {
+              enHref: "https://www.op.labour.gov.hk/en/",
+              zhHref: "https://www.op.labour.gov.hk/tc/",
+              enLabel: "Labour Department — Abolition of MPF Offsetting Arrangement (SP/LSP Transition)",
+              zhLabel: "勞工處 — 取消強積金「對沖」安排（遣散費／長期服務金轉制）",
+            },
+            mpfaEmployees: {
+              enHref: "https://www.mpfa.org.hk/en/mpf-system/mandatory-contributions/employees",
+              zhHref: "https://www.mpfa.org.hk/tc/mpf-system/mandatory-contributions/employees",
+              enLabel: "MPFA — Mandatory Contributions & Relevant Income for Employees",
+              zhLabel: "積金局 — 僱員強制性供款及有關入息",
+            },
+            irdObligations: {
+              enHref: "https://www.ird.gov.hk/eng/tax/ere_obl.htm",
+              zhHref: "https://www.ird.gov.hk/chi/tax/ere_obl.htm",
+              enLabel: "IRD — Employer's Tax Obligations (IR56F / IR56G / Letter of Release)",
+              zhLabel: "稅務局 — 僱主稅務責任（IR56F／IR56G／同意釋款書）",
+            },
+          };
+          const expectedIds = Object.keys(expectedLinks);
+          const anchors = [...doc.querySelectorAll("[data-official-link]")];
+          byId("lang-en").click();
+          await tick();
+          const enState = anchors.map((a) => ({
+            id: a.dataset.officialLink,
+            href: a.getAttribute("href"),
+            target: a.getAttribute("target"),
+            rel: a.getAttribute("rel"),
+            text: a.textContent.trim(),
+          }));
+
+          byId("lang-zh").click();
+          await tick();
+          const zhState = anchors.map((a) => ({
+            id: a.dataset.officialLink,
+            href: a.getAttribute("href"),
+            target: a.getAttribute("target"),
+            rel: a.getAttribute("rel"),
+            text: a.textContent.trim(),
+          }));
+
+          const uniqueIds = new Set(anchors.map((a) => a.dataset.officialLink));
+          const all9Valid =
+            anchors.length === 9 &&
+            expectedIds.length === 9 &&
+            uniqueIds.size === 9 &&
+            expectedIds.every((id) => {
+              const expected = expectedLinks[id];
+              const en = enState.find((entry) => entry.id === id);
+              const zh = zhState.find((entry) => entry.id === id);
+              return (
+                en !== undefined &&
+                zh !== undefined &&
+                en.href === expected.enHref &&
+                zh.href === expected.zhHref &&
+                en.href.startsWith("https://") &&
+                zh.href.startsWith("https://") &&
+                en.href !== zh.href &&
+                en.text === expected.enLabel &&
+                zh.text === expected.zhLabel &&
+                en.target === "_blank" &&
+                zh.target === "_blank" &&
+                en.rel === "noopener noreferrer" &&
+                zh.rel === "noopener noreferrer"
+              );
+            });
+
+          test(
+            "CLU87-10 - All 9 official links match independently specified EN/TC URLs and labels with target/rel preserved",
+            all9Valid,
+          );
+        }
+
+        // CLU87-11 — Zero automatic external network requests and zero form data in outgoing official URLs
+        {
+          let networkCalls = 0;
+          const origFetch = win.fetch;
+          const origXhrOpen = win.XMLHttpRequest.prototype.open;
+          const origBeacon = win.navigator.sendBeacon;
+          win.fetch = () => { networkCalls += 1; return Promise.reject(new Error("blocked")); };
+          win.XMLHttpRequest.prototype.open = () => { networkCalls += 1; };
+          win.navigator.sendBeacon = () => { networkCalls += 1; return false; };
+
+          try {
+            byId("lang-en").click();
+            byId("lang-zh").click();
+            await tick();
+          } finally {
+            win.fetch = origFetch;
+            win.XMLHttpRequest.prototype.open = origXhrOpen;
+            win.navigator.sendBeacon = origBeacon;
+          }
+
+          const allHrefsClean = [...doc.querySelectorAll("[data-official-link]")].every((a) => {
+            const href = a.getAttribute("href") || "";
+            return !href.includes("?") && !href.includes("2024-01-01") && !href.includes("Q4");
+          });
+
+          test(
+            "CLU87-11 - Language switching triggers zero network requests and leaks zero form values into official URLs",
+            networkCalls === 0 && allHrefsClean,
+          );
+        }
+
+        // CLU87-12 — UAT001 in zh-Hant-HK copies localized W005, deadline reminder, disclaimer and display-only roll-ups
+        {
+          byId("load-sample-data").click();
+          await tick();
+          byId("calculate-payment").click();
+          await tick();
+          clipboardMode = "resolve";
+          byId("copy-summary").click();
+          await tick();
+
+          test(
+            "CLU87-12 - UAT001 copied summary in zh-Hant-HK includes W005, deadline reminder, disclaimer and display-only roll-ups",
+            lastCopiedText.includes("離職應付款項總額（扣減前）：HK$37,600.00") &&
+              lastCopiedText.includes("分組顯示彙總（僅供參考 — 已計入上述個別項目，切勿重複加總）") &&
+              lastCopiedText.includes("[資訊 · W005]") &&
+              lastCopiedText.includes("付款期限提示：") &&
+              lastCopiedText.includes("僅供參考免責聲明："),
+          );
+        }
+
+        // CLU87-13 — Explicit unsupported locale in copyPaymentSummary falls back to en-HK without changing active locale
+        {
+          const tracker = getInputRevisionTracker();
+          const currentResult = tracker.getCurrentResult();
+          const activeLocaleBefore = doc.documentElement.lang;
+          clipboardMode = "resolve";
+          const fallbackOutcome = await copyPaymentSummary({
+            result: currentResult,
+            snapshot: {
+              employment: { startDate: "2024-01-01", terminationDate: "2026-12-15", terminationReason: "termination", probationStatus: "no" },
+              salary: { monthlyBasicSalary: 20000, finalPayrollMonth: "2026-12" },
+            },
+            revisionTracker: tracker,
+            locale: "fr-FR",
+            clipboard: mockClipboard,
+            root: doc,
+          });
+
+          test(
+            "CLU87-13 - Explicit unsupported locale falls back deterministically to en-HK summary and clipboard feedback without mutating active locale",
+            fallbackOutcome.copied === true &&
+              fallbackOutcome.locale === "en-HK" &&
+              lastCopiedText.includes("FinalPay HK — Final Payment Summary") &&
+              !lastCopiedText.includes("FinalPay HK — 離職薪酬摘要") &&
+              byId("copy-status").textContent === "Payment summary copied to clipboard." &&
+              doc.documentElement.lang === activeLocaleBefore &&
+              activeLocaleBefore === "zh-Hant-HK",
+          );
+        }
+
+        // Helper for Q87-01: invalidate the input revision and attempt while the clipboard write is pending,
+        // then let the clipboard write time out.
+        const runStaleTimeoutCase = async (locale, expectedInProgressText) => {
+          const baseResult = getInputRevisionTracker().getCurrentResult();
+          const tracker = createInputRevisionTracker(baseResult.inputRevision);
+          tracker.attachResult(baseResult);
+          const snapshot = {
+            employment: {
+              startDate: "2024-01-01",
+              terminationDate: "2026-12-15",
+              terminationReason: "termination",
+              probationStatus: "no",
+            },
+            salary: { monthlyBasicSalary: 20000, finalPayrollMonth: "2026-12" },
+          };
+
+          clipboardMode = "deferred";
+          pendingResolve = null;
+          pendingReject = null;
+          const pendingCopy = copyPaymentSummary({
+            result: baseResult,
+            snapshot,
+            revisionTracker: tracker,
+            locale,
+            clipboard: mockClipboard,
+            timeoutMs: 40,
+            root: doc,
+          });
+          await tick(10);
+          const inProgressText = byId("copy-status").textContent;
+
+          tracker.markInputChanged({ source: "salary" });
+          clearCopyFeedback({ root: doc });
+          const clearedBeforeTimeout =
+            byId("copy-status").textContent === "" &&
+            byId("manual-copy-container").hidden &&
+            byId("manual-copy-text").value === "";
+
+          const outcome = await pendingCopy;
+          const statusAfterTimeout = byId("copy-status").textContent;
+          const fallbackHiddenAfterTimeout =
+            byId("manual-copy-container").hidden &&
+            byId("manual-copy-text").value === "";
+          const controlsRestored =
+            !byId("lang-en").disabled &&
+            !byId("lang-zh").disabled &&
+            !byId("calculate-payment").disabled &&
+            !byId("reset-form").disabled &&
+            byId("final-payment-form").dataset.copyInFlight === undefined;
+          const copyButtonDisabled = byId("copy-summary").disabled === true;
+
+          pendingResolve?.();
+          await tick(20);
+          const statusAfterLateResolve = byId("copy-status").textContent;
+
+          return {
+            inProgress: inProgressText === expectedInProgressText,
+            clearedBeforeTimeout,
+            outcome,
+            statusAfterTimeout,
+            fallbackHiddenAfterTimeout,
+            controlsRestored,
+            copyButtonDisabled,
+            statusAfterLateResolve,
+          };
+        };
+
+        // CLU87-14 — Invalidated attempt timing out in en-HK returns stale outcome without fallback (Q87-01)
+        {
+          const result = await runStaleTimeoutCase(
+            "en-HK",
+            "Copying payment summary… Form actions are temporarily paused.",
+          );
+          test(
+            "CLU87-14 - en-HK clipboard timeout after invalidation returns stale outcome without obsolete fallback content",
+            result.inProgress &&
+              result.clearedBeforeTimeout &&
+              result.outcome.copied === false &&
+              result.outcome.staleAfterAsync === true &&
+              result.outcome.fallback === false &&
+              result.outcome.reason === "staleRevision" &&
+              result.outcome.text === undefined &&
+              result.outcome.timedOut === undefined &&
+              result.statusAfterTimeout === "" &&
+              result.fallbackHiddenAfterTimeout &&
+              result.controlsRestored &&
+              result.copyButtonDisabled &&
+              result.statusAfterLateResolve === "",
+          );
+        }
+
+        // CLU87-15 — Invalidated attempt timing out in zh-Hant-HK returns stale outcome without fallback (Q87-01)
+        {
+          const result = await runStaleTimeoutCase(
+            "zh-Hant-HK",
+            "正在複製薪酬摘要… 表單操作已暫時鎖定。",
+          );
+          test(
+            "CLU87-15 - zh-Hant-HK clipboard timeout after invalidation returns stale outcome without obsolete fallback content",
+            result.inProgress &&
+              result.clearedBeforeTimeout &&
+              result.outcome.copied === false &&
+              result.outcome.staleAfterAsync === true &&
+              result.outcome.fallback === false &&
+              result.outcome.reason === "staleRevision" &&
+              result.outcome.text === undefined &&
+              result.outcome.timedOut === undefined &&
+              result.statusAfterTimeout === "" &&
+              result.fallbackHiddenAfterTimeout &&
+              result.controlsRestored &&
+              result.copyButtonDisabled &&
+              result.statusAfterLateResolve === "",
+          );
+        }
+
+        finish();
+      } catch (error) {
+        finish(error);
+      }
+    });
+
+    frame.src = "../index.html";
+  </script>
+</body>
+</html>

@@ -5,9 +5,11 @@ import {
   createI18n,
   detectBrowserLocale,
   getLocale,
+  hasTranslationForLocale,
   isSupportedLocale,
   setLocale,
   t,
+  tForLocale,
 } from "../i18n/index.js";
 import { enHK } from "../i18n/en-hk.js";
 import { zhHantHK } from "../i18n/zh-hant-hk.js";
@@ -437,6 +439,59 @@ session.test(
   session.test(
     "I18N24 - i18n operations execute purely in memory with zero network calls",
     networkCalls === 0,
+  );
+}
+
+// I18N25 — Explicit-locale lookup and availability checks are independent of active locale
+{
+  const beforeLocale = getLocale();
+  setLocale("zh-Hant-HK");
+
+  const zhActive = getLocale();
+  const enLookupWhileZhActive = tForLocale("en-HK", "status.completed");
+  const zhLookupWhileZhActive = tForLocale("zh-Hant-HK", "status.completed");
+  const enAvailableWhileZhActive = hasTranslationForLocale("en-HK", "status.completed");
+  const zhMissingKey = hasTranslationForLocale("zh-Hant-HK", "missing.explicit.locale");
+  const unsupportedUsesFallback =
+    hasTranslationForLocale("fr-FR", "status.completed") &&
+    tForLocale("fr-FR", "status.completed") === enHK["status.completed"];
+  const activeLocaleUnchanged = getLocale() === "zh-Hant-HK";
+
+  const partialI18n = createI18n({
+    initialLocale: "zh-Hant-HK",
+    dictionaries: {
+      "en-HK": {
+        "demo.shared": "English Shared",
+        "demo.fallbackOnly": "English Fallback ({count})",
+      },
+      "zh-Hant-HK": {
+        "demo.shared": "中文共用",
+      },
+    },
+  });
+  const partialChecks =
+    partialI18n.hasTranslationForLocale("en-HK", "demo.shared") === true &&
+    partialI18n.hasTranslationForLocale("zh-Hant-HK", "demo.fallbackOnly") === true &&
+    partialI18n.tForLocale("zh-Hant-HK", "demo.fallbackOnly", { count: 0 }) ===
+      "English Fallback (0)" &&
+    partialI18n.tForLocale("zh-Hant-HK", "demo.shared") === "中文共用" &&
+    partialI18n.hasTranslationForLocale("zh-Hant-HK", "demo.missing") === false &&
+    partialI18n.getLocale() === "zh-Hant-HK";
+
+  setLocale(beforeLocale);
+
+  session.test(
+    "I18N25 - tForLocale and hasTranslationForLocale resolve explicit locales without mutating active locale",
+    zhActive === "zh-Hant-HK" &&
+      enLookupWhileZhActive === enHK["status.completed"] &&
+      enLookupWhileZhActive !== zhLookupWhileZhActive &&
+      zhLookupWhileZhActive === zhHantHK["status.completed"] &&
+      enAvailableWhileZhActive === true &&
+      zhMissingKey === false &&
+      unsupportedUsesFallback === true &&
+      activeLocaleUnchanged &&
+      partialChecks &&
+      getLocale() === beforeLocale,
   );
 }
 

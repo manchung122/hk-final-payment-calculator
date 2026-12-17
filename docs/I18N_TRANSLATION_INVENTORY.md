@@ -589,3 +589,15 @@ All **472** verified user-facing string occurrences across the **24** files cont
 1. **Internal Identifiers & Canonical Codes (NEVER translate)**: DOM `id`/`name`/`value` enums, CSS classes, `data-section-status`, Result Object keys (`itemId`, `group`, `status`, `scope`, `reason`, `errorCategory`, `currency: "HKD"`), and codes (`W001–W018`, `ERR001–ERR004`, `ERR_STALE_REVISION`, `ERR_TECHNICAL`).
 2. **Developer-Only Diagnostics (NEVER translate)**: `console.log(...)` initialization logs and programmer-only defensive guards (`Field not found`, `Container not found`, `Unsupported validation mode.`, `Initial revision must be a non-negative safe integer.`, internal `TypeError`s).
 3. **User-Entered & Synthetic User-Entered Text (NEVER translate; render via `textContent` only)**: Custom calculation basis (`#proration-basis`), Other Payments descriptions (`.payment-name`) including Sample Data `"Commission"` and `"Bonus"`, numeric inputs, and date inputs.
+
+## 7. Stage 8.7 Reconciliation Note
+
+- **Implemented Dictionary Count**: **473** keys per locale at Stage 8.7 completion; **474** keys per locale after Stage 8.7.1 (`i18n/en-hk.js` and `i18n/zh-hant-hk.js`; 100% key and `{placeholder}` parity).
+- **Stage 8.7 Additions (+46 keys)**:
+  - `copySummary.*` (37 keys): document title, data source / sample data loaded & modified markers, 7 section headings, 8 employment & calculation summary fields, gross & subtotal lines/notes, 4 payment line formats, 3 display-only roll-up labels, 2 average wages labels, empty warnings placeholder, payment deadline reminder, and reference-only disclaimer.
+  - `clipboard.*` (8 keys): in-progress, copied, no eligible result, stale/invalidated, timeout (with `S6-M04` non-cancellation notice), permission denied, copy failed, and Clipboard API unavailable.
+  - `links.englishOnlyNote` (1 key): localized availability note for safe English fallback in `i18n/official-links.js`.
+- **Stage 8.7.1 Addition (+1 key)**: `copySummary.rollup.annualLeave` (`"Annual Leave"` / `"年假薪酬"`) provides a non-navigation Annual Leave display roll-up label for both summary locales (`Q87-02`).
+- **Stage 8.7 Label Corrections**: Aligned `links.cap57d` (Termination of Contract of Employment & PILON) and `links.cap57i` (Annual Leave) with verified Labour Department destinations.
+- **Stage 8.7.2 Manual UAT Acceptance**: `UAT87-01–UAT87-10` all **PASS** (cumulative bilingual manual UAT **40/40**), no dictionary changes; final dictionaries remain **474** keys per locale with full key and `{placeholder}` parity. Accepted by Product Owner and independent reviewer.
+- **Deferred**: Comprehensive whole-application coverage audit against the original 472-occurrence inventory is deferred to **Stage 8.8** (not started).

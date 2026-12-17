@@ -97,6 +97,10 @@ export function isSupportedLocale(locale) {
   return typeof locale === "string" && SUPPORTED_LOCALES.includes(locale);
 }
 
+function normalizeLocale(locale) {
+  return isSupportedLocale(locale) ? locale : FALLBACK_LOCALE;
+}
+
 /**
  * Detect the initial supported locale from ordered browser language preferences.
  * Accepts an optional preferences input (array, string, or navigator-like object)
@@ -163,6 +167,7 @@ function interpolateTemplate(template, params) {
  * Useful for deterministic unit testing (including fallback dictionary coverage)
  * without mutating module state or touching persistent storage.
  * @param {{ dictionaries?: Record<string, Record<string, string>>, initialLocale?: string }} [options]
+ * @returns {{ getLocale: () => string, setLocale: (locale: unknown) => boolean, hasTranslation: (key: string) => boolean, hasTranslationForLocale: (locale: string, key: string) => boolean, t: (key: string, params?: Record<string, unknown>) => string, tForLocale: (locale: string, key: string, params?: Record<string, unknown>) => string }}
  */
 export function createI18n(options = {}) {
   const safeOptions = options && typeof options === "object" ? options : {};
@@ -187,8 +192,20 @@ export function createI18n(options = {}) {
     return resolveTemplate(dictionaries, activeLocale, key) !== null;
   }
 
+  function hasTranslationForLocale(locale, key) {
+    return resolveTemplate(dictionaries, normalizeLocale(locale), key) !== null;
+  }
+
   function t(key, params) {
     const template = resolveTemplate(dictionaries, activeLocale, key);
+    if (template === null) {
+      return MISSING_TRANSLATION_FALLBACK;
+    }
+    return interpolateTemplate(template, params);
+  }
+
+  function tForLocale(locale, key, params) {
+    const template = resolveTemplate(dictionaries, normalizeLocale(locale), key);
     if (template === null) {
       return MISSING_TRANSLATION_FALLBACK;
     }
@@ -199,7 +216,9 @@ export function createI18n(options = {}) {
     getLocale,
     setLocale,
     hasTranslation,
+    hasTranslationForLocale,
     t,
+    tForLocale,
   });
 }
 
@@ -234,6 +253,17 @@ export function hasTranslation(key) {
 }
 
 /**
+ * Check whether a translation key resolves for an explicit locale (with en-HK fallback)
+ * without reading or mutating the active global locale.
+ * @param {string} locale
+ * @param {string} key
+ * @returns {boolean}
+ */
+export function hasTranslationForLocale(locale, key) {
+  return defaultInstance.hasTranslationForLocale(locale, key);
+}
+
+/**
  * Translate a key using the active locale, falling back to en-HK.
  * Performs single-pass named placeholder interpolation without evaluating code or touching the DOM.
  * Never exposes raw translation keys or raw placeholder names when missing.
@@ -243,4 +273,16 @@ export function hasTranslation(key) {
  */
 export function t(key, params) {
   return defaultInstance.t(key, params);
+}
+
+/**
+ * Translate a key deterministically for an explicit locale without mutating global locale state.
+ * Falls back to en-HK for unsupported locales or missing keys in the target dictionary.
+ * @param {string} locale
+ * @param {string} key
+ * @param {Record<string, unknown>} [params]
+ * @returns {string}
+ */
+export function tForLocale(locale, key, params) {
+  return defaultInstance.tForLocale(locale, key, params);
 }

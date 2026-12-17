@@ -433,10 +433,11 @@
           await tick();
           const unlocked = !byId("lang-en").disabled && !byId("lang-zh").disabled;
 
+          // Stage 8.7 presentation update: live UI Copy Summary now localizes in zh-Hant-HK while Clipboard lock stays intact
           test(
-            "RWU86-12 - Deferred English Copy Summary output and Clipboard lock remain intact in zh-Hant-HK",
-            copiedText.includes("Gross Final Payment: HK$37,600.00") &&
-              copiedText.includes("Status: Completed") &&
+            "RWU86-12 - Localized Copy Summary output and Clipboard lock remain intact in zh-Hant-HK",
+            copiedText.includes("離職應付款項總額（扣減前）：HK$37,600.00") &&
+              copiedText.includes("計算狀態：計算完成") &&
               locked &&
               unlocked,
           );

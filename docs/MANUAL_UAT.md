@@ -152,7 +152,49 @@ The following items were executed manually by the Product Owner and reported as 
 ### 7.3 Remaining Open / Deferred Items (Not Completed in Stage 8.6.2)
 
 - **Deferred localization (Stage 8.7)**: `Copy Payment Summary` plain-text output, Clipboard status feedback messages, and locale-specific `F019` official reference URL verification.
-- **Deferred defensive boundary test (Stage 8.8)**: Verify `resolveCalculationSteps()` when `stepDescriptors` contains more entries than canonical `calculation.steps` (recorded as a pending defensive test in `docs/TEST_CASES.md`, not a confirmed defect).
+- **Deferred defensive boundary test (Stage 8.8)**: Verify `resolveCalculationSteps()` when `stepDescriptors` contains more entries than canonical `calculation.steps` (recorded as a pending defensive test in `docs/TEST_CASES.md`, not a confirmed defect). *(Resolved in Stage 8.7.1 — `Q87-04` / `RW86-18`; retained above as Stage 8.6.2 historical status.)*
 - **Physical mobile & tablet handheld testing**: Remains pending.
 - **Screen-reader assistive technology testing**: Remains pending.
 - **Independent Hong Kong legal professional review**: Remains pending.
+
+---
+
+## 8. Stage 8.7.2 Manual UAT — HR Guidance, Copy Summary & Official Links Localization (`feature/i18n`, 2026-12-17)
+
+- **Branch & Scope**: `feature/i18n` (Stage 8.7 + Stage 8.7.1 accepted implementation; HEAD `2055251`, pre-checkpoint development state; version label remains `v1.0.0 Portfolio Release`)
+- **Date**: `2026-12-17`
+- **Tester**: Product Owner (HR Business Reviewer)
+- **Data Policy**: Synthetic fictional data (`F021 UAT001`) only; no live employee data used.
+- **Additional Findings**: None.
+- **Acceptance Status**: **Accepted by Product Owner and independent reviewer.**
+
+### 8.1 Product Owner Manual UAT Results (10/10 PASS)
+
+| Test ID | Verification Item | Reported Result |
+|---|---|---|
+| **UAT87-01** | English Copy Summary | **PASS** |
+| **UAT87-02** | Traditional Chinese Copy Summary | **PASS** |
+| **UAT87-03** | Monetary Consistency | **PASS** |
+| **UAT87-04** | User-provided Text Preservation | **PASS** |
+| **UAT87-05** | Display Roll-up | **PASS** |
+| **UAT87-06** | Important Notices and Disclaimers | **PASS** |
+| **UAT87-07** | Review-required Subtotal | **PASS** |
+| **UAT87-08** | Clipboard Feedback | **PASS** |
+| **UAT87-09** | Stale Result Protection | **PASS** |
+| **UAT87-10** | Official Reference Links | **PASS** |
+
+- **Cumulative bilingual manual UAT**: **40/40 passed** (Stage 8.4.2 `10/10` + Stage 8.5.2 `10/10` + Stage 8.6.2 `10/10` + Stage 8.7.2 `10/10`).
+
+### 8.2 Acceptance & Automated Verification (Reported Separately)
+
+- **Approved Corrections**: `Q87-01`–`Q87-04` accepted; all four additional defensive improvements (`I18N25`, `CL87-17`, `CL87-18`, `CLU87-13`) accepted.
+- **Independently Verified Results**: Node.js `447/447` passed; Runner Protocol `8/8` passed; additional independent simulated clipboard tests `8/8` passed.
+- **Local Development Environment Results**: Chrome Headless `654/654` (30 suites, exit `0`; Clipboard API simulated) and Node.js `447/447` (16 suites, exit `0`) re-executed on `2026-12-17` during checkpoint preparation. Independent Chrome verification is **not** claimed.
+- **Translation Dictionaries**: `474` keys per locale (`en-HK` and `zh-Hant-HK`) with full key and interpolation-parameter parity.
+
+### 8.3 Remaining Open / Deferred Items (Not Completed in Stage 8.7.2)
+
+- **Stage 8.8**: Whole-application translation coverage audit, remaining release-readiness work, and `v1.1.0` preparation have **not** started.
+- **Physical mobile & tablet handheld testing**: Remains pending.
+- **Screen-reader assistive technology testing**: Remains pending.
+- **Independent Hong Kong legal professional review**: Remains pending (no completed professional legal review is claimed).

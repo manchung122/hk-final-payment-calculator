@@ -2,6 +2,32 @@
 
 All notable changes to FinalPay HK are documented in this file. Versions below `v1.0.0` are development milestones and not production payroll releases.
 
+## [Unreleased] - 2026-12-17 (Stage 8.7.2 Accepted on `feature/i18n`)
+
+### Added
+- **Stage 8.7 — HR Guidance, Copy Summary & Official Links Localization**: Bilingual `en-HK` / `zh-Hant-HK` HR Guidance review, full `Copy Payment Summary` plain-text output, localized Clipboard status feedback, and 9 verified locale-specific official reference links (`i18n/official-links.js`, `ui/dom-i18n.js`). Final dictionaries contain **474 keys per locale** with full key and `{placeholder}` parameter parity.
+- Structured i18n quality coverage for `I18N25`, `CL87-01–CL87-19`, `CLU87-01–CLU87-15`, and `RW86-18`; added Node and browser test suites for copy summary, clipboard feedback and official links.
+
+### Fixed
+- **Stage 8.7.1 Required Corrections (`Q87-01`–`Q87-04`)**:
+  - `Q87-01`: Stale `ClipboardTimeoutError` branch now checks attempt/revision validity before returning fallback; invalidated attempts return a stale outcome without obsolete summary text or manual fallback.
+  - `Q87-02`: Annual Leave display roll-up uses non-navigation key `copySummary.rollup.annualLeave`, removing the `04.` navigation prefix while preserving amounts.
+  - `Q87-03`: `CL87-13` and `CLU87-10` verify all 9 official link identifiers against independently specified EN/TC URLs and labels, detecting swapped or incorrect destinations.
+  - `Q87-04`: `resolveCalculationSteps()` treats canonical `calculation.steps` length and order as authoritative, preventing surplus descriptors from adding steps while preserving localized and legacy fallback behaviour.
+- **Additional Defensive Improvements**: Explicit-locale lookup/availability (`I18N25`), official-link URL/label fail-safe (`CL87-17`), caller-provided sample notice preservation (`CL87-18`), and explicit unsupported copy-locale fallback (`CLU87-13`).
+
+### Testing
+- Node.js regression: **447/447 passed** (16 suites, exit 0; independently verified and re-executed locally).
+- Chrome Headless regression: **654/654 passed** (30 suites, exit 0; Clipboard API simulated; local development environment only — independent Chrome verification not claimed).
+- Runner Protocol: **8/8 passed** (exit 0; independently verified and re-executed locally).
+- Additional independent simulated clipboard tests: **8/8 passed**.
+- `git diff --check`: exit 0, no whitespace errors.
+
+### Acceptance
+- **Stage 8.7.2 Manual UAT**: `UAT87-01–UAT87-10` all **PASS** with no additional findings; cumulative bilingual manual UAT **40/40 passed**. Stage 8.7.2, `Q87-01`–`Q87-04`, and the four additional defensive improvements accepted by the Product Owner and independent reviewer.
+- **Checkpoint Preparation (Stage 8.7.3)**: Documentation reconciled only. No version bump, commit, push, merge, rebase, tag, deployment, or Stage 8.8 work performed. Version label remains `v1.0.0 Portfolio Release`; not a production payroll system.
+- **Outstanding**: Physical mobile/tablet testing, screen-reader testing, and independent Hong Kong legal professional review remain pending.
+
 ## [1.0.0] - 2026-12-16 (Portfolio Release)
 
 ### Milestone

@@ -6,6 +6,7 @@ import {
   setLocale,
   t,
 } from "../i18n/index.js";
+import { resolveOfficialLink } from "../i18n/official-links.js";
 
 const INTERACTIVE_CHILD_SELECTOR = "input, select, textarea, button, a";
 
@@ -31,9 +32,25 @@ function applyAttributeBinding(element, datasetProp, attributeName) {
   element.setAttribute(attributeName, t(key));
 }
 
+function applyOfficialLinkBinding(element, locale) {
+  const linkId = element.dataset.officialLink;
+  if (!linkId) {
+    return;
+  }
+  const resolved = resolveOfficialLink(linkId, locale);
+  if (!resolved) {
+    return;
+  }
+  element.setAttribute("href", resolved.href);
+  element.setAttribute("target", "_blank");
+  element.setAttribute("rel", "noopener noreferrer");
+  element.textContent = resolved.label;
+}
+
 /**
  * Apply static translations to all data-i18n* elements within root without using innerHTML.
  * Preserves form values, nested interactive elements, and existing text if a key is missing.
+ * Updates verified static HTTPS official links without opening, fetching, or preloading them.
  * @param {Document | Element | DocumentFragment} [root=document]
  */
 export function applyStaticTranslations(root = document) {
@@ -41,8 +58,10 @@ export function applyStaticTranslations(root = document) {
     return;
   }
 
+  const activeLocale = getLocale();
+
   if (root.documentElement) {
-    root.documentElement.lang = getLocale();
+    root.documentElement.lang = activeLocale;
   }
 
   root.querySelectorAll("[data-i18n]").forEach(applyTextBinding);
@@ -54,6 +73,9 @@ export function applyStaticTranslations(root = document) {
   });
   root.querySelectorAll("[data-i18n-title]").forEach((element) => {
     applyAttributeBinding(element, "i18nTitle", "title");
+  });
+  root.querySelectorAll("[data-official-link]").forEach((element) => {
+    applyOfficialLinkBinding(element, activeLocale);
   });
 }
 

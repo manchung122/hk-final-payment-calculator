@@ -295,11 +295,11 @@ export const enHK = Object.freeze({
     "Labour Department — Continuous Contract of Employment (Cap. 57 FAQ)",
   "links.cap57c": "Labour Department — Wages & Payment of Wages (Cap. 57 FAQ)",
   "links.cap57d":
-    "Labour Department — Rest Days, Holidays & Annual Leave (Cap. 57 FAQ)",
+    "Labour Department — Termination of Contract of Employment & PILON (Cap. 57 FAQ)",
   "links.avgWagesCalc":
     "Labour Department — 12-Month Average Wages Reference Calculator",
   "links.cap57i":
-    "Labour Department — Termination of Employment & PILON (Cap. 57 FAQ)",
+    "Labour Department — Annual Leave (Cap. 57 FAQ)",
   "links.statutoryCalc":
     "Labour Department — Statutory Employment Entitlements Reference Calculator",
   "links.mpfOffsetting":
@@ -308,6 +308,7 @@ export const enHK = Object.freeze({
     "MPFA — Mandatory Contributions & Relevant Income for Employees",
   "links.irdObligations":
     "IRD — Employer's Tax Obligations (IR56F / IR56G / Letter of Release)",
+  "links.englishOnlyNote": " (English only)",
 
   // Stage 8.5 — Dynamic UI: Navigation tooltips, scopes, duplicates, dialogs & banners
   "nav.tooltip.confirmed": "Section confirmed",
@@ -649,4 +650,72 @@ export const enHK = Object.freeze({
   "result.reason.otherPaymentsNoneConfirmed": "No other payments confirmed.",
   "result.reason.otherPaymentsEmploymentUnresolved":
     "Employment verification or scope must be resolved before including other payments.",
+
+  // Stage 8.7 — Copy Payment Summary & Clipboard Feedback
+  "copySummary.title": "FinalPay HK — Final Payment Summary ({version})",
+  "copySummary.dataSource": "Data Source: {notice}",
+  "copySummary.sampleNoticeDefault":
+    "Synthetic Sample Data — fictional employee data for demonstration and testing only; not a real payroll case.",
+  "copySummary.sampleNoticeCase":
+    "Synthetic Sample Data ({caseId}) — fictional employee data for demonstration and testing only; not a real payroll case.",
+  "copySummary.sampleNoticeModified":
+    "Synthetic Sample Data ({caseId} — modified) — fictional employee data for demonstration and testing only; not a real payroll case.",
+  "copySummary.sampleTag": "[Sample Data]",
+  "copySummary.section.employment": "Employment Summary",
+  "copySummary.section.calculation": "Calculation Summary",
+  "copySummary.section.breakdown":
+    "Payment Breakdown (leaf items contributing to total)",
+  "copySummary.section.rollups":
+    "Group Display Roll-ups (for reference only — already included in leaf items above)",
+  "copySummary.section.averageWages":
+    "Average Wages Reference Guidance (Informational Only)",
+  "copySummary.section.warnings": "Review Issues & Warnings",
+  "copySummary.section.notices": "Notices & Disclaimers",
+  "copySummary.field.startDate": "- Employment Start Date: {value}",
+  "copySummary.field.terminationDate": "- Termination Date: {value}",
+  "copySummary.field.lengthOfService": "- Length of Service: {value}",
+  "copySummary.field.terminationReason": "- Termination Reason: {value}",
+  "copySummary.field.probationStatus": "- Probation Status: {value}",
+  "copySummary.field.monthlyBasicSalary": "- Monthly Basic Salary: {value}",
+  "copySummary.field.finalPayrollMonth": "- Final Payroll Month: {value}",
+  "copySummary.field.calculationStatus": "- Calculation Status: {value}",
+  "copySummary.total.subtotal":
+    "- Calculated Subtotal: {amount} (incomplete — unresolved entitlements remain)",
+  "copySummary.total.gross":
+    "- Gross Final Payment: {amount} (before applicable deductions)",
+  "copySummary.note.subtotal":
+    "- Note: Entitlements are not fully confirmed. This Calculated Subtotal includes independently verified items only and is not a complete Gross Final Payment or Net Payment.",
+  "copySummary.note.gross":
+    "- Note: Gross Final Payment is before applicable deductions. It is not Net Payment and does not constitute payment release approval.",
+  "copySummary.line.calculated": "- {label}: {amount} [{status}]",
+  "copySummary.line.notApplicable": "- {label}: {status}",
+  "copySummary.line.notApplicableWithReason": "- {label}: {status} ({reason})",
+  "copySummary.line.unresolved": "- {label}: — [{status}]",
+  "copySummary.rollup.complete": "Display roll-up",
+  "copySummary.rollup.partial": "Partial display roll-up",
+  "copySummary.rollup.annualLeave": "Annual Leave",
+  "copySummary.rollup.line":
+    "- {label} ({tag}, not added again to total): {amount}",
+  "copySummary.avgWages.pilon": "- Employer PILON: {text}",
+  "copySummary.avgWages.statutoryLeave": "- Statutory Annual Leave: {text}",
+  "copySummary.warnings.none": "- None",
+  "copySummary.deadlineReminder":
+    "- Payment Deadline Reminder: Verify applicable statutory termination-payment deadlines (commonly 7 days with statutory exceptions) independently.",
+  "copySummary.referenceDisclaimer":
+    "- Reference Only Disclaimer: Educational and demonstration prototype only. Not legal advice, net pay, or payroll processing approval. Verify all statutory entitlements, contract terms, MPF, deductions and tax clearance obligations independently.",
+  "clipboard.noEligibleResult":
+    "Cannot copy summary: no current eligible calculation result.",
+  "clipboard.staleInvalidated":
+    "Cannot copy summary: calculation result is outdated. Please recalculate first.",
+  "clipboard.inProgress":
+    "Copying payment summary… Form actions are temporarily paused.",
+  "clipboard.copied": "Payment summary copied to clipboard.",
+  "clipboard.timeout":
+    "Clipboard request timed out. Form actions have been restored. Copy manually below (an in-flight browser clipboard write cannot be cancelled once initiated).",
+  "clipboard.permissionDenied":
+    "Clipboard permission denied. Copy the summary manually from the box below.",
+  "clipboard.failed":
+    "Clipboard copy failed. Copy the summary manually from the box below.",
+  "clipboard.unavailable":
+    "Clipboard API is unavailable. Select and copy the summary manually from the box below.",
 });

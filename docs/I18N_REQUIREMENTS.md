@@ -1,7 +1,7 @@
 # Internationalization (i18n) Requirements & Architecture Plan
 
 > **Branch**: `feature/i18n` (branched from `main` / `v1.0.0` at `96b6b45`)
-> **Status**: Stage 8.6 Result & Worksheet Localization Implemented (Result Panel, Calculation Details, F001–F005 formulas & steps, Final Payment Worksheet, and live re-rendering without recalculation; Copy Payment Summary, Clipboard feedback, and locale-specific official reference URLs deferred to Stage 8.7)
+> **Status**: Stage 8.7.2 Manual UAT Accepted — Git Checkpoint Preparation (`feature/i18n`, pre-commit; Stage 8.7/8.7.1 accepted, 474 dictionary keys per locale with parity, Node 447/447, local Chrome Headless 654/654, Runner Protocol 8/8). Stage 8.8 has not started.
 
 ## 1. Objective
 
@@ -116,7 +116,7 @@ Add bilingual **English (`en-HK`)** and **Hong Kong Traditional Chinese (`zh-Han
 
 | Module | Responsibility |
 |---|---|
-| `i18n/index.js` | Browser locale detection (`detectBrowserLocale`), canonical locale validation (`isSupportedLocale`), in-memory session locale state (`getLocale`, `setLocale`), pure translation & single-pass interpolation (`t`), and isolated instance factory (`createI18n`). Zero DOM access, zero network calls, zero persistent storage. |
+| `i18n/index.js` | Browser locale detection (`detectBrowserLocale`), canonical locale validation (`isSupportedLocale`), in-memory session locale state (`getLocale`, `setLocale`), pure translation & single-pass interpolation (`t`, `tForLocale`), explicit-locale availability checks (`hasTranslation`, `hasTranslationForLocale`), and isolated instance factory (`createI18n`). Zero DOM access, zero network calls, zero persistent storage. |
 | `i18n/en-hk.js` | Frozen (`Object.freeze`) canonical English (Hong Kong) dictionary (`enHK`) serving as both the `en-HK` message source and the fallback dictionary. Stage 8.3 holds an initial representative subset (18 keys covering common labels, calculation statuses, and parameterized messages). |
 | `i18n/zh-hant-hk.js` | Frozen (`Object.freeze`) Hong Kong Traditional Chinese dictionary (`zhHantHK`) maintaining 100% key and `{placeholder}` parameter parity with `enHK`, using approved Section 5 terminology. |
 
@@ -132,7 +132,10 @@ Add bilingual **English (`en-HK`)** and **Hong Kong Traditional Chinese (`zh-Han
 | `getLocale()` | `() => "en-HK" \| "zh-Hant-HK"` | Returns the active canonical locale stored strictly in memory. |
 | `setLocale(locale)` | `(unknown) => boolean` | Accepts canonical supported locales only; updates in-memory locale and returns `true`. Rejects unsupported/invalid values deterministically by leaving active locale unchanged and returning `false`. Never writes to `localStorage`, `sessionStorage`, or cookies. |
 | `t(key, params?)` | `(string, Record<string, unknown>?) => string` | Resolves `key` via `Object.hasOwn` in the active dictionary, falling back to `en-HK`, then applies single-pass `{name}` interpolation without code evaluation or DOM/state side effects. |
-| `createI18n(options?)` | `({ dictionaries?, initialLocale? }?) => { getLocale, setLocale, t }` | Creates an isolated in-memory i18n instance for deterministic testing (including partial-dictionary fallback tests) without mutating shared module state. |
+| `hasTranslation(key)` | `(string) => boolean` | Returns whether `key` resolves in the active locale or `en-HK` fallback dictionary, without mutating locale state. |
+| `hasTranslationForLocale(locale, key)` | `(string, string) => boolean` | Returns whether `key` resolves in the explicit locale (normalizing unsupported locales to `en-HK`) with `en-HK` fallback, without reading or mutating the active global locale. |
+| `tForLocale(locale, key, params?)` | `(string, string, Record<string, unknown>?) => string` | Resolves `key` deterministically for an explicit locale (unsupported locales and missing keys fall back to `en-HK`) with single-pass interpolation, without mutating active global locale state. |
+| `createI18n(options?)` | `({ dictionaries?, initialLocale? }?) => { getLocale, setLocale, hasTranslation, hasTranslationForLocale, t, tForLocale }` | Creates an isolated in-memory i18n instance for deterministic testing (including partial-dictionary fallback tests) without mutating shared module state. |
 
 ### 7.3 Fallback, Missing-Key & Missing-Parameter Behaviour
 
@@ -241,3 +244,35 @@ Additive presentation metadata attached in `application/result-builder.js` while
   - Full bilingual `Copy Payment Summary` plain-text output (`application/summary-formatter.js` remains canonical English with zero regressions).
   - Clipboard status feedback messages (`ui/copy-summary.js`).
   - Locale-specific official reference URL replacement (`I18N-AC15`).
+
+## 11. Stage 8.7 — HR Guidance, Copy Summary & Official Links Record
+
+- **Dictionaries**: **473** keys per locale at Stage 8.7 completion (`en-hk.js` and `zh-hant-hk.js`, +46 Stage 8.7 keys, 100% key and `{placeholder}` parity); **474** keys per locale after Stage 8.7.1 (`copySummary.rollup.annualLeave`).
+- **Explicit-Locale Summary Formatter (`application/summary-formatter.js`)**:
+  - `formatPaymentSummary(result, snapshot, { ..., locale = "en-HK" })` accepts an explicit `locale` option via `tForLocale()` without reading or mutating global locale state when omitted (100% backward-compatible deterministic English default).
+  - `ui/copy-summary.js` binds `targetLocale = getLocale()` and `inputRevision` at the start of every copy attempt, localizing both the generated summary and all Clipboard status messages (`clipboard.*`) while preserving `copyInFlight`, `copyAttemptId`, `5000ms` timeout, `S6-M04` non-cancellation notice, language-switcher locking, and late-completion protection.
+- **Verified Official Reference Links (`i18n/official-links.js` & `ui/dom-i18n.js`)**:
+  - Centralized static HTTPS registry for all 9 `F019` references (`cap57b`, `cap57c`, `cap57d`, `avgWagesCalc`, `cap57i`, `statutoryCalc`, `mpfOffsetting`, `mpfaEmployees`, `irdObligations`), live-verified on `2026-12-17` for both `en-HK` and `zh-Hant-HK`.
+  - Corrected pre-existing label swap between `cap57d` (Termination of Contract of Employment & PILON) and `cap57i` (Annual Leave).
+  - `resolveOfficialLink()` supports safe English fallback with `links.englishOnlyNote` and enforces static `https://`, `target="_blank"`, and `rel="noopener noreferrer"` without opening, fetching, or preloading destinations.
+- **F018 HR Guidance Review**: Verified bilingual equivalence and approved HK payroll terminology across all 5 guidance panels; refined `review.guidanceItem1Title` (`取消強積金「對沖」`) and `review.guidanceItem3Body` (`7 日`) for strict consistency.
+- **Deferred to Stage 8.8**: Whole-application translation coverage audit, responsive verification across all 6 viewports in both languages, and final `v1.1.0` release readiness. (The defensive surplus `stepDescriptors` boundary test was resolved in Stage 8.7.1 `Q87-04` / `RW86-18`.)
+
+## 12. Stage 8.7.1 — Targeted Quality Improvements Record
+
+Required corrections only; no calculation modules, validation rules, legal content, or UI layout were changed. The dictionaries gain one non-navigation summary label key (`copySummary.rollup.annualLeave`), bringing each locale to **474** keys with parity preserved.
+
+- **`Q87-01` Stale Clipboard Timeout (`ui/copy-summary.js`)**: The `ClipboardTimeoutError` branch now captures `isStillCurrent()` before advancing `copyAttemptId`. Invalidated attempts return a stale outcome (`staleAfterAsync: true`, `fallback: false`, `reason: "staleRevision"`) without obsolete summary text or manual fallback/status restoration; the clipboard lock, 5,000 ms default timeout, control restoration and `S6-M04` residual risk disclosure are preserved. Verified in both locales by `CLU87-14` and `CLU87-15`.
+- **`Q87-02` English Summary Compatibility (`application/summary-formatter.js`, `i18n/en-hk.js`, `i18n/zh-hant-hk.js`)**: The Annual Leave display roll-up now uses non-navigation key `copySummary.rollup.annualLeave` (`"Annual Leave"` / `"年假薪酬"`) instead of `nav.annualLeave`, removing the `04.` navigation prefix while preserving amounts and display-only aggregation semantics. Exact output is asserted by `CL87-19` for both locales.
+- **`Q87-03` Exact Official Link Mapping Tests (`tests/i18n-copy-links.test.js`, `tests/i18n-copy-links-ui.test.html`)**: `CL87-13` and `CLU87-10` now compare all nine official link identifiers against independently hardcoded English and Traditional Chinese URLs and labels, detecting swapped or incorrect destinations without live network calls; existing HTTPS, `target`, `rel`, privacy and zero-network assertions remain.
+- **`Q87-04` Surplus Calculation Step Descriptors (`i18n/messages.js`)**: `resolveCalculationSteps()` now uses canonical `calculation.steps` length and order as authoritative whenever present, ignoring surplus `stepDescriptors`, returning `[]` for empty canonical arrays, and preserving localized steps, canonical fallback, legacy compatibility and missing-parameter protection. Verified by `RW86-18` (Node.js and Chrome Headless).
+- **Additional hardening retained**: Explicit-locale availability resolution (`I18N25`), official-link URL/label fail-safe (`CL87-17`), caller-provided sample notice preservation (`CL87-18`), and explicit unsupported copy-locale fallback (`CLU87-13`).
+- **Tests & Docs**: Added `CL87-19`, `CLU87-14`, `CLU87-15`, and `RW86-18`; updated `tests/test-manifest.mjs`, `docs/TEST_CASES.md`, and this record. All Stage 8.7.1 tests executed and passed (`447/447` Node, `654/654` Chrome Headless, `8/8` Runner Protocol).
+
+## 13. Stage 8.7.2 — Manual UAT Acceptance Record
+
+- **Manual UAT**: `UAT87-01–UAT87-10` all **PASS** with no additional findings; cumulative bilingual manual UAT **40/40** passed. Full record in [MANUAL_UAT.md](MANUAL_UAT.md).
+- **Acceptance**: Stage 8.7.2 accepted by the Product Owner and independent reviewer; `Q87-01`–`Q87-04` and all four additional defensive improvements accepted.
+- **Verification**: Approved results record Node.js `447/447` (independently verified), Runner Protocol `8/8` (independently verified), additional independent simulated clipboard tests `8/8`, and Chrome Headless `654/654` in the local development environment (independent Chrome verification not claimed); dictionaries **474** keys per locale with full key and parameter parity. Local checkpoint regression re-executed on `2026-12-17`: Node.js `447/447`, Chrome Headless `654/654`, Runner Protocol `8/8`, `git diff --check` exit `0`.
+- **Checkpoint Preparation (Stage 8.7.3)**: Documentation reconciled only; no application source changes, version bump, commit, push, merge, rebase, tag, deployment, or Stage 8.8 work.
+- **Outstanding**: Physical mobile/tablet testing, screen-reader testing, independent Hong Kong legal professional review, and Stage 8.8 release-readiness work remain pending.

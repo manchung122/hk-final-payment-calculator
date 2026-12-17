@@ -1,6 +1,6 @@
 import { getInclusiveCalendarDays } from "../modules/date-utils.js";
 import { enHK } from "./en-hk.js";
-import { hasTranslation, t } from "./index.js";
+import { getLocale, hasTranslationForLocale, tForLocale } from "./index.js";
 
 const integerFormatter = new Intl.NumberFormat("en-HK", {
   maximumFractionDigits: 0,
@@ -28,7 +28,7 @@ function isTechnicalErrorDescriptor(descriptor) {
   );
 }
 
-function resolveDescriptorParams(messageParams) {
+function resolveDescriptorParams(messageParams, locale) {
   if (!messageParams || typeof messageParams !== "object") {
     return messageParams;
   }
@@ -38,11 +38,11 @@ function resolveDescriptorParams(messageParams) {
   if (
     typeof messageParams.labelKey === "string" &&
     messageParams.labelKey.length > 0 &&
-    hasTranslation(messageParams.labelKey)
+    hasTranslationForLocale(locale, messageParams.labelKey)
   ) {
     return {
       ...messageParams,
-      label: t(messageParams.labelKey),
+      label: tForLocale(locale, messageParams.labelKey),
     };
   }
 
@@ -77,22 +77,23 @@ function hasAllRequiredParams(key, params) {
  *   errorCategory?: string,
  * } | null | undefined} descriptor
  * @param {string} [fallbackText]
+ * @param {string} [locale]
  * @returns {string}
  */
-export function resolveLocalizedMessage(descriptor, fallbackText = "") {
+export function resolveLocalizedMessage(descriptor, fallbackText = "", locale = getLocale()) {
   const key = descriptor?.messageKey;
   const isTechnical = isTechnicalErrorDescriptor(descriptor);
 
-  if (typeof key === "string" && key.length > 0 && hasTranslation(key)) {
-    const resolvedParams = resolveDescriptorParams(descriptor?.messageParams);
+  if (typeof key === "string" && key.length > 0 && hasTranslationForLocale(locale, key)) {
+    const resolvedParams = resolveDescriptorParams(descriptor?.messageParams, locale);
     if (hasAllRequiredParams(key, resolvedParams)) {
-      return t(key, resolvedParams);
+      return tForLocale(locale, key, resolvedParams);
     }
   }
 
   // Q85-02: Never fall back to raw internal error.message on technical errors.
   if (isTechnical) {
-    return t("error.technical.unexpected");
+    return tForLocale(locale, "error.technical.unexpected");
   }
 
   if (typeof descriptor?.message === "string" && descriptor.message.trim().length > 0) {
@@ -101,16 +102,17 @@ export function resolveLocalizedMessage(descriptor, fallbackText = "") {
   if (typeof fallbackText === "string" && fallbackText.trim().length > 0) {
     return fallbackText;
   }
-  return t("error.technical.unexpected");
+  return tForLocale(locale, "error.technical.unexpected");
 }
 
 /**
  * Format the localized severity/scope + code prefix for a review warning, error, or info notice.
  * Preserves canonical codes (W001–W018, ERR001–ERR004, ERR_TECHNICAL, ERR_STALE_REVISION).
  * @param {{ severity?: string, scope?: string, code?: string | null }} issue
+ * @param {string} [locale]
  * @returns {string}
  */
-export function formatLocalizedIssuePrefix(issue) {
+export function formatLocalizedIssuePrefix(issue, locale = getLocale()) {
   const scopeKey =
     issue?.severity === "error"
       ? "scope.error"
@@ -122,17 +124,18 @@ export function formatLocalizedIssuePrefix(issue) {
             ? "scope.informational"
             : "scope.entitlement";
 
-  const severityLabel = resolveLocalizedMessage({ messageKey: scopeKey }, "Review");
+  const severityLabel = resolveLocalizedMessage({ messageKey: scopeKey }, "Review", locale);
   return issue?.code ? `[${severityLabel} · ${issue.code}] ` : `[${severityLabel}] `;
 }
 
 /**
- * Format an issue or notice message in the active locale with missing-translation protection.
+ * Format an issue or notice message in the target locale with missing-translation protection.
  * @param {{ messageKey?: string, messageParams?: Record<string, unknown>, message?: string }} issue
+ * @param {string} [locale]
  * @returns {string}
  */
-export function formatLocalizedIssueText(issue) {
-  return resolveLocalizedMessage(issue);
+export function formatLocalizedIssueText(issue, locale = getLocale()) {
+  return resolveLocalizedMessage(issue, "", locale);
 }
 
 /**
@@ -170,14 +173,14 @@ export function createDomainErrorDescriptor(error, defaultKey = "domain.calculat
  * @param {string | null | undefined} endDate
  * @returns {string}
  */
-export function formatLocalizedLengthOfService(startDate, endDate) {
+export function formatLocalizedLengthOfService(startDate, endDate, locale = getLocale()) {
   const days = getInclusiveCalendarDays(startDate, endDate);
   if (days === null) {
     return "—";
   }
 
   const key = days === 1 ? "service.lengthSingular" : "service.lengthPlural";
-  return t(key, { days: integerFormatter.format(days) });
+  return tForLocale(locale, key, { days: integerFormatter.format(days) });
 }
 
 const REFERENCE_DATE_LABEL_KEYS = Object.freeze({
@@ -200,7 +203,7 @@ const REFERENCE_REASON_KEYS = Object.freeze({
   zeroStatutoryLeaveDays: "reference.reason.zeroStatutoryLeaveDays",
 });
 
-function resolveReferenceDateLabel(referenceInfo) {
+function resolveReferenceDateLabel(referenceInfo, locale) {
   const sourceKey =
     referenceInfo.referenceDateSource === "noticeDate"
       ? "noticeDate"
@@ -214,18 +217,19 @@ function resolveReferenceDateLabel(referenceInfo) {
     return resolveLocalizedMessage(
       { messageKey: REFERENCE_DATE_LABEL_KEYS[sourceKey] },
       referenceInfo.referenceDateLabel ?? "",
+      locale,
     );
   }
   return referenceInfo.referenceDateLabel ?? "";
 }
 
-function resolveReferenceReasonText(referenceInfo) {
+function resolveReferenceReasonText(referenceInfo, locale) {
   if (referenceInfo.reason === "pilonNotApplicable") {
     const key =
       referenceInfo.payingParty === "employee"
         ? "reference.reason.pilonEmployee"
         : "reference.reason.pilonNone";
-    return resolveLocalizedMessage({ messageKey: key }, referenceInfo.message);
+    return resolveLocalizedMessage({ messageKey: key }, referenceInfo.message, locale);
   }
 
   if (referenceInfo.reason === "invalidTerminationDate") {
@@ -233,38 +237,41 @@ function resolveReferenceReasonText(referenceInfo) {
       referenceInfo.ruleCode === "BR014"
         ? "reference.reason.invalidTerminationDateBr014"
         : "reference.reason.invalidTerminationDateBr021";
-    return resolveLocalizedMessage({ messageKey: key }, referenceInfo.message);
+    return resolveLocalizedMessage({ messageKey: key }, referenceInfo.message, locale);
   }
 
   const key = REFERENCE_REASON_KEYS[referenceInfo.reason];
   return resolveLocalizedMessage(
     { messageKey: key, message: referenceInfo.message },
     referenceInfo.message,
+    locale,
   );
 }
 
 /**
  * Format pure structured average wages reference info (from modules/date-utils.js)
- * into the active locale without parsing English sentences.
+ * into the target locale without parsing English sentences.
  * @param {object | null | undefined} referenceInfo
+ * @param {string} [locale]
  * @returns {string}
  */
-export function formatLocalizedAverageWagesReference(referenceInfo) {
+export function formatLocalizedAverageWagesReference(referenceInfo, locale = getLocale()) {
   if (!referenceInfo) {
     return "";
   }
 
-  const dateLabel = resolveReferenceDateLabel(referenceInfo);
+  const dateLabel = resolveReferenceDateLabel(referenceInfo, locale);
 
   if (referenceInfo.status === "available") {
-    const scopeLabel = t(
+    const scopeLabel = tForLocale(
+      locale,
       referenceInfo.isShorterPeriod ? "reference.scope.shorter" : "reference.scope.full12",
     );
     const formatKey =
       referenceInfo.ruleCode === "BR014"
         ? "reference.format.availableBr014"
         : "reference.format.available";
-    return t(formatKey, {
+    return tForLocale(locale, formatKey, {
       dateLabel,
       referenceDate: referenceInfo.referenceDate,
       periodStart: referenceInfo.periodStart,
@@ -273,30 +280,31 @@ export function formatLocalizedAverageWagesReference(referenceInfo) {
     });
   }
 
-  const reasonText = resolveReferenceReasonText(referenceInfo);
+  const reasonText = resolveReferenceReasonText(referenceInfo, locale);
 
   if (referenceInfo.status === "notApplicable") {
-    return t("reference.format.notApplicable", { reasonText });
+    return tForLocale(locale, "reference.format.notApplicable", { reasonText });
   }
 
   if (referenceInfo.referenceDate && dateLabel) {
-    return t("reference.format.manualReviewWithDate", {
+    return tForLocale(locale, "reference.format.manualReviewWithDate", {
       dateLabel,
       referenceDate: referenceInfo.referenceDate,
       reasonText,
     });
   }
 
-  return t("reference.format.manualReview", { reasonText });
+  return tForLocale(locale, "reference.format.manualReview", { reasonText });
 }
 
 /**
  * Resolve a payment line's display label from additive labelKey/labelParams,
  * preserving user-entered Other Payments names verbatim when no labelKey is set.
  * @param {{ labelKey?: string, labelParams?: Record<string, unknown>, label?: string } | null | undefined} line
+ * @param {string} [locale]
  * @returns {string}
  */
-export function resolvePaymentLineLabel(line) {
+export function resolvePaymentLineLabel(line, locale = getLocale()) {
   if (!line) {
     return "";
   }
@@ -308,6 +316,7 @@ export function resolvePaymentLineLabel(line) {
         message: line.label,
       },
       line.label ?? "",
+      locale,
     );
   }
   return typeof line.label === "string" ? line.label : "";
@@ -316,9 +325,10 @@ export function resolvePaymentLineLabel(line) {
 /**
  * Resolve a calculation formula description with missing-translation protection.
  * @param {{ formulaKey?: string, formulaParams?: Record<string, unknown>, formula?: string } | null | undefined} calculation
+ * @param {string} [locale]
  * @returns {string}
  */
-export function resolveFormulaDescription(calculation) {
+export function resolveFormulaDescription(calculation, locale = getLocale()) {
   if (!calculation) {
     return "";
   }
@@ -329,6 +339,7 @@ export function resolveFormulaDescription(calculation) {
       message: calculation.formula,
     },
     calculation.formula ?? "",
+    locale,
   );
 }
 
@@ -337,20 +348,24 @@ export function resolveFormulaDescription(calculation) {
  * preserving the complete canonical calculation.steps array and falling back to
  * the corresponding canonical step whenever translation metadata is incomplete.
  * @param {{ stepDescriptors?: Array<object>, steps?: string[] } | null | undefined} calculation
+ * @param {string} [locale]
  * @returns {string[]}
  */
-export function resolveCalculationSteps(calculation) {
+export function resolveCalculationSteps(calculation, locale = getLocale()) {
   if (!calculation) {
     return [];
   }
-  const canonicalSteps = Array.isArray(calculation.steps) ? calculation.steps : [];
+  const hasCanonicalSteps = Array.isArray(calculation.steps);
+  const canonicalSteps = hasCanonicalSteps ? calculation.steps : [];
   const descriptors = Array.isArray(calculation.stepDescriptors) ? calculation.stepDescriptors : [];
 
   if (descriptors.length === 0) {
     return canonicalSteps;
   }
 
-  const count = Math.max(canonicalSteps.length, descriptors.length);
+  // Q87-04: When calculation.steps exists, its length and order are authoritative;
+  // surplus presentation descriptors must never introduce additional calculation steps.
+  const count = hasCanonicalSteps ? canonicalSteps.length : descriptors.length;
   const resolved = [];
 
   for (let i = 0; i < count; i += 1) {
@@ -361,10 +376,10 @@ export function resolveCalculationSteps(calculation) {
         : "";
     const key = step?.messageKey;
 
-    if (typeof key === "string" && key.length > 0 && hasTranslation(key)) {
-      const resolvedParams = resolveDescriptorParams(step.messageParams);
+    if (typeof key === "string" && key.length > 0 && hasTranslationForLocale(locale, key)) {
+      const resolvedParams = resolveDescriptorParams(step.messageParams, locale);
       if (hasAllRequiredParams(key, resolvedParams)) {
-        resolved.push(t(key, resolvedParams));
+        resolved.push(tForLocale(locale, key, resolvedParams));
         continue;
       }
     }
@@ -373,7 +388,7 @@ export function resolveCalculationSteps(calculation) {
     // step localization metadata is incomplete; fall back to the canonical step.
     if (canonicalStep) {
       resolved.push(canonicalStep);
-    } else if (typeof step?.message === "string" && step.message.trim().length > 0) {
+    } else if (!hasCanonicalSteps && typeof step?.message === "string" && step.message.trim().length > 0) {
       resolved.push(step.message);
     }
   }
@@ -385,9 +400,10 @@ export function resolveCalculationSteps(calculation) {
  * Resolve a line reason/note from additive reasonKey with safe canonical fallback.
  * @param {{ reasonKey?: string, reasonParams?: Record<string, unknown>, reason?: string | null } | null | undefined} line
  * @param {string} [defaultFallback=""]
+ * @param {string} [locale]
  * @returns {string}
  */
-export function resolveLineReason(line, defaultFallback = "") {
+export function resolveLineReason(line, defaultFallback = "", locale = getLocale()) {
   if (!line || (!line.reasonKey && !line.reason)) {
     return defaultFallback;
   }
@@ -398,5 +414,6 @@ export function resolveLineReason(line, defaultFallback = "") {
       message: line.reason ?? defaultFallback,
     },
     defaultFallback,
+    locale,
   );
 }

@@ -315,15 +315,15 @@
         );
 
         // UI84-11 (Q84-02) — Direct inputRevision & canonical Result Object equality, zero form events
-        // (Stage 8.6 presentation update: #calculation-status now localizes to "計算完成" in zh-Hant-HK)
+        // (Stage 8.6–8.7 presentation update: #calculation-status and Copy Summary now localize in zh-Hant-HK while revision & HK$37,600.00 stay identical)
         test(
           "UI84-11 - Direct inputRevision and canonical result state unchanged with zero form events",
           formEventsFired === 0 &&
             Number.isInteger(revisionBeforeSwitch) &&
             revisionBeforeSwitch > 0 &&
             revisionAfterSwitch === revisionBeforeSwitch &&
-            summaryBeforeSwitch.length > 0 &&
-            summaryAfterSwitch === summaryBeforeSwitch &&
+            summaryBeforeSwitch.includes("Gross Final Payment: HK$37,600.00") &&
+            summaryAfterSwitch.includes("離職應付款項總額（扣減前）：HK$37,600.00") &&
             byId("gross-total").textContent === beforeTotal &&
             beforeStatus === "Completed" &&
             byId("calculation-status").textContent === "計算完成" &&
