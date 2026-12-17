@@ -3,7 +3,7 @@
 A portfolio project for Hong Kong HR, Compensation & Benefits and Payroll practitioners. Bilingual (English `en-HK` / Hong Kong Traditional Chinese `zh-Hant-HK` on `feature/i18n`), browser-based, HKD, built with native HTML, CSS and ES Modules (zero frameworks, zero third-party runtime packages, zero backend or employee-data transmission).
 
 - **Current Version**: `v1.0.0 Portfolio Release` (**Educational and portfolio demonstration only. Not a production payroll system.**)
-- **i18n Status**: Stages 8.4–8.7.2 accepted on `feature/i18n` pending Git checkpoint; 474 dictionary keys per locale with full key/parameter parity. Stage 8.8 has not started. See [I18N_REQUIREMENTS.md](docs/I18N_REQUIREMENTS.md) and [I18N_TRANSLATION_INVENTORY.md](docs/I18N_TRANSLATION_INVENTORY.md).
+- **i18n Status**: Stages 8.4–8.8.3 accepted on `feature/i18n`; Stage 8.8.4 acceptance and Git checkpoint preparation complete pending Product Owner checkpoint approval. 474 dictionary keys per locale with full key/parameter parity. Latest accepted results: Node.js `461/461` (independently verified), Chrome Headless `664/664` (locally verified only; simulated Clipboard API), Runner Protocol `9/9` (independently verified), bilingual Manual UAT `40/40` (historical cumulative). Current version label remains `v1.0.0 Portfolio Release`; target version `v1.1.0` has not been applied. See [I18N_REQUIREMENTS.md](docs/I18N_REQUIREMENTS.md) and [I18N_TRANSLATION_INVENTORY.md](docs/I18N_TRANSLATION_INVENTORY.md).
 - **Release Scope**: Complete portfolio release (`F001–F021` implemented; `F022–F024` deferred; see [RELEASE_READINESS.md](docs/RELEASE_READINESS.md)). Independent Hong Kong legal professional review, physical handheld testing, and screen-reader testing remain required before any production payroll consideration.
 
 ## Scope
@@ -56,10 +56,10 @@ Then open `http://127.0.0.1:8000/index.html` in a modern desktop or mobile brows
 ### Commands
 
 ```bash
-# Run all 16 JavaScript unit & application suites in Node.js (exits non-zero on failure)
+# Run all 17 JavaScript unit & application suites in Node.js (exits non-zero on failure)
 node tests/run-node-tests.mjs
 
-# Run all 30 browser test pages in Chrome Headless via an ephemeral local HTTP server
+# Run all 31 browser test pages in Chrome Headless via an ephemeral local HTTP server
 node tests/run-chrome-tests.mjs
 
 # Run the test runner's own protocol and timeout checks
@@ -71,7 +71,7 @@ Both regression runners require an explicit completion signal and validate each 
 - `FINALPAY_TEST_TIMEOUT_MS` sets the wall-clock timeout per Node suite or Chrome page (default `30000`).
 - `FINALPAY_CHROME_VIRTUAL_TIME_MS` sets Chrome's virtual-time budget per page (default `5000`). A page that reaches this budget without publishing a complete result fails.
 
-Browser Copy Summary automated tests (`tests/copy-summary.test.html`) use a simulated Clipboard API, while real OS system clipboard paste verification was completed by the Product Owner during Stage 6.5 Manual UAT (see [MANUAL_UAT.md](docs/MANUAL_UAT.md)). Physical mobile/tablet handheld testing, screen-reader testing, and independent Hong Kong legal professional review remain pending (see [RELEASE_READINESS.md](docs/RELEASE_READINESS.md)). Note that the Web Clipboard API provides no cancellation mechanism once a native write is initiated (documented as S6-M04 Residual Risk in [VALIDATION_CONTRACT.md](docs/VALIDATION_CONTRACT.md)).
+Browser Copy Summary automated tests (including `tests/copy-summary.test.html` and `tests/i18n-cross-feature-ui.test.html`) use a simulated Clipboard API, while real OS system clipboard paste verification was completed historically by the Product Owner during Stage 6.5 Manual UAT (see [MANUAL_UAT.md](docs/MANUAL_UAT.md)); bilingual Manual UAT remains `40/40` historical cumulative. Independent Chrome execution has not been completed (Chrome suites are locally verified only). The translation key integrity scanner (`tests/translation-key-scanner.mjs`) is a regex-based extractor, not a full parser, and does not prove complete runtime dynamic-key coverage. Physical mobile/tablet handheld testing, screen-reader testing, and independent Hong Kong legal professional review remain pending (see [RELEASE_READINESS.md](docs/RELEASE_READINESS.md)). Note that the Web Clipboard API provides no cancellation mechanism once a native write is initiated (documented as S6-M04 Residual Risk in [VALIDATION_CONTRACT.md](docs/VALIDATION_CONTRACT.md)).
 
 ## Project Documents
 

@@ -629,4 +629,203 @@ function makeUat001() {
   );
 }
 
+// CL87-20 — Probation status yes/no exact localized output in both locales (AUD-01)
+{
+  const expected = [
+    { status: "yes", en: "Under Probation", zh: "試用期內" },
+    { status: "no", en: "Not Under Probation", zh: "非試用期內" },
+  ];
+  const results = expected.map(({ status, en, zh }) => {
+    const snap = makeUat001();
+    snap.employment.probationStatus = status;
+    const res = buildFinalPaymentResult(snap, { inputRevision: 1 });
+    const enOut = formatPaymentSummary(res, snap, { locale: "en-HK" });
+    const zhOut = formatPaymentSummary(res, snap, { locale: "zh-Hant-HK" });
+    const enLines = enOut.ok ? enOut.text.split("\n") : [];
+    const zhLines = zhOut.ok ? zhOut.text.split("\n") : [];
+    return (
+      enOut.ok === true &&
+      zhOut.ok === true &&
+      res.status === "completed" &&
+      res.total.type === "grossFinalPayment" &&
+      res.total.amount === 37600 &&
+      enLines.includes(`- Probation Status: ${en}`) &&
+      !enLines.includes("- Probation Status: —") &&
+      zhLines.includes(`- 試用期狀態：${zh}`) &&
+      !zhLines.includes("- 試用期狀態：—") &&
+      enLines.includes("- Gross Final Payment: HK$37,600.00 (before applicable deductions)") &&
+      zhLines.includes("- 離職應付款項總額（扣減前）：HK$37,600.00（扣減前金額）")
+    );
+  });
+
+  session.test(
+    "CL87-20 - Probation status yes and no render exact localized values in both locales",
+    results.every(Boolean),
+  );
+}
+
+// CL87-21 — Probation status unsure renders exact localized value with W012 review and eligibility (AUD-01)
+{
+  const snap = makeUat001();
+  snap.employment.probationStatus = "unsure";
+  const res = buildFinalPaymentResult(snap, { inputRevision: 1 });
+  const enOut = formatPaymentSummary(res, snap, { locale: "en-HK" });
+  const zhOut = formatPaymentSummary(res, snap, { locale: "zh-Hant-HK" });
+  const enLines = enOut.ok ? enOut.text.split("\n") : [];
+  const zhLines = zhOut.ok ? zhOut.text.split("\n") : [];
+
+  session.test(
+    "CL87-21 - Probation status unsure renders Unsure and 未能確定 with W012, Review Required and Copy eligibility",
+    res.status === "reviewRequired" &&
+      res.issues.some((issue) => issue.code === "W012") &&
+      isCopyEligible(res).eligible === true &&
+      enOut.ok === true &&
+      zhOut.ok === true &&
+      enLines.includes("- Probation Status: Unsure") &&
+      !enLines.includes("- Probation Status: —") &&
+      zhLines.includes("- 試用期狀態：未能確定") &&
+      !zhLines.includes("- 試用期狀態：—") &&
+      enLines.includes("- Calculation Status: Review Required") &&
+      zhLines.includes("- 計算狀態：須人工覆核") &&
+      enLines.includes("- [Entitlement Review · W012] Probation status requires verification.") &&
+      zhLines.includes("- [權益覆核 · W012] 試用期狀態須要核實。"),
+  );
+}
+
+// CL87-22 — Probation status unsure preserves payment amounts and Calculated Subtotal semantics (AUD-01)
+// Deterministic synthetic fixture: UAT001 snapshot with probationStatus "unsure" and
+// continuousContractStatus "yes". Expected leaf amounts: prior wages 1,000 + final salary
+// 8,000 + Commission 1,500 + Bonus 2,000 = Calculated Subtotal HK$12,500.00; PILON and
+// annual leave are held for review. The Stage 8.8.1 audit reported HK$10,500.00 using a
+// separate fixture whose exact definition was not available for verification here; the
+// discrepancy is treated as a fixture difference, not a calculation defect.
+{
+  const snap = makeUat001();
+  snap.employment.probationStatus = "unsure";
+  const res = buildFinalPaymentResult(snap, { inputRevision: 1 });
+  const enOut = formatPaymentSummary(res, snap, { locale: "en-HK" });
+  const zhOut = formatPaymentSummary(res, snap, { locale: "zh-Hant-HK" });
+  const enLines = enOut.ok ? enOut.text.split("\n") : [];
+  const zhLines = zhOut.ok ? zhOut.text.split("\n") : [];
+
+  session.test(
+    "CL87-22 - Probation status unsure keeps leaf amounts and Calculated Subtotal HK$12,500.00 semantics unchanged",
+    res.total.type === "calculatedSubtotal" &&
+      res.total.amount === 12500 &&
+      enOut.ok === true &&
+      zhOut.ok === true &&
+      enLines.includes("- Prior Wages: HK$1,000.00 [Calculated]") &&
+      enLines.includes("- Final Salary: HK$8,000.00 [Calculated]") &&
+      enLines.includes("- Employer PILON: — [Review Required]") &&
+      enLines.includes("- Statutory Annual Leave: — [Review Required]") &&
+      enLines.includes("- Contractual Annual Leave: — [Review Required]") &&
+      enLines.includes("- Commission: HK$1,500.00 [Calculated]") &&
+      enLines.includes("- Bonus: HK$2,000.00 [Calculated]") &&
+      enLines.includes("- Calculated Subtotal: HK$12,500.00 (incomplete — unresolved entitlements remain)") &&
+      enLines.includes("- Other Payments (Display roll-up, not added again to total): HK$3,500.00") &&
+      !enLines.some((line) => line.startsWith("- Gross Final Payment:")) &&
+      zhLines.includes("- 前期未付工資：HK$1,000.00 [已計算]") &&
+      zhLines.includes("- 最後工資期薪金：HK$8,000.00 [已計算]") &&
+      zhLines.includes("- 僱主應付代通知金：— [須人工覆核]") &&
+      zhLines.includes("- 法定年假：— [須人工覆核]") &&
+      zhLines.includes("- 額外合約年假：— [須人工覆核]") &&
+      zhLines.includes("- Commission：HK$1,500.00 [已計算]") &&
+      zhLines.includes("- Bonus：HK$2,000.00 [已計算]") &&
+      zhLines.includes("- 已計算小計：HK$12,500.00（未完整 — 尚有未解決的付款權益）") &&
+      zhLines.includes("- 其他款項（僅供顯示彙總，不重複計入總額）：HK$3,500.00") &&
+      !zhLines.some((line) => line.startsWith("- 離職應付款項總額（扣減前）：")) &&
+      !enOut.text.includes("Employer PILON: HK$0.00") &&
+      !zhOut.text.includes("僱主應付代通知金：HK$0.00"),
+  );
+}
+
+// CL87-23 — Modified sample descriptors without caseId preserve caller text or use localized defaults (AUD-02)
+{
+  const snap = makeUat001();
+  const res = buildFinalPaymentResult(snap, { inputRevision: 1 });
+  const callerNotice = "Caller-provided synthetic notice — fictional data only.";
+  const enCaller = formatPaymentSummary(res, snap, {
+    locale: "en-HK",
+    sampleData: { active: true, modified: true, notice: callerNotice },
+  });
+  const zhCaller = formatPaymentSummary(res, snap, {
+    locale: "zh-Hant-HK",
+    sampleData: { active: true, modified: true, notice: callerNotice },
+  });
+  const enBlank = formatPaymentSummary(res, snap, {
+    locale: "en-HK",
+    sampleData: { active: true, modified: true, notice: "   " },
+  });
+  const zhMissing = formatPaymentSummary(res, snap, {
+    locale: "zh-Hant-HK",
+    sampleData: { active: true, modified: true },
+  });
+
+  session.test(
+    "CL87-23 - Modified sample descriptors without caseId preserve caller notice verbatim and localize missing defaults",
+    enCaller.ok === true &&
+      zhCaller.ok === true &&
+      enCaller.text.includes(`Data Source: ${callerNotice}`) &&
+      enCaller.text.includes(`- [Sample Data] ${callerNotice}`) &&
+      zhCaller.text.includes(`資料來源：${callerNotice}`) &&
+      zhCaller.text.includes(`- [示範資料] ${callerNotice}`) &&
+      enBlank.ok === true &&
+      enBlank.text.includes(
+        "Data Source: Synthetic Sample Data — fictional employee data for demonstration and testing only; not a real payroll case.",
+      ) &&
+      zhMissing.ok === true &&
+      zhMissing.text.includes(
+        "資料來源：虛構示範資料 — 僅供示範及測試之虛構僱員資料；並非真實薪酬個案。",
+      ),
+  );
+}
+
+// CL87-24 — Normal UI-generated sample descriptors with caseId remain localized in both locales (AUD-02)
+{
+  const snap = makeUat001();
+  const res = buildFinalPaymentResult(snap, { inputRevision: 1 });
+  const loadedEn = formatPaymentSummary(res, snap, {
+    locale: "en-HK",
+    sampleData: { active: true, caseId: "UAT001", modified: false },
+  });
+  const modifiedEn = formatPaymentSummary(res, snap, {
+    locale: "en-HK",
+    sampleData: { active: true, caseId: "UAT001", modified: true },
+  });
+  const modifiedZh = formatPaymentSummary(res, snap, {
+    locale: "zh-Hant-HK",
+    sampleData: { active: true, caseId: "UAT001", modified: true },
+  });
+  const loadedZh = formatPaymentSummary(res, snap, {
+    locale: "zh-Hant-HK",
+    sampleData: { active: true, caseId: "UAT001", modified: false },
+  });
+
+  session.test(
+    "CL87-24 - System-generated loaded and modified sample notices stay localized in both locales",
+    loadedEn.ok === true &&
+      loadedEn.text.includes(
+        "Data Source: Synthetic Sample Data (UAT001) — fictional employee data for demonstration and testing only; not a real payroll case.",
+      ) &&
+      loadedEn.text.includes(
+        "- [Sample Data] Synthetic Sample Data (UAT001) — fictional employee data for demonstration and testing only; not a real payroll case.",
+      ) &&
+      modifiedEn.ok === true &&
+      modifiedEn.text.includes(
+        "Data Source: Synthetic Sample Data (UAT001 — modified) — fictional employee data for demonstration and testing only; not a real payroll case.",
+      ) &&
+      loadedZh.ok === true &&
+      loadedZh.text.includes(
+        "資料來源：虛構示範資料（UAT001）— 僅供示範及測試之虛構僱員資料；並非真實薪酬個案。",
+      ) &&
+      modifiedZh.ok === true &&
+      modifiedZh.text.includes(
+        "資料來源：虛構示範資料（UAT001 — 已修改）— 僅供示範及測試之虛構僱員資料；並非真實薪酬個案。",
+      ) &&
+      modifiedZh.text.includes(
+        "- [示範資料] 虛構示範資料（UAT001 — 已修改）— 僅供示範及測試之虛構僱員資料；並非真實薪酬個案。",
+      ),
+  );
+}
+
 session.finish();

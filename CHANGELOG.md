@@ -2,7 +2,74 @@
 
 All notable changes to FinalPay HK are documented in this file. Versions below `v1.0.0` are development milestones and not production payroll releases.
 
-## [Unreleased] - 2026-12-17 (Stage 8.7.2 Accepted on `feature/i18n`)
+## [Unreleased] - 2026-12-17 (Stage 8.8.4 Acceptance & Git Checkpoint Preparation on `feature/i18n`)
+
+### Accepted
+- **Stage 8.8.1–8.8.3 Outcomes**: AUD-01–AUD-04, Q882-01–Q882-02 and X88-01–X88-05 accepted by the Product Owner (X88 source review accepted; local browser tests passed). Stage 8.8.4 acceptance and Git checkpoint preparation complete pending Product Owner checkpoint approval.
+- **Accepted Verification Results**: Node.js `461/461` (17 suites, independently verified); Chrome Headless `664/664` (31 suites, locally verified only; simulated Clipboard API; independent Chrome execution not completed); Runner Protocol `9/9` (independently verified); dictionaries `474` keys per locale with full key and `{placeholder}` parity; bilingual Manual UAT `40/40` (historical cumulative, not re-executed).
+
+### Changed
+- **Documentation Reconciliation Only**: Reconciled `README.md`, `CHANGELOG.md`, `docs/RELEASE_READINESS.md`, `docs/TEST_CASES.md`, `docs/I18N_REQUIREMENTS.md` and `docs/I18N_TRANSLATION_INVENTORY.md` with accepted Stage 8.8 status, latest test counts (17 Node suites; 31 Chrome browser pages / 664 tests), target-version positioning and retained limitations. Historical `v1.0.0` release records and Stage 8.8.1–8.8.3 development records preserved. No source code, test source, dictionary, dependency, scanner, feature, version bump or Stage 8.9 work.
+- **Checkpoint Preparation**: Exact proposed checkpoint file list and commit message prepared for Product Owner approval in the Stage 8.8.4 report; no commit, push, merge, rebase, tag or deployment performed. Target version `v1.1.0` noted for future approved release preparation; current version label remains `v1.0.0 Portfolio Release`.
+
+### Limitations Retained
+- Regex translation key scanner extraction limitations (not a full parser; does not strip comments; limited same-line dynamic pattern support; does not claim complete runtime translation coverage).
+- Automated browser tests use a simulated Clipboard API; real OS clipboard paste remains historical manual UAT evidence only.
+- Independent Chrome execution has not been completed (local Chrome Headless verification only).
+- Physical mobile/tablet testing and screen-reader testing remain outstanding.
+- Independent Hong Kong legal professional review remains outstanding.
+- Educational/portfolio prototype only; not production payroll software.
+
+### Testing
+- Full regression suites not re-run in Stage 8.8.4 because application and test sources remain unchanged; accepted results recorded above.
+- `git diff --check`: exit 0, no whitespace errors. No unintended application changes, temporary files or sensitive data identified.
+
+## [Unreleased] - 2026-12-17 (Stage 8.8.3 Cross-feature Regression Testing on `feature/i18n`)
+
+### Added
+- **`X88-01–X88-05` Cross-feature Browser Regression Suite**: Added `tests/i18n-cross-feature-ui.test.html` (registered in `tests/test-manifest.mjs` with expected IDs independent of test source) exercising the actual application iframe, form controls, live language switching and simulated Clipboard API. Synthetic `UAT001` independently expected outcomes: Completed Gross Final Payment `1,000 + 8,000 + 21,000 + 3,450 + 650 + 1,500 + 2,000 = HK$37,600.00`; `W012` (`probation-status: "unsure"`) Review Required with PILON/statutory/contractual leave held and Calculated Subtotal `1,000 + 8,000 + 1,500 + 2,000 = HK$12,500.00`.
+  - `X88-01`: Actual UI `UAT001` Completed `HK$37,600.00`, normal-event probation change to `unsure` clearing verification, UI re-verification, then `W012` Calculated Subtotal `HK$12,500.00` with held items, localized Employment Summary probation status and Copy eligibility.
+  - `X88-02`: Actual Copy Summary button output in English (`Probation Status: Unsure`, `Calculated Subtotal: HK$12,500.00`, Review Required, `W012` guidance, verified leaves, held lines, roll-up, incomplete note) and live switch to Traditional Chinese without recalculation (same Result Object identity, `inputRevision` and revision datasets, localized UI/warnings/worksheet/held-item reasons, cleared prior feedback, Copy eligible), then exact Chinese clipboard output (`試用期狀態：未能確定`, `已計算小計：HK$12,500.00`, localized warnings/held lines, unchanged `Commission`/`Bonus`, no incorrect gross-total representation).
+  - `X88-03`: Salary edit invalidates the old `W012` Result Object, disables Copy, clears obsolete feedback and adds no clipboard write on disabled-button click; restoring original synthetic inputs and probation `no`, re-verifying and recalculating recovers Completed Gross Final Payment `HK$37,600.00`, and Copy Summary succeeds in active `zh-Hant-HK`.
+  - `X88-04`: Actual UI distinguishes Completed (`HK$37,600.00` Gross), `W012` (`HK$12,500.00` subtotal with held items), `W011` (no eligible total, Copy disabled, direct click adds no write) and `ERR001` (blocking error, totals suppressed, Copy disabled, direct click adds no write) across `en-HK` / `zh-Hant-HK`, including live locale switching while `W011` or `ERR001` is displayed, with no stale totals or copyable prior summaries.
+  - `X88-05`: Material gaps only — Reset preserving active Chinese locale; loaded/modified `UAT001` sample markers; preservation across language switching of captured inputs, Other Payments rows/verification, checkboxes, review selects, progress, navigation/hash/active nav, expanded Calculation Details and Result Object/revision; zero network requests, storage/cookie mutations or added resource entries across calculation and switching. Existing coverage (`RWU86`, `DU85`, `UI84`, `CLU87`, `AT`, `SD`, `RI`, `CS`, `I18N`) is mapped in `docs/TEST_CASES.md` rather than duplicated.
+
+### Changed
+- **Resolved Deferred UI Integration Note**: Actual application copy-button workflow coverage for `probationStatus: "unsure"`, language switching, `W012` and clipboard output (deferred after Stage 8.8.2.1) is now provided by `X88-01–X88-03`.
+
+### Testing
+- Node.js regression: **461/461 passed** (17 suites, exit 0; no new Node tests).
+- Chrome Headless regression: **664/664 passed** (31 suites, exit 0; 659 baseline + `X88-01–X88-05`; local development environment only, Clipboard API simulated — independent Chrome verification not claimed).
+- Runner Protocol: **9/9 passed** (exit 0).
+- `git diff --check`: exit 0, no whitespace errors.
+- Dictionaries remain **474 keys per locale** with full key and `{placeholder}` parity.
+- **Limitations / Not performed**: No production defects reproduced; no production application, payroll, validation, legal, dictionary, dependency, scanner or expected-ID changes; no new manual UAT, physical mobile/tablet testing, screen-reader testing or independent Hong Kong legal review; no version bump, commit, push, merge, rebase, tag, deployment, or Stage 8.8.4/8.9 work. Version remains `v1.0.0 Portfolio Release`; not production payroll software.
+
+## [Unreleased] - 2026-12-17 (Stage 8.8.2.1 Guardrail Quality Improvements on `feature/i18n`)
+
+### Fixed
+- **AUD-01 — Copy Summary Probation `Unsure` Label**: Corrected `PROBATION_STATUS_KEYS.unsure` in `application/summary-formatter.js` from non-existent `common.unsure` to `common.choice.unsure`, so Copy Summary renders localized `Unsure` / `未能確定` instead of `—` while preserving `W012` Review Required status, Copy Summary eligibility, payment amounts and Calculated Subtotal semantics. Added `CL87-20–CL87-22` (Node.js and Chrome Headless). The independently established expected subtotal for `makeUat001()` remains **HK$12,500.00**; the Stage 8.8.1 audit's HK$10,500.00 figure used a separate fixture whose exact definition was not available for verification and is documented as a fixture difference.
+- **`Q882-01` — Actionable Key-Integrity Diagnostics**: `tests/i18n-key-integrity.test.js` now reports production scanner errors through the structured `report.errors` channel so the parent Node runner displays source file, line/column, invalid key, affected locale and dynamic-pattern details where applicable, alongside `Failed test: KI88-01.` and non-zero exit status. Added an isolated temporary-copy mutation test to `tests/runner-protocol.test.mjs` restoring `common.unsure` only in the temporary copy; no invalid key remains in the working tree.
+- **`Q882-02` — Orphan Keys Diagnostic Only**: Removed the `productionScan.orphans.length === 0` hard-failure condition from `KI88-09`; potentially unused keys remain diagnostic only. Synthetic orphan detection, dynamic-key coverage, defensive-key coverage, missing-reference failures and dictionary key/placeholder parity checks are preserved with no dictionary entries removed.
+
+### Added
+- **AUD-04 — Translation Key Integrity Guardrail**: Added dependency-free Node-only test suite `tests/i18n-key-integrity.test.js` (`KI88-01–KI88-09`) and regex scanner `tests/translation-key-scanner.mjs`, covering production HTML/JS key references, HTML attributes, mapping objects, structured metadata, official link labels and documented `validation.review.<prefix>.yes/.confirm` dynamic keys against both **474-key** dictionaries, with negative tests for missing keys such as `common.unsure`. Registered under `nodeOnlySuites`; not a browser suite. Limitation: regex-based extraction is not a full parser and does not prove 100% dynamic-key coverage.
+- **AUD-02 Regression Coverage**: Added `CL87-23` and `CL87-24` confirming intentional defensive sample-notice behaviour (caller-provided notice without `caseId` preserved verbatim, localized missing/blank defaults, normal UI-generated notices localized) with `CL87-18` retained.
+
+### Changed
+- **AUD-03 Documentation Reconciliation**: Marked historical Stage 8.2.2 inventory/proposed key names as historical, identified current dictionaries as the authoritative implemented 474-key set, corrected pre-checkpoint status references, and recorded Stage 8.8.1 findings and Stage 8.8.2 resolutions in `docs/I18N_TRANSLATION_INVENTORY.md`, `docs/I18N_REQUIREMENTS.md`, `docs/TEST_CASES.md`, and `CHANGELOG.md`.
+
+### Testing
+- Node.js regression: **461/461 passed** (17 suites, exit 0; 447 baseline + 5 `CL87-20–CL87-24` + 9 `KI88-01–KI88-09`).
+- Chrome Headless regression: **659/659 passed** (30 suites, exit 0; 654 baseline + 5 `CL87-20–CL87-24`; local development environment only, Clipboard API simulated — independent Chrome verification not claimed).
+- Runner Protocol: **9/9 passed** (exit 0; 8 baseline + 1 isolated `common.unsure` mutation diagnostic test).
+- `git diff --check`: exit 0, no whitespace errors.
+- Dictionaries remain **474 keys per locale** with full key and `{placeholder}` parity; no new manual UAT performed. Scanner limitations remain (regex extractor, not a full parser; does not claim complete runtime translation coverage). No commit, push, merge, rebase, tag, deployment, version bump, or Stage 8.8.3 work.
+
+### Deferred to Stage 8.8.3
+- Full application copy-button workflow UI integration coverage for `probationStatus: "unsure"`, language switching, `W012` and clipboard output. `CL87-20–CL87-24` currently exercise the summary formatter in Node and Chrome only.
+
+## [Unreleased — Stage 8.7.2 Record] - 2026-12-17 (Stage 8.7.2 Accepted on `feature/i18n`)
 
 ### Added
 - **Stage 8.7 — HR Guidance, Copy Summary & Official Links Localization**: Bilingual `en-HK` / `zh-Hant-HK` HR Guidance review, full `Copy Payment Summary` plain-text output, localized Clipboard status feedback, and 9 verified locale-specific official reference links (`i18n/official-links.js`, `ui/dom-i18n.js`). Final dictionaries contain **474 keys per locale** with full key and `{placeholder}` parameter parity.

@@ -29,7 +29,7 @@ const TERMINATION_REASON_KEYS = Object.freeze({
 const PROBATION_STATUS_KEYS = Object.freeze({
   yes: "employment.probation.yes",
   no: "employment.probation.no",
-  unsure: "common.unsure",
+  unsure: "common.choice.unsure",
 });
 
 const LINE_STATUS_KEYS = Object.freeze({

@@ -3,7 +3,7 @@
 > **Current Version**: `v1.0.0 Portfolio Release` (Stage 7.1 Release Preparation)
 > **Positioning**: **Educational and portfolio demonstration only. Not a production payroll system.**
 >
-> **Stage 8.7.2 Status Note (`feature/i18n`, 2026-12-17)**: Bilingual localization (Stages 8.4–8.7.2) is accepted on `feature/i18n` pending Git checkpoint preparation. Latest local automated results: Node.js `447/447`, Chrome Headless `654/654` (local development environment; simulated Clipboard API), Runner Protocol `8/8`; dictionaries `474` keys per locale with parity. This Stage 6.6 readiness review remains the `v1.0.0` baseline record. Physical mobile/tablet testing, screen-reader testing, independent Hong Kong legal professional review, and Stage 8.8 remain outstanding.
+> **Stage 8.8.4 Status Note (`feature/i18n`, 2026-12-17)**: Bilingual localization Stages 8.4–8.8.3 are accepted on `feature/i18n` (AUD-01–AUD-04, Q882-01–Q882-02, X88-01–X88-05); Stage 8.8.4 acceptance and Git checkpoint preparation are complete pending Product Owner checkpoint approval. Latest accepted results: Node.js `461/461` (17 suites, independently verified), Chrome Headless `664/664` (31 suites, locally verified only; simulated Clipboard API; independent Chrome execution not completed), Runner Protocol `9/9` (independently verified); dictionaries `474` keys per locale with full key and `{placeholder}` parity; bilingual Manual UAT `40/40` (historical cumulative; no new manual UAT). Current version remains `v1.0.0 Portfolio Release`; target `v1.1.0` version bump has not been applied. Sections 1–6 below preserve the Stage 6.6 `v1.0.0` baseline record and historical test counts; current acceptance status, limitations and checkpoint details are recorded here and in Section 7.
 
 ## 1. Feature Completion & Deferral Matrix (`F001–F024`)
 
@@ -72,3 +72,34 @@ When the Product Owner chooses to deploy FinalPay HK to a static host (e.g. GitH
 5. **Privacy & Security Hygiene**: Zero backend, zero cookies, zero `localStorage`/`sessionStorage`, zero tracking, and zero external auto-loaded scripts/styles/images. Recommend configuring static host headers (`Content-Security-Policy: default-src 'self'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`) if supported by the host.
 6. **Public Visibility of `tests/` & `docs/`**: All test fixtures use synthetic fictional data only (zero PII). If deploying directly from the repository root, note that `tests/*.html` will be publicly accessible unless excluded by deployment config—verify no real employee data is ever committed.
 7. **Browser Caching**: After future updates, static CDNs may cache `.js`/`.css` assets briefly; verify fresh reload after deployment.
+
+## 7. Stage 8.8.4 Acceptance & Git Checkpoint Preparation Record (`feature/i18n`, 2026-12-17)
+
+### Accepted Scope & Verification
+- **Accepted outcomes**: AUD-01–AUD-04, Q882-01–Q882-02 and X88-01–X88-05 accepted by the Product Owner (X88 source review accepted; local browser tests passed). Stage 8.8.4 acceptance and Git checkpoint preparation complete pending Product Owner checkpoint approval.
+- **Node.js**: `461/461` passed (17 suites), independently verified.
+- **Chrome Headless**: `664/664` passed (31 suites), locally verified only; simulated Clipboard API; independent Chrome execution not completed.
+- **Runner Protocol**: `9/9` passed, independently verified.
+- **Dictionary parity**: `474` keys per locale with full key and `{placeholder}` parity.
+- **Bilingual Manual UAT**: `40/40` historical cumulative; no new manual UAT performed in Stage 8.8.4.
+- **Version / Git**: current version remains `v1.0.0 Portfolio Release`; target `v1.1.0` has not been applied; no commit, push, merge, rebase, tag or deployment performed.
+
+### Stage 8.8.3 Coverage Added Before Checkpoint
+- Added `tests/i18n-cross-feature-ui.test.html` (`X88-01–X88-05`), registered in `tests/test-manifest.mjs`, covering the actual UI workflow for synthetic `UAT001`, `probationStatus: "unsure"` / `W012` Calculated Subtotal `HK$12,500.00`, bilingual Copy Summary and live language switching without recalculation/revision change, salary-edit invalidation and recovery to Completed Gross Final Payment `HK$37,600.00`, `Completed`/`W012`/`W011`/`ERR001` distinction, and material-gap preservation/privacy checks.
+- Full test design, independent expected values and existing coverage mapping are recorded in [TEST_CASES.md](TEST_CASES.md) and [CHANGELOG.md](../CHANGELOG.md).
+
+### Documentation & Checkpoint Reconciliation
+- Reconciled `README.md` (i18n status, 17 Node suites, 31 browser pages, limitations), `CHANGELOG.md`, `docs/TEST_CASES.md`, `docs/I18N_REQUIREMENTS.md`, `docs/I18N_TRANSLATION_INVENTORY.md` and this readiness record.
+- Historical `v1.0.0` release records (including CHANGELOG `[1.0.0]` and Sections 1–6 above) preserved unchanged.
+- No application source or test source changes in Stage 8.8.4; only the previously accepted AUD-01 `application/summary-formatter.js` change and accepted Stage 8.8 test/documentation changes remain in the working tree. No temporary files or sensitive data identified.
+- `git diff --check`: exit 0, no whitespace errors. Full regression suites not re-run because application and test sources remain unchanged.
+- Proposed checkpoint file list and exact commit message (`fix(i18n): correct probation summary and strengthen bilingual regression coverage`) prepared for Product Owner approval in the Stage 8.8.4 report; no Git checkpoint action performed.
+
+### Remaining Limitations (Retained)
+1. **Regex Scanner Extraction Limitations**: `tests/translation-key-scanner.mjs` is a regex-based extractor, not a full JavaScript/HTML parser; it does not strip comments, recognizes same-line quoted dotted literals and the documented dynamic review pattern only, and does not prove complete runtime translation coverage.
+2. **Simulated Clipboard API**: Automated browser tests simulate `navigator.clipboard`; real OS system clipboard paste remains historical manual UAT evidence only.
+3. **Independent Chrome Execution**: Chrome suites are locally verified only (Chrome Headless); independent execution in Chrome has not been completed.
+4. **Physical Mobile/Tablet Testing**: Outstanding (native touch keyboards and physical viewport ergonomics not tested).
+5. **Screen-Reader Testing**: Outstanding (live VoiceOver / NVDA testing not performed).
+6. **Independent Hong Kong Legal Review**: Outstanding (Cap. 57 / Cap. 608 / Cap. 485 / Cap. 112 and related statutory interpretation/eligibility confirmation remain pending qualified legal review).
+7. **Production Positioning**: Educational and portfolio demonstration only; not a production payroll system.
