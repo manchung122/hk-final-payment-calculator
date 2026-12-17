@@ -1,0 +1,160 @@
+# Internationalization (i18n) Requirements & Architecture Plan
+
+> **Branch**: `feature/i18n` (branched from `main` / `v1.0.0` at `96b6b45`)
+> **Status**: Stage 8.3 Core Infrastructure Implemented (`i18n/` + unit tests only; production UI integration, calculation modules, validation policies, and Business Rules untouched)
+
+## 1. Objective
+
+Add bilingual **English (`en-HK`)** and **Hong Kong Traditional Chinese (`zh-Hant-HK`)** interface support to FinalPay HK while preserving 100% of existing calculation formulas, validation policies, internal controls, offline capability, privacy guarantees, and automated regression compatibility.
+
+## 2. Language Policy
+
+| Rule | Specification |
+|---|---|
+| **Supported Locales** | `en-HK` (English — Hong Kong) and `zh-Hant-HK` (Traditional Chinese — Hong Kong). |
+| **Initial Language Detection** | Automatically detect browser language preferences on page load using `navigator.languages` (ordered array) and `navigator.language` (single fallback property). |
+| **Selection Order** | Iterate through browser preferences in order and select the **first supported language preference**. |
+| **Chinese Variant Mapping** | All Chinese language variants (e.g. `zh`, `zh-HK`, `zh-Hant`, `zh-Hant-HK`, `zh-TW`, `zh-MO`, `zh-CN`, `zh-SG`, `zh-Hans`) map to **`zh-Hant-HK`**. |
+| **English Variant Mapping** | All English language variants (e.g. `en`, `en-HK`, `en-GB`, `en-US`, `en-AU`, `en-CA`) map to **`en-HK`**. |
+| **Unsupported Fallthrough** | Unsupported language tags (e.g. `fr`, `ja`, `ko`) are skipped and fall through to the next browser language preference in `navigator.languages`. |
+| **Fallback Language** | **`en-HK`** is the fallback language when no supported preference is found (or when browser language APIs are unavailable/empty). English is the **fallback language**, NOT an unconditional default language. |
+| **Manual Session Override** | Manual language selection in the UI overrides automatic browser detection for the **current session only**. |
+| **Reset Form Behaviour** | `Reset Form` **preserves** the currently active language (does not reset the UI language). |
+| **Page Reload Behaviour** | Reloading the page re-runs automatic browser language detection from `navigator.languages` / `navigator.language`. |
+| **Zero Persistent Storage** | Language preference MUST NOT be persisted to `localStorage`, `sessionStorage`, cookies, or any external server. |
+
+## 3. Scope & Non-Negotiable Guardrails
+
+### In Scope
+- Accessible language switcher in the Application Header (`EN` / `繁體中文`), disabled during `copyInFlight`.
+- Full translation of all application-controlled user-facing text: static HTML (`index.html`), dynamic UI (`ui/`), application validation/result/summary messages (`application/`), user-facing domain errors propagated through `error.message` (including errors originating in `modules/`), and informational date-helper text (`modules/date-utils.js`).
+- `document.documentElement.lang` synchronization (`en-HK` ↔ `zh-Hant-HK`) and localized `aria-label`, `title`, `placeholder`, and `<title>`.
+- Localized `Copy Payment Summary` plain-text output matching the active UI locale.
+- Preserving equivalent legal meaning across all disclaimers, `W005` MPF notice, payment-deadline reminder, `S6-M04` timeout notice, `F018` HR Guidance, and `F021` Synthetic Sample Data markers.
+- Locale-specific official Hong Kong reference links (`F019`) **only where official Traditional Chinese URLs are verified** (never invent or guess URLs; retain verified English official URLs with clear locale note where no verified TC URL is confirmed).
+
+### Out of Scope / Strict Guardrails
+- **Zero changes to calculation formulas or rounding**: `modules/money.js`, `salary.js`, `notice.js`, `annual-leave.js`, `other-payments.js`, `final-payment.js` arithmetic and Round Half Up policy remain untouched.
+- **Zero changes to internal identifiers or codes**: DOM `id`/`value` attributes (`"resignation"`, `"fixed-30"`, `"unsure"`, `"yes"`, `"no"`), Result Object status keys (`"completed"`, `"reviewRequired"`, `"error"`, `"calculated"`, `"notApplicable"`), and codes (`W001–W018`, `ERR001–ERR004`, `ERR_STALE_REVISION`, `ERR_TECHNICAL`) MUST remain canonical and language-independent.
+- **Zero third-party libraries, external APIs, tracking, or persistent storage**: Pure native ES Modules (`i18n/`), 100% offline-capable.
+- **No automatic legal eligibility inference**: Translated HR Guidance (`F018`) remains strictly informational.
+
+## 4. Architecture Design
+
+1. **Dedicated `i18n/` Module Layer**:
+   - `i18n/en-hk.js` — Canonical `en-HK` message dictionary.
+   - `i18n/zh-hant-hk.js` — `zh-Hant-HK` message dictionary (100% key and interpolation-parameter parity with `en-hk.js`).
+   - `i18n/index.js` — Locale detection (`detectBrowserLocale`), session state (`getLocale`, `setLocale`), and `t(key, params)` with safe placeholder interpolation and fallback to `en-HK`.
+2. **Safe DOM Translation (`textContent` & Attribute Setters Only)**:
+   - Static HTML elements tagged with `data-i18n`, `data-i18n-placeholder`, `data-i18n-aria-label`, or `data-i18n-title`.
+   - Never use `innerHTML` for translated text; preserve XSS safety on user-entered fields (`Custom calculation basis`, Other Payments descriptions).
+3. **Result & State Integrity on Language Switch**:
+   - Switching language MUST preserve:
+     - Active navigation section (`window.location.hash` / visible `.form-section`).
+     - Expanded/collapsed state of `Calculation Details` (`<details>` elements) and `HR Guidance` disclosures.
+     - Verification Progress count and per-section sidebar status indicators (`confirmed` / `review` / `error`).
+     - Synthetic Sample Data (`F021`) active marker and `modified` state (keeping Sample Data row descriptions `"Commission"` and `"Bonus"` unchanged as synthetic user-entered values).
+     - Current valid Result Object and Copy Summary eligibility (without recalculation or invalidation).
+     - All user-entered text, dynamic Other Payments rows, verification checkboxes, Review Checklist answers, original numeric/date values, and `inputRevision`.
+   - Switching language MUST clear obsolete Copy Summary status feedback (`#copy-status`) and manual-copy fallback text (`#manual-copy-text` / `#manual-copy-container`), **without** invalidating the calculation result or disabling Copy eligibility. The next `Copy Payment Summary` operation MUST format plain text in the newly active locale.
+   - Switching language MUST re-render the current Result Object, live reference banners, Verification Progress text, sidebar status tooltips, and Sample Data banner in the active locale.
+   - Language switcher MUST be locked during `copyInFlight` (`ui/copy-summary.js`).
+4. **Domain Error Propagation**:
+   - Pure calculation modules (`modules/`) may throw user-facing `RangeError` or `SalaryOverpaymentError` whose `error.message` is caught in `application/` and surfaced to users. Application-layer handlers MUST map these domain errors via structured error classes/keys to localized `t(...)` messages rather than leaking untranslated English strings in `zh-Hant-HK` mode.
+
+## 5. Official Hong Kong Terminology Glossary (Draft for Product Owner Approval)
+
+| English Term (`en-HK`) | Proposed `zh-Hant-HK` Term | Official Reference Basis |
+|---|---|---|
+| Employment Ordinance (Cap. 57) | 《僱傭條例》（第 57 章） | Hong Kong e-Legislation / Labour Dept |
+| Continuous Contract | 連續性合約 | Labour Dept (`cap57b_whole.htm`) |
+| Payment in Lieu of Notice (PILON) | 代通知金 | Labour Dept (`cap57i_whole.htm`) |
+| Average Monthly / Daily Wages | 每月／每日平均工資 | Labour Dept (`avgMonthSalaryCalculator.htm`) |
+| Disregarding Provisions | 不予計算在內的期間及工資（剔除規定） | Labour Dept (`avgMonthSalaryCalculator.htm`) |
+| Normally Payable Days | 通常須付給僱員工資的日數 | Labour Dept (`cap57i_whole.htm`) |
+| Statutory Annual Leave | 法定年假 | Labour Dept (`cap57d_whole.htm`) |
+| Additional Contractual Annual Leave | 額外合約年假 | HR / Contract Policy |
+| Severance Payment (SP) | 遣散費 | Labour Dept (`op.labour.gov.hk`) |
+| Long Service Payment (LSP) | 長期服務金 | Labour Dept (`op.labour.gov.hk`) |
+| End-of-Year Payment | 年終酬金 | Labour Dept (Cap. 57 Part IIA) |
+| MPF Relevant Income | 強積金有關入息 | MPFA |
+| Gross Final Payment | 離職應付款項總額（扣減前） | Application Control (`BR035`, `BR043`) |
+| Calculated Subtotal | 已計算小計 | Application Control (`BR036`) |
+| Letter of Release | 同意釋款書 | IRD (`ere_obl.htm`) |
+
+## 6. Acceptance Criteria (`I18N-AC01`–`I18N-AC20`)
+
+| ID | Criterion |
+|---|---|
+| `I18N-AC01` | **Automatic browser language detection**: Initial load detects browser preferences from `navigator.languages` and `navigator.language`, selecting the first supported preference and skipping unsupported tags. |
+| `I18N-AC01a` | **Chinese locale mapping**: All Chinese browser language variants (`zh`, `zh-HK`, `zh-TW`, `zh-CN`, `zh-Hans`, `zh-Hant`, etc.) map to `zh-Hant-HK`. |
+| `I18N-AC01b` | **English fallback**: All English browser language variants map to `en-HK`; unsupported or unavailable browser preferences fall back to `en-HK`. |
+| `I18N-AC01c` | **Manual language override**: Manual language selection overrides automatic detection for the current session; page reload re-runs browser detection without persistent storage. |
+| `I18N-AC02` | **Bidirectional language switching**: Switching `en-HK` → `zh-Hant-HK` → `en-HK` works cleanly across all sections and states without visual or state regressions. |
+| `I18N-AC03` | **Dictionary key and interpolation parameter parity**: `en-hk.js` and `zh-hant-hk.js` have 100% identical key sets and matching `{placeholder}` parameter names (verified by automated test); zero raw keys leaked to UI. |
+| `I18N-AC04` | **Complete application-controlled UI translation**: All static HTML, dynamic UI labels, validation errors, domain `error.message` strings, reference banners, dialogs, and technical error fallbacks render in the active locale. |
+| `I18N-AC05` | **Input and dynamic payment row preservation**: Switching language preserves all entered field values and all dynamic Other Payments rows (descriptions, amounts, row count) without loss or duplication. |
+| `I18N-AC06` | **Verification and review state preservation**: Switching language preserves all verification checkboxes, per-row verification checks, and all 7 Review Checklist answers. |
+| `I18N-AC07` | **Unchanged `inputRevision`, state preservation and no recalculation**: Switching language does NOT increment `inputRevision`, does NOT trigger recalculation, preserves active navigation section, expanded/collapsed `<details>`, verification progress, Sample Data marker/modified state, current Result Object and Copy eligibility, and clears obsolete `#copy-status` and manual-copy fallback text so the next Copy uses the active locale. |
+| `I18N-AC08` | **UAT001 numeric equivalence**: UAT001 produces `Completed` and `Gross Final Payment HK$37,600.00` (with identical leaf breakdown amounts) in both `en-HK` and `zh-Hant-HK`. |
+| `I18N-AC09` | **Gross, Subtotal, Error, Null and Zero semantics**: `Gross Final Payment`, `Calculated Subtotal`, `Error` total suppression, `null` (`—`, never `HK$0.00`), verified `HK$0.00`, and `Not Applicable` remain semantically distinct in both languages. |
+| `I18N-AC10` | **Stable warning codes, severity and review scopes**: Warning/error codes (`W001–W018`, `ERR001–ERR004`, `ERR_STALE_REVISION`, `ERR_TECHNICAL`), severities, and review scopes (`entitlement`, `deduction`, `paymentRelease`, `informational`) remain identical across locales. |
+| `I18N-AC11` | **Localized formulas, calculation steps and Worksheet**: Calculation Details and Final Payment Worksheet render localized formula descriptions, input labels, steps, reference periods, and column headers safely via `textContent`. |
+| `I18N-AC12` | **Localized Copy Summary with warnings and disclaimers**: `Copy Payment Summary` generates plain text in the active locale containing status, Gross/Subtotal label, leaf breakdown, Warning IDs, `W005`, deadline reminder, sample marker (when active), and Reference Only Disclaimer. |
+| `I18N-AC13` | **Clipboard lock, timeout, fallback and stale-result protection**: `copyInFlight` disables the language switcher alongside form actions, timeout/fallback messages localize cleanly, `S6-M04` non-cancellation notice is preserved, and stale results remain non-copyable. |
+| `I18N-AC14` | **Equivalent legal disclaimer and HR Guidance meanings**: All `F018` HR Guidance notes, Out-of-Scope prohibitions, average-wages informational disclaimers, and Reference Only Disclaimers preserve accurate, equivalent meaning in both locales without implying legal certification. |
+| `I18N-AC15` | **Safe locale-specific official reference links where verified**: `F019` official links display localized labels, use verified locale-specific official URLs where confirmed, retain `target="_blank" rel="noopener noreferrer"`, and never transmit form data. |
+| `I18N-AC16` | **Reset and Sample Data controls**: `Reset Form` clears data/sample marker while **preserving the current language**; `Load Sample Data (UAT001)` displays localized overwrite confirm and persistent Synthetic Sample Data banner until Reset. |
+| `I18N-AC17` | **Responsive testing across six viewports in both languages**: Zero horizontal overflow, zero button overlap, and readable layout verified across `1920×1080`, `1440×900`, `1280×800`, `768×1024`, `390×844`, and `320×568` in both `en-HK` and `zh-Hant-HK`. |
+| `I18N-AC18` | **HTML `lang` and accessibility localization**: `html[lang]` updates (`en-HK` ↔ `zh-Hant-HK`), and `aria-label`, `title`, `placeholder`, `<title>`, and focus indicators remain accessible in both languages. |
+| `I18N-AC19` | **Zero external API, tracking and persistent storage**: Language detection and switching make zero outbound network requests and zero `localStorage`/`sessionStorage`/cookie writes. |
+| `I18N-AC20` | **Full existing regression and new i18n tests**: All existing regression tests (361 Node + 508 Chrome + 8 Protocol) continue to pass alongside new i18n unit, browser E2E, and parity tests registered in `tests/test-manifest.mjs`. |
+
+## 7. Stage 8.3 — Core Architecture Implementation Record
+
+### 7.1 Core Module Responsibilities
+
+| Module | Responsibility |
+|---|---|
+| `i18n/index.js` | Browser locale detection (`detectBrowserLocale`), canonical locale validation (`isSupportedLocale`), in-memory session locale state (`getLocale`, `setLocale`), pure translation & single-pass interpolation (`t`), and isolated instance factory (`createI18n`). Zero DOM access, zero network calls, zero persistent storage. |
+| `i18n/en-hk.js` | Frozen (`Object.freeze`) canonical English (Hong Kong) dictionary (`enHK`) serving as both the `en-HK` message source and the fallback dictionary. Stage 8.3 holds an initial representative subset (18 keys covering common labels, calculation statuses, and parameterized messages). |
+| `i18n/zh-hant-hk.js` | Frozen (`Object.freeze`) Hong Kong Traditional Chinese dictionary (`zhHantHK`) maintaining 100% key and `{placeholder}` parameter parity with `enHK`, using approved Section 5 terminology. |
+
+### 7.2 Public Function Contracts (`i18n/index.js`)
+
+| Export | Signature / Value | Contract |
+|---|---|---|
+| `FALLBACK_LOCALE` | `"en-HK"` | Canonical fallback locale when no supported browser preference matches or when a key is absent in the active dictionary. |
+| `SUPPORTED_LOCALES` | `Object.freeze(["en-HK", "zh-Hant-HK"])` | Canonical supported locale identifiers. |
+| `MISSING_TRANSLATION_FALLBACK` | `"—"` | Safe, deterministic display fallback returned when a key or interpolation parameter is missing; prevents raw key or raw `{placeholder}` leakage. |
+| `isSupportedLocale(locale)` | `(unknown) => boolean` | Returns `true` only for exact canonical values `"en-HK"` or `"zh-Hant-HK"`. |
+| `detectBrowserLocale(preferences?)` | `(string \| string[] \| { languages?, language? } \| null) => "en-HK" \| "zh-Hant-HK"` | Evaluates ordered language candidates (accepting testable inputs or safely reading `globalThis.navigator.languages` then `navigator.language`). Maps all valid `zh*` tags to `"zh-Hant-HK"`, all valid `en*` tags to `"en-HK"`, skips unsupported/malformed tags, and falls back to `"en-HK"`. |
+| `getLocale()` | `() => "en-HK" \| "zh-Hant-HK"` | Returns the active canonical locale stored strictly in memory. |
+| `setLocale(locale)` | `(unknown) => boolean` | Accepts canonical supported locales only; updates in-memory locale and returns `true`. Rejects unsupported/invalid values deterministically by leaving active locale unchanged and returning `false`. Never writes to `localStorage`, `sessionStorage`, or cookies. |
+| `t(key, params?)` | `(string, Record<string, unknown>?) => string` | Resolves `key` via `Object.hasOwn` in the active dictionary, falling back to `en-HK`, then applies single-pass `{name}` interpolation without code evaluation or DOM/state side effects. |
+| `createI18n(options?)` | `({ dictionaries?, initialLocale? }?) => { getLocale, setLocale, t }` | Creates an isolated in-memory i18n instance for deterministic testing (including partial-dictionary fallback tests) without mutating shared module state. |
+
+### 7.3 Fallback, Missing-Key & Missing-Parameter Behaviour
+
+- **Locale fallback**: When `preferences` is omitted, empty, malformed, throws on navigator getter access, or contains only unsupported tags (e.g. `fr-FR`, `ja-JP`), `detectBrowserLocale()` returns `"en-HK"`.
+- **Dictionary fallback**: When the active locale is `"zh-Hant-HK"` and a key is absent from `zhHantHK`, `t()` resolves the key from `enHK` (`FALLBACK_LOCALE`).
+- **Missing or invalid keys**: Non-string, empty, unknown, or prototype-chain keys (`toString`, `constructor`, `__proto__`, `valueOf`) return `MISSING_TRANSLATION_FALLBACK` (`"—"`). Raw translation keys are never returned to users.
+- **Missing or invalid parameters**: Omitted `params`, non-object `params`, missing own property, `undefined`, `null`, `NaN`, or prototype-only properties resolve to `"—"` rather than exposing raw `{param}` tokens.
+- **Zero & empty-string preservation**: Numeric `0` and empty string `""` are preserved verbatim (`"0"`, `""`) and never treated as missing.
+- **Single-pass non-executing interpolation**: `template.replace(/\{([a-zA-Z0-9_]+)\}/g, ...)` replaces placeholders in one pass so interpolated values containing `{other}`, `${1+1}`, or `<script>` are returned literally without re-interpolation or execution.
+
+### 7.4 Dictionary Key Naming Conventions
+
+- Dot-separated `camelCase` namespace hierarchy: `<domain>.<subGroup>.<item>` (validated by `/^[a-z][a-zA-Z0-9]*(\.[a-z][a-zA-Z0-9]*)+$/` in `I18N22`).
+- Examples: `common.choice.yes`, `action.calculateFinalPayment`, `summary.grossFinalPayment`, `status.reviewRequired`, `progress.sectionsConfirmed`, `otherPayments.duplicate.pending`, `sample.banner.loaded`.
+- Both dictionaries must stay flat `Object.freeze({ ... })` maps with 100% key parity and 100% `{placeholder}` parameter parity, verified automatically in `I18N20–I18N21`.
+
+### 7.5 Stage 8.3 Test Coverage & Remaining Work
+
+- **New i18n unit suite**: `tests/i18n.test.js` and `tests/i18n.test.html` (`I18N01–I18N24`, registered in `tests/test-manifest.mjs` under `sharedSuites` so both Node.js and Chrome Headless execute all 24 checks).
+- **Remaining implementation work (Stage 8.4+)**:
+  1. Expand `i18n/en-hk.js` and `i18n/zh-hant-hk.js` incrementally across all 409 proposed keys from `docs/I18N_TRANSLATION_INVENTORY.md`.
+  2. Integrate the accessible header language switcher (`EN` / `繁體中文`), `html[lang]` sync, static `data-i18n*` DOM binding, `copyInFlight` lock, and state-preserving live re-rendering in `app.js` and `ui/`.
+  3. Localize application validation, Result Builder, domain errors (`modules/`), average wages reference guidance, and Copy Payment Summary formatter.
+  4. Verify locale-specific official reference links (`F019`) against official Hong Kong government URLs (`I18N-AC15`).
+  5. Execute bilingual E2E acceptance tests and 6-viewport responsive visual inspection (`I18N-AC17`).
