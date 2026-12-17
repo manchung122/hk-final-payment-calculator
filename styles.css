@@ -148,6 +148,11 @@ select {
   outline-offset: 2px;
 }
 
+#error-summary:focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: 2px;
+}
+
 .lang-btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
@@ -254,10 +259,14 @@ select {
   color: var(--color-error);
 }
 
-.sidebar nav a:hover,
-.sidebar nav a.active {
+.sidebar nav a:hover {
   background: #e8effb;
   color: var(--color-accent);
+}
+
+.sidebar nav a.active {
+  background: #e8effb;
+  color: #1d4ed8;
 }
 
 .progress-section {
@@ -501,7 +510,7 @@ button:disabled {
   padding: 3px 8px;
   border-radius: 999px;
   background: #f1f5f9;
-  color: var(--color-muted);
+  color: #475569;
   margin-bottom: 8px;
 }
 
@@ -567,7 +576,7 @@ button:disabled {
 }
 
 .status-neutral {
-  color: var(--color-muted);
+  color: #475569;
 }
 
 .detail-item-block {
@@ -721,6 +730,10 @@ details p {
   color: var(--color-accent);
 }
 
+.table-scroll-hint.is-visible {
+  display: block;
+}
+
 .table-container {
   overflow-x: auto;
   margin-bottom: 20px;
@@ -780,6 +793,7 @@ details p {
 
 .app-footer p {
   margin-bottom: 4px;
+  color: #475569;
 }
 
 /* ========================================
@@ -855,10 +869,6 @@ details p {
 
   .form-actions button {
     width: 100%;
-  }
-
-  .table-scroll-hint {
-    display: block;
   }
 
   #employment-summary {

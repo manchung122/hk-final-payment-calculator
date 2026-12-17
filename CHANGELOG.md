@@ -2,27 +2,43 @@
 
 All notable changes to FinalPay HK are documented in this file. Versions below `v1.0.0` are development milestones and not production payroll releases.
 
+## [Unreleased] - 2026-12-17 (Stage 8.9.4 Acceptance & Git Checkpoint Preparation on `feature/i18n`)
+
+### Accepted
+- **Stage 8.9 Targeted UX Corrections (UX89-01–UX89-05)**: Accepted by the Product Owner — worksheet scroll hint, colour contrast corrections, blocking error summary gating, language button accessibility, and native date input browser/OS locale dependency note.
+- **Stage 8.9.2 Refinements (Q892-01–Q892-03)**: Accepted — `refreshDynamicPresentationForLocale()` now refreshes the blocking error summary on locale switch without recalculation/focus stealing/revision change; `refreshWorksheetScrollHint()` invoked after every locale refresh; unique per-issue error item IDs with `aria-describedby` field associations preserving pre-existing help-text tokens; `#error-summary` visible `:focus-visible` outline.
+- **Verification Results**: Node.js `472/472` (18 suites, independently verified); Chrome Headless `671/671` (32 suites, verified on Product Owner's Mac including `UX89B-01–UX89B-07`; independent Chrome execution not completed in this Kilo environment); Runner Protocol `9/9` (independently verified); dictionaries `474` keys per locale with full key and `{placeholder}` parity; bilingual Manual UAT `48/48` cumulative (including UAT89-01–UAT89-08 accepted); responsive viewport-locale matrix `14/14` accepted.
+- **Current version**: remains `v1.0.0 Portfolio Release`; target `v1.1.0` has not been applied; no commit, push, merge, rebase, tag or deployment performed.
+
 ## [Unreleased] - 2026-12-17 (Stage 8.8.4 Acceptance & Git Checkpoint Preparation on `feature/i18n`)
 
 ### Accepted
 - **Stage 8.8.1–8.8.3 Outcomes**: AUD-01–AUD-04, Q882-01–Q882-02 and X88-01–X88-05 accepted by the Product Owner (X88 source review accepted; local browser tests passed). Stage 8.8.4 acceptance and Git checkpoint preparation complete pending Product Owner checkpoint approval.
 - **Accepted Verification Results**: Node.js `461/461` (17 suites, independently verified); Chrome Headless `664/664` (31 suites, locally verified only; simulated Clipboard API; independent Chrome execution not completed); Runner Protocol `9/9` (independently verified); dictionaries `474` keys per locale with full key and `{placeholder}` parity; bilingual Manual UAT `40/40` (historical cumulative, not re-executed).
 
-### Changed
-- **Documentation Reconciliation Only**: Reconciled `README.md`, `CHANGELOG.md`, `docs/RELEASE_READINESS.md`, `docs/TEST_CASES.md`, `docs/I18N_REQUIREMENTS.md` and `docs/I18N_TRANSLATION_INVENTORY.md` with accepted Stage 8.8 status, latest test counts (17 Node suites; 31 Chrome browser pages / 664 tests), target-version positioning and retained limitations. Historical `v1.0.0` release records and Stage 8.8.1–8.8.3 development records preserved. No source code, test source, dictionary, dependency, scanner, feature, version bump or Stage 8.9 work.
-- **Checkpoint Preparation**: Exact proposed checkpoint file list and commit message prepared for Product Owner approval in the Stage 8.8.4 report; no commit, push, merge, rebase, tag or deployment performed. Target version `v1.1.0` noted for future approved release preparation; current version label remains `v1.0.0 Portfolio Release`.
+## [Unreleased] - 2026-12-17 (Stage 8.9.2 Targeted UX Corrections on `feature/i18n`)
 
-### Limitations Retained
-- Regex translation key scanner extraction limitations (not a full parser; does not strip comments; limited same-line dynamic pattern support; does not claim complete runtime translation coverage).
-- Automated browser tests use a simulated Clipboard API; real OS clipboard paste remains historical manual UAT evidence only.
-- Independent Chrome execution has not been completed (local Chrome Headless verification only).
-- Physical mobile/tablet testing and screen-reader testing remain outstanding.
-- Independent Hong Kong legal professional review remains outstanding.
-- Educational/portfolio prototype only; not production payroll software.
+### Added
+- **UX89-01 — Worksheet scroll hint**: New `ui/worksheet-scroll-hint.js` exports `refreshWorksheetScrollHint()` detecting `table.scrollWidth > container.clientWidth` and toggling `.table-scroll-hint.is-visible`. Wired into `app.js` on init, `resize`, `hashchange`, and after each result render. CSS `.table-scroll-hint.is-visible { display: block }`; mobile-only hint override removed.
+- **UX89-03 — Blocking error summary**: `ui/result-renderer.js` exports `getBlockingIssues(result)` (filters `severity === "error"`, excludes `W011`/`W012` review and `W005` informational); `renderErrorSummary()` / `clearErrorSummary()` added. `app.js` renders `#error-summary` (`role="alert"`, `aria-labelledby="error-summary-heading"`, `tabindex="-1"`, `hidden` when clear) only on `result.status === "error"`; clears on invalidation/reset/language switch. Summary stays hidden for Completed, W011, and W012 outcomes.
+- **`tests/ux89-regressions.test.js`** (NEW, Node-only): 11 tests (`UX89-01–UX89-11`) registered in `tests/test-manifest.mjs` `nodeOnlySuites`.
+- **`tests/i18n-ux89-ui.test.html`** (NEW, browser): 7 browser integration tests (`UX89B-01–UX89B-07`) registered in `tests/test-manifest.mjs` `browserSuites`, executed in real Chrome Headless against the live app UI.
+
+### Changed
+- **UX89-02 — Colour contrast**: `styles.css` — `#total-type`, `.status-neutral`, `.app-footer p` set to `#475569`; `.sidebar nav a.active` set to `#1d4ed8`; status colours and `--color-muted` token unchanged. Independently computed contrast: footer & neutral total text 4.34:1 → 6.92:1; active navigation 4.47:1 → 5.80:1.
+- **UX89-04 — Language button accessibility**: `index.html` — `#lang-en` `lang="en-HK"`, `type="button"`, `data-locale="en-HK"`, `aria-pressed="true"`; `#lang-zh` `lang="zh-Hant-HK"`, `type="button"`, `data-locale="zh-Hant-HK"`, `aria-pressed="false"`.
+- **Q892-01** (`app.js`): `refreshDynamicPresentationForLocale()` now refreshes the blocking error summary in the ordinary result branch so heading and issue messages update to the active locale on language switch — without recalculation, without stealing focus from the language switcher (focus moves to the active `.language-switcher [data-locale]` button), and without touching `inputRevision` or copy eligibility.
+- **Q892-02** (`app.js`): `refreshWorksheetScrollHint()` is also invoked after every locale refresh (result, stale, technical-failure branches).
+- **Q892-03** (`ui/result-renderer.js`, `styles.css`): unique per-issue `error-item-<field>-<index>` IDs (no duplicate DOM IDs); each affected field associated with all its error messages via `aria-describedby` while preserving pre-existing help-text tokens; only error-summary-owned tokens removed on clear; `#error-summary:focus-visible` outline added. Screen-reader compatibility not claimed without manual assistive-technology testing.
+- **Documentation**: `docs/UI_UX_REVIEW.md`, `docs/TEST_CASES.md`, `docs/I18N_REQUIREMENTS.md` updated with Stage 8.9 UX89-01–UX89-05 records plus Q892-01–Q892-03 refinements, including native `<input type="date">` browser/OS locale dependency note (UX89-05; native control not replaced).
+- **Dictionary parity preserved**: 474 keys per locale; no `error.summary.heading` key added (`result.totalType.blockedError` reused for error summary heading).
 
 ### Testing
-- Full regression suites not re-run in Stage 8.8.4 because application and test sources remain unchanged; accepted results recorded above.
-- `git diff --check`: exit 0, no whitespace errors. No unintended application changes, temporary files or sensitive data identified.
+- Node.js regression: **472/472 passed** (18 suites, exit 0; `ux89-regressions` `UX89-01–UX89-11` all pass).
+- Runner protocol (`node --test tests/runner-protocol.test.mjs`): **9/9 passed**, exit 0.
+- Chrome Headless (`node tests/run-chrome-tests.mjs`): **671/671 passed** across 32 suites (incl. `i18n-ux89-ui.test.html` `UX89B-01–UX89B-07`), exit 0. Executed on Product Owner's Mac (Chrome available there; not available in this Kilo environment).
+- `git diff --check`: exit 0, no whitespace errors.
+- No new manual UAT; no commit, push, merge, rebase, tag, deployment, or version bump performed.
 
 ## [Unreleased] - 2026-12-17 (Stage 8.8.3 Cross-feature Regression Testing on `feature/i18n`)
 

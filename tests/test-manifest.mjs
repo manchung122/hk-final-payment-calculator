@@ -27,6 +27,7 @@ const sharedSuites = [
 // Node-only suites may use Node.js filesystem APIs and must not be registered as browser suites.
 const nodeOnlySuites = [
   ["i18n-key-integrity", ids("KI88-", 9)],
+  ["ux89-regressions", ids("UX89-", 11)],
 ];
 
 const formControlIds = ["full", "partial"].flatMap(period =>
@@ -58,6 +59,7 @@ export const browserSuites = [
   { file: "tests/i18n-result-worksheet-ui.test.html", expectedIds: ids("RWU86-", 12) },
   { file: "tests/i18n-copy-links-ui.test.html", expectedIds: ids("CLU87-", 15) },
   { file: "tests/i18n-cross-feature-ui.test.html", expectedIds: ids("X88-", 5) },
+  { file: "tests/i18n-ux89-ui.test.html", expectedIds: ids("UX89B-", 7) },
   { file: "tests/i18n-locale-detection.test.html?case=en", acceptLang: "en-US", expectedIds: ["LD01"] },
   { file: "tests/i18n-locale-detection.test.html?case=zh", acceptLang: "zh-HK", expectedIds: ["LD02"] },
   { file: "tests/i18n-locale-detection.test.html?case=unsupported", acceptLang: "fr-FR,ja-JP", expectedIds: ["LD03"] },

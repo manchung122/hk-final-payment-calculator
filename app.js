@@ -23,6 +23,8 @@ import {
 import {
   renderCalculationFailure,
   renderCalculationResult,
+  renderErrorSummary,
+  clearErrorSummary,
   renderInitialResultState,
   renderStaleResult,
 } from "./ui/result-renderer.js";
@@ -34,6 +36,7 @@ import {
   refreshVerificationLocalization,
   resetVerificationState,
 } from "./ui/verification.js";
+import { refreshWorksheetScrollHint } from "./ui/worksheet-scroll-hint.js";
 
 // ========================================
 // Application Navigation
@@ -152,21 +155,57 @@ function refreshDynamicPresentationForLocale() {
         revisionTracker,
         sampleData,
       });
+      // Q892-01: Refresh the blocking error summary on locale switch so its
+      // heading and issue messages reflect the active locale without
+      // recalculating, without stealing focus, and without touching revision.
+      if (result.status === "error") {
+        renderErrorSummary(result, { focus: false });
+        // Q892-01: After a locale switch, focus must follow the active language
+        // switcher, not remain trapped on the error summary. Do not recalculate,
+        // steal focus from the switcher, touch revision, or publish copy state.
+        const activeButton = document.querySelector(
+          '.language-switcher [data-locale][aria-pressed="true"]',
+        );
+        if (activeButton) {
+          activeButton.focus();
+        }
+      } else {
+        clearErrorSummary();
+      }
+      // Q892-02: Re-measure worksheet overflow after every locale refresh,
+      // including the ordinary result branch.
+      refreshWorksheetScrollHint();
     }
     return;
   }
 
   if (lastRenderedView.type === "stale") {
     renderStaleResult();
+    clearErrorSummary();
+    refreshWorksheetScrollHint();
     return;
   }
 
   if (lastRenderedView.type === "failure") {
     renderCalculationFailure(t("error.technical.calculationFailed"));
+    renderErrorSummary(
+      {
+        issues: [
+          {
+            code: "ERR_TECHNICAL",
+            severity: "error",
+            messageKey: "error.technical.calculationFailed",
+            message: t("error.technical.calculationFailed"),
+          },
+        ],
+      },
+    );
+    refreshWorksheetScrollHint();
     return;
   }
 
   renderInitialResultState();
+  refreshWorksheetScrollHint();
 }
 
 function hasEnteredData() {
@@ -237,6 +276,7 @@ function handleCalculate() {
       clearCopyFeedback();
       hasDisplayedResult = true;
       lastRenderedView = { type: "stale" };
+      refreshWorksheetScrollHint();
       return;
     }
 
@@ -259,6 +299,14 @@ function handleCalculate() {
       latestSampleData = null;
       clearCopyFeedback();
     }
+
+    if (result.status === "error") {
+      renderErrorSummary(result, { focus: true });
+    } else {
+      clearErrorSummary();
+    }
+
+    refreshWorksheetScrollHint();
   } catch {
     revisionTracker.clearCurrentResult();
     latestSnapshot = null;
@@ -267,6 +315,20 @@ function handleCalculate() {
     hasDisplayedResult = true;
     lastRenderedView = { type: "failure" };
     renderCalculationFailure(t("error.technical.calculationFailed"));
+    renderErrorSummary(
+      {
+        issues: [
+          {
+            code: "ERR_TECHNICAL",
+            severity: "error",
+            messageKey: "error.technical.calculationFailed",
+            message: t("error.technical.calculationFailed"),
+          },
+        ],
+      },
+      { focus: true },
+    );
+    refreshWorksheetScrollHint();
   }
 }
 
@@ -359,18 +421,21 @@ function initializeApp() {
     latestSnapshot = null;
     latestSampleData = null;
     clearCopyFeedback();
+    clearErrorSummary();
     if (source === "reset") {
       activeSampleData = null;
       syncSampleDataBanner();
       hasDisplayedResult = false;
       lastRenderedView = { type: "initial" };
       renderInitialResultState();
+      refreshWorksheetScrollHint();
       return;
     }
     if (source === "sampleData") {
       hasDisplayedResult = false;
       lastRenderedView = { type: "initial" };
       renderInitialResultState();
+      refreshWorksheetScrollHint();
       return;
     }
     if (activeSampleData?.active) {
@@ -385,6 +450,7 @@ function initializeApp() {
       hasDisplayedResult = false;
       lastRenderedView = { type: "stale" };
       renderStaleResult();
+      refreshWorksheetScrollHint();
     }
   });
 
@@ -402,9 +468,13 @@ function initializeApp() {
   copySummaryButton.addEventListener("click", handleCopySummary);
   clearCopyFeedback();
 
+  refreshWorksheetScrollHint();
+
+  window.addEventListener("resize", refreshWorksheetScrollHint);
   window.addEventListener("hashchange", () => {
     showSection(getCurrentSection());
     window.scrollTo(0, 0);
+    refreshWorksheetScrollHint();
   });
 
   paymentForm.addEventListener("submit", (event) => {

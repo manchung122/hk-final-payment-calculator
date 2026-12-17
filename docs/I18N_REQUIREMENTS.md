@@ -1,7 +1,7 @@
 # Internationalization (i18n) Requirements & Architecture Plan
 
 > **Branch**: `feature/i18n` (branched from `main` / `v1.0.0` at `96b6b45`)
-> **Status**: Stage 8.8.4 Acceptance & Git Checkpoint Preparation complete pending Product Owner checkpoint approval (`feature/i18n`, HEAD `e3bbb1e` plus accepted uncommitted Stage 8.8.1–8.8.4 changes; Stages 8.4–8.8.3 accepted; 474 dictionary keys per locale with parity; Node 461/461 independently verified; Chrome Headless 664/664 locally verified only with simulated Clipboard API and independent Chrome execution not completed; Runner Protocol 9/9 independently verified; bilingual Manual UAT 40/40 historical cumulative; `git diff --check` exit 0). Current version remains `v1.0.0 Portfolio Release`; target `v1.1.0` has not been applied. No commit, push, merge, rebase, tag or deployment performed. Stage 8.9 has not started.
+> **Status**: Stage 8.8.4 Acceptance & Git Checkpoint Preparation complete pending Product Owner checkpoint approval (`feature/i18n`, HEAD `e3bbb1e` plus accepted uncommitted Stage 8.8.1–8.8.4 changes; Stages 8.4–8.8.3 accepted; 474 dictionary keys per locale with parity; Node 472/472 independently verified; Chrome Headless 671/671 across 32 suites; Runner Protocol 9/9 independently verified; bilingual Manual UAT 40/40 historical cumulative; `git diff --check` exit 0). Current version remains `v1.0.0 Portfolio Release`; target `v1.1.0` has not been applied. No commit, push, merge, rebase, tag or deployment performed. Stage 8.9 and its Q892-01–Q892-03 refinements complete.
 
 ## 1. Objective
 
@@ -322,6 +322,53 @@ Recorded on 2026-12-17 on `feature/i18n` (HEAD `e3bbb1e` plus accepted uncommitt
 
 - **Accepted**: AUD-01–AUD-04, Q882-01–Q882-02 and X88-01–X88-05 (source review accepted; local browser tests passed); Stage 8.8.4 acceptance and Git checkpoint preparation complete pending Product Owner checkpoint approval.
 - **Accepted verification**: Node.js `461/461` (17 suites, independently verified); Chrome Headless `664/664` (31 suites, locally verified only; simulated Clipboard API; independent Chrome execution not completed); Runner Protocol `9/9` (independently verified); dictionaries `474` keys per locale with full key and `{placeholder}` parity; bilingual Manual UAT `40/40` historical cumulative (no new manual UAT).
-- **Documentation reconciled**: `README.md`, `CHANGELOG.md`, `docs/RELEASE_READINESS.md`, `docs/TEST_CASES.md`, this document and `docs/I18N_TRANSLATION_INVENTORY.md` updated for accepted status, current test counts/commands and target-version positioning; historical `v1.0.0` records and Stage 8.8.1–8.8.3 evidence preserved. No source code, test source, scanner, dictionary, dependency, feature or Stage 8.9 changes.
-- **Remaining limitations**: Regex translation key scanner extraction limitations; simulated Clipboard API in automated tests; independent Chrome execution not completed; physical mobile/tablet testing, screen-reader testing and independent Hong Kong legal professional review outstanding. Project remains an educational/portfolio prototype, not production payroll software.
-- **Checkpoint**: Exact proposed file list and commit message prepared for Product Owner approval in the Stage 8.8.4 report; no commit, push, merge, rebase, tag or deployment performed. `git diff --check` exit 0; full suites not re-run because application and test sources remain unchanged.
+- **Documentation reconciled**: `README.md`, `CHANGELOG.md`, `docs/RELEASE_READINESS.md`, `docs/TEST_CASES.md`, this document and `docs/I18N_TRANSLATION_INVENTORY.md` updated for accepted status, current test counts/commands and target-version positioning; historical `v1.0.0` records and Stage 8.8.1–8.8.3 evidence preserved. Stage 8.9 targeted UX corrections (incl. Q892-01–Q892-03 refinements) documented in `docs/UI_UX_REVIEW.md`, `docs/TEST_CASES.md`, `docs/I18N_REQUIREMENTS.md` and `CHANGELOG.md`. No source code, test source, scanner, dictionary, dependency, feature or version changes beyond Stage 8.9 UX work.
+- **Remaining limitations**: Regex translation key scanner extraction limitations; simulated Clipboard API in automated tests; physical mobile/tablet testing, screen-reader testing and independent Hong Kong legal professional review outstanding. Screen-reader compatibility of the error summary is **not claimed** without manual assistive-technology testing. Project remains an educational/portfolio prototype, not production payroll software.
+- **Checkpoint**: Exact proposed file list and commit message prepared for Product Owner approval in the Stage 8.8.4 report; no commit, push, merge, rebase, tag or deployment performed. `git diff --check` exit 0.
+
+## Stage 8.9 — Targeted UX Corrections (UX89-01–UX89-05) plus refinements Q892-01–Q892-03 (`feature/i18n`, Development)
+
+Executed on 2026-12-17 on local branch `feature/i18n` at commit `5de4528` (HEAD `e3bbb1e` plus accepted uncommitted Stage 8.8 changes; version remains `v1.0.0 Portfolio Release`). No calculation, validation, legal, dictionary, or version changes; 474 dictionary keys per locale retained with full key and `{placeholder}` parity.
+
+| Check | Result |
+|---|---|
+| Node.js (`node tests/run-node-tests.mjs`) | **472/472 passed** across 18 suites (17 baseline + `ux89-regressions` `UX89-01–UX89-11`), exit 0 |
+| Runner protocol (`node --test tests/runner-protocol.test.mjs`) | **9/9 passed**, exit 0 |
+| Chrome Headless (`node tests/run-chrome-tests.mjs`) | **671/671 passed** across 32 suites (incl. new `i18n-ux89-ui.test.html` `UX89B-01–UX89B-07`), exit 0 |
+| `git diff --check` | exit 0, no whitespace errors |
+
+### Scope
+
+No dictionary key changes (474 keys per locale preserved). No new `error.summary.heading` key added; existing `result.totalType.blockedError` reused for the error summary heading to preserve baseline/historical test evidence (KI88-02 asserts exactly 474 keys per locale). The summary stays hidden for Completed, W011, and W012 outcomes.
+
+### Changes
+
+1. **`index.html`**: `#lang-en` `lang="en-HK"`; `#lang-zh` `lang="zh-Hant-HK"`; `#error-summary` (`role="alert"`, `aria-labelledby="error-summary-heading"`, `tabindex="-1"`, `hidden`) + `#error-summary-list` inserted after `.form-actions`.
+2. **`styles.css`**: `#total-type`, `.status-neutral`, `.app-footer p` → `#475569`; `.sidebar nav a.active` → `#1d4ed8`; `.table-scroll-hint.is-visible { display: block }`; mobile-only hint override removed; `#error-summary:focus-visible` outline added.
+3. **`app.js`**: wires scroll-hint refresh (init, `resize`, `hashchange`, after each result render) and error summary render/clear/focus (calculate, invalidation, reset, language switch).
+   - **Q892-01**: `refreshDynamicPresentationForLocale()` refreshes the blocking error summary in the ordinary result branch so heading and issue messages update to the active locale on language switch — without recalculation, without stealing focus from the language switcher (focus moves to the active `.language-switcher [data-locale]` button), and without touching `inputRevision` or copy eligibility.
+   - **Q892-02**: `refreshWorksheetScrollHint()` is also invoked after every locale refresh (result, stale, technical-failure branches).
+4. **`ui/worksheet-scroll-hint.js`** (NEW): `refreshWorksheetScrollHint()` measures `table.scrollWidth > container.clientWidth`, toggles `.is-visible` on `.table-scroll-hint`.
+5. **`ui/result-renderer.js`**: exported `getBlockingIssues(result)` — filters `severity === "error"`, excludes `W011`/`W012` (review) and `W005` (informational); `renderErrorSummary()` / `clearErrorSummary()` added.
+   - **Q892-03**: unique per-issue `error-item-<field>-<index>` IDs (no duplicate DOM IDs when multiple issues refer to the same field); each affected field associated with all its error messages via `aria-describedby` while preserving pre-existing help-text tokens; only error-summary-owned tokens removed on clear.
+6. **`tests/ux89-regressions.test.js`** (NEW, Node-only): 11 tests registered in `test-manifest.mjs` `nodeOnlySuites`.
+7. **`tests/i18n-ux89-ui.test.html`** (NEW, browser): 7 tests (`UX89B-01–UX89B-07`) registered in `test-manifest.mjs` `browserSuites`, executed in real Chrome Headless.
+
+### Native date input locale dependency (UX89-05)
+
+The employment/termination date inputs use native `<input type="date">`. Their rendered format, calendar picker, and accepted pattern depend on the user's browser/OS locale, not the app's `en-HK`/`zh-Hant-HK` UI locale. The app validates dates as `YYYY-MM-DD` via structured parsing in `modules/date-utils.js` and `application/*-validation.js`. No replacement of the native date control is planned. Users should enter dates in `YYYY-MM-DD` format or rely on validation feedback.
+
+### Limitations & not performed
+
+- Screen-reader compatibility of the error summary is **not claimed** without manual assistive-technology testing.
+- UAT89-09 physical device testing and UAT89-10 screen-reader testing are **not recorded as completed** (no specific confirmation). Physical mobile/tablet testing, screen-reader testing, and independent Hong Kong legal review remain outstanding.
+- No commit, push, merge, rebase, tag, deployment, or version bump performed.
+
+### Stage 8.9.4 Acceptance (`feature/i18n`, 2026-12-17)
+
+Stage 8.9 (UX89-01–UX89-05) and Stage 8.9.2 refinements (Q892-01–Q892-03) are **accepted by the Product Owner**. Checkpoint preparation complete pending Product Owner checkpoint approval. No application source, test source, calculation, validation, legal, dictionary, or version changes beyond the accepted Stage 8.9 work.
+
+- **Independent source review** (`AUD-01–AUD-04`, `Q882-01–Q882-02`, `X88-01–X88-05`): accepted in prior Stage 8.8 stages; preserved as historical record.
+- **Local automated tests**: Node.js `472/472` (18 suites), Runner Protocol `9/9` independently verified; Chrome Headless `671/671` (32 suites incl. `UX89B-01–UX89B-07`) verified on the Product Owner's Mac; independent Chrome execution not completed in this Kilo environment.
+- **Product Owner's manual UAT**: UAT89-01–UAT89-08 accepted based on Product Owner's confirmation; responsive viewport-locale matrix `14/14` accepted based on Product Owner's manual UAT confirmation; cumulative bilingual Manual UAT now `48/48` (Stage 8.4.2 `10/10` + 8.5.2 `10/10` + 8.6.2 `10/10` + 8.7.2 `10/10` + Stage 8.9 accepted).
+- Current version remains `v1.0.0 Portfolio Release`; target `v1.1.0` not applied.

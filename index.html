@@ -29,6 +29,7 @@
             id="lang-en"
             class="lang-btn active"
             data-locale="en-HK"
+            lang="en-HK"
             aria-pressed="true"
           >
             EN
@@ -38,6 +39,7 @@
             id="lang-zh"
             class="lang-btn"
             data-locale="zh-Hant-HK"
+            lang="zh-Hant-HK"
             aria-pressed="false"
           >
             繁體中文
@@ -770,6 +772,19 @@
             </button>
 
             <button type="button" id="reset-form" disabled data-i18n="action.resetForm">Reset Form</button>
+          </div>
+
+          <div
+            id="error-summary"
+            role="alert"
+            aria-labelledby="error-summary-heading"
+            tabindex="-1"
+            hidden
+          >
+            <h3 id="error-summary-heading" data-i18n="result.totalType.blockedError">
+              Calculation Blocked (Error)
+            </h3>
+            <ul id="error-summary-list"></ul>
           </div>
         </form>
 

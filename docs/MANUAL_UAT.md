@@ -198,3 +198,44 @@ The following items were executed manually by the Product Owner and reported as 
 - **Physical mobile & tablet handheld testing**: Remains pending.
 - **Screen-reader assistive technology testing**: Remains pending.
 - **Independent Hong Kong legal professional review**: Remains pending (no completed professional legal review is claimed).
+
+---
+
+## 9. Stage 8.9 Targeted UX Corrections & Q892 Refinements Acceptance (`feature/i18n`, 2026-12-17)
+
+- **Branch & Scope**: `feature/i18n` (Stage 8.9 Targeted UX Corrections UX89-01–UX89-05 plus Stage 8.9.2 refinements Q892-01–Q892-03; version label remains `v1.0.0 Portfolio Release`, pre-checkpoint development state)
+- **Date**: `2026-12-17`
+- **Tester**: Product Owner (HR Business Reviewer)
+- **Data Policy**: Synthetic fictional data (`F021 UAT001`) only; no live employee data used.
+- **Acceptance Status**: **Accepted by Product Owner.** Checkpoint preparation complete pending Product Owner checkpoint approval.
+
+### 9.1 Product Owner Manual UAT Results (accepted based on Product Owner's confirmation)
+
+| Test ID | Verification Item | Reported Result |
+|---|---|---|
+| **UAT89-01** | ERR001 blocking error summary appears near Calculate and receives focus | **PASS** |
+| **UAT89-02** | EN↔ZH switching updates error text without recalculation or focus stealing | **PASS** |
+| **UAT89-03** | Field `aria-invalid` / `aria-describedby` error associations correct | **PASS** |
+| **UAT89-04** | Multiple errors do not produce duplicate DOM IDs | **PASS** |
+| **UAT89-05** | Input invalidation, reset and successful recalculation clear obsolete errors | **PASS** |
+| **UAT89-06** | W011 and W012 review outcomes do not display the blocking summary | **PASS** |
+| **UAT89-07** | Worksheet scroll hint matches overflow after resize, locale switch and render | **PASS** |
+| **UAT89-08** | Language switcher accessibility attributes preserved in both locales | **PASS** |
+
+- **Cumulative bilingual manual UAT**: **48/48 passed** (Stage 8.4.2 `10/10` + Stage 8.5.2 `10/10` + Stage 8.6.2 `10/10` + Stage 8.7.2 `10/10` + Stage 8.9 `UX89B/UAT89 accepted`).
+
+### 9.2 Automated Verification Baseline (Reported Separately)
+
+- **Node.js regression**: `472/472` (18 suites, exit `0`; independently verified)
+- **Chrome Headless regression**: `671/671` (32 suites, exit `0`; verified on Product Owner's Mac; independent Chrome execution not completed in this Kilo environment; Clipboard API simulated in automated suite)
+- **Runner Protocol tests**: `9/9` (exit `0`; independently verified)
+- **Responsive viewport-locale matrix**: `14/14` accepted based on Product Owner's manual UAT confirmation
+- **Dictionary parity**: `474` keys per locale with full key and `{placeholder}` parity
+
+### 9.3 Remaining Open / Deferred Items (Not Completed in Stage 8.9)
+
+- **UAT89-09 physical device testing**: **not recorded as completed** (no specific confirmation). Physical mobile & tablet handheld testing remains pending.
+- **UAT89-10 screen-reader testing**: **not recorded as completed** (no specific confirmation). Screen-reader assistive technology testing remains pending. Screen-reader compatibility of the error summary is **not claimed** without manual assistive-technology testing.
+- **Independent Chrome execution**: Remains unavailable in this Kilo environment.
+- **Independent Hong Kong legal professional review**: Remains pending.
+- **Production Positioning**: Educational and portfolio demonstration only; not a production payroll system.

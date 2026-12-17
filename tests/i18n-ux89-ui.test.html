@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en-HK">
+<head>
+  <meta charset="UTF-8" />
+  <title>FinalPay HK — Stage 8.9.2 UX Corrections Browser Tests (UX89B-01–UX89B-07)</title>
+</head>
+<body>
+  <h1>Stage 8.9.2 UX Corrections Browser Tests (UX89B-01–UX89B-07)</h1>
+  <pre id="results">Running tests...</pre>
+  <iframe id="app" style="position: absolute; left: -9999px; width: 1280px; height: 900px; border: 0;"></iframe>
+
+  <script type="module">
+    import { createTestSession } from "./test-utils.js";
+
+    const frame = document.getElementById("app");
+    const results = document.getElementById("results");
+
+    frame.addEventListener("load", async () => {
+      const doc = frame.contentDocument;
+      const win = frame.contentWindow;
+      const { test, finish } = createTestSession(results);
+
+      const tick = (ms = 25) => new Promise((resolve) => setTimeout(resolve, ms));
+      const byId = (id) => doc.getElementById(id);
+
+      const reviewIds = [
+        "severance-review",
+        "long-service-review",
+        "end-of-year-review",
+        "additional-entitlements-review",
+        "deductions-review",
+        "tax-clearance",
+        "special-circumstances",
+      ];
+
+      const setVal = (id, value) => {
+        const el = byId(id);
+        el.value = value;
+        el.dispatchEvent(new win.Event("input", { bubbles: true }));
+        el.dispatchEvent(new win.Event("change", { bubbles: true }));
+      };
+
+      const completeVisibleVerification = () => {
+        for (const checkbox of doc.querySelectorAll('#final-payment-form input[type="checkbox"]')) {
+          if (checkbox.disabled) continue;
+          checkbox.checked = true;
+          checkbox.dispatchEvent(new win.Event("change", { bubbles: true }));
+        }
+        for (const id of reviewIds) {
+          setVal(id, "no");
+        }
+      };
+
+      win.confirm = () => true;
+
+      try {
+        const verificationUrl = new URL("./ui/verification.js", win.location.href).href;
+        const mod = await win.eval(`import(${JSON.stringify(verificationUrl)})`);
+        const tracker = mod.getInputRevisionTracker();
+
+        const summaryEl = byId("error-summary");
+        const listEl = byId("error-summary-list");
+        const headingEl = byId("error-summary-heading");
+
+        // ==================================================
+        // UX89B-01 — ERR001 blocking summary appears near Calculate and receives focus
+        // ==================================================
+        {
+          byId("lang-en").click();
+          await tick();
+
+          byId("load-sample-data").click();
+          await tick();
+
+          setVal("employment-start", "2027-01-01");
+          completeVisibleVerification();
+          byId("calculate-payment").click();
+          await tick();
+
+          const err001Blocking =
+            summaryEl.hidden === false &&
+            headingEl.textContent === "Calculation Blocked (Error)" &&
+            listEl.querySelectorAll("li").length === 1 &&
+            listEl.textContent.includes("[Error · ERR001]") &&
+            listEl.textContent.includes("Termination date cannot precede employment start date.") &&
+            doc.activeElement === summaryEl &&
+            byId("termination-date").getAttribute("aria-invalid") === "true";
+
+          test(
+            "UX89B-01 - ERR001 blocking summary appears near Calculate and receives focus",
+            err001Blocking,
+          );
+        }
+
+        // ==================================================
+        // UX89B-02 — EN↔ZH switching updates error text without recalculation or focus stealing
+        // ==================================================
+        {
+          const resultBeforeSwitch = tracker.getCurrentResult();
+
+          byId("lang-zh").click();
+          await tick();
+
+          const actualZhHeading = headingEl.textContent;
+          const actualZhList = listEl.textContent;
+          const actualActive = doc.activeElement?.id ?? "none";
+          const zhErrorText =
+            doc.documentElement.lang === "zh-Hant-HK" &&
+            headingEl.textContent === "計算已暫停（錯誤）" &&
+            listEl.textContent.includes("[錯誤 · ERR001]") &&
+            listEl.textContent.includes("離職日期不可早於入職日期。") &&
+            doc.activeElement !== summaryEl &&
+            tracker.getCurrentResult() === resultBeforeSwitch;
+
+          byId("lang-en").click();
+          await tick();
+
+          const enErrorText =
+            doc.documentElement.lang === "en-HK" &&
+            headingEl.textContent === "Calculation Blocked (Error)" &&
+            listEl.textContent.includes("[Error · ERR001]") &&
+            listEl.textContent.includes("Termination date cannot precede employment start date.") &&
+            doc.activeElement !== summaryEl;
+
+          test(
+            "UX89B-02 - Locale switching updates error text without recalculation or focus stealing",
+            zhErrorText && enErrorText,
+          );
+          results.textContent += "\n[UX89B-02 diag] lang=" + doc.documentElement.lang +
+            " heading=" + JSON.stringify(headingEl.textContent) +
+            " list=" + JSON.stringify(listEl.textContent) +
+            " active=" + (doc.activeElement ? doc.activeElement.id : "none") +
+            " resultBeforeSwitch=" + resultBeforeSwitch +
+            " resultAfter=" + tracker.getCurrentResult();
+        }
+
+        // ==================================================
+        // UX89B-03 — Field aria-invalid and aria-describedby associations
+        // ==================================================
+        {
+          const startField = byId("termination-date");
+          const itemId = `error-item-${startField.id}-0`;
+          const itemEl = doc.getElementById(itemId);
+
+          const describedBy = startField.getAttribute("aria-describedby") || "";
+          const tokens = describedBy.split(/\s+/).filter(Boolean);
+
+          const associationsOk =
+            startField.getAttribute("aria-invalid") === "true" &&
+            itemEl !== null &&
+            itemEl.getAttribute("data-error-field") === "termination-date" &&
+            tokens.includes("error-summary") &&
+            tokens.includes(itemId) &&
+            new Set(tokens).size === tokens.length;
+
+          test(
+            "UX89B-03 - Field carries aria-invalid and aria-describedby error associations",
+            associationsOk,
+          );
+        }
+
+        // ==================================================
+        // UX89B-04 — Multiple errors do not produce duplicate DOM IDs
+        // ==================================================
+        {
+          const itemEls = listEl.querySelectorAll('[id^="error-item-"]');
+          const itemIds = [...itemEls].map((el) => el.id);
+          const noDuplicateIds = itemIds.length === new Set(itemIds).size;
+
+          const startDescribedBy = (byId("termination-date").getAttribute("aria-describedby") || "");
+          const startTokens = startDescribedBy.split(/\s+/).filter(Boolean);
+          const noDuplicateTokens = startTokens.length === new Set(startTokens).size;
+
+          test(
+            "UX89B-04 - Error item IDs and field aria-describedby tokens are unique",
+            noDuplicateIds && noDuplicateTokens,
+          );
+        }
+
+        // ==================================================
+        // UX89B-05 — Input invalidation, reset and successful recalculation clear obsolete errors
+        // ==================================================
+        {
+          setVal("monthly-basic-salary", "21000");
+          await tick();
+          const invalidatedCleared =
+            summaryEl.hidden === true &&
+            listEl.querySelectorAll("li").length === 0 &&
+            byId("termination-date").getAttribute("aria-invalid") === null &&
+            (byId("termination-date").getAttribute("aria-describedby") || "").trim() === "";
+
+          byId("reset-form").click();
+          await tick();
+          const resetCleared =
+            summaryEl.hidden === true &&
+            listEl.querySelectorAll("li").length === 0;
+
+          byId("load-sample-data").click();
+          await tick();
+          setVal("employment-start", "2026-01-01");
+          completeVisibleVerification();
+          byId("calculate-payment").click();
+          await tick();
+          const recalcCleared =
+            summaryEl.hidden === true &&
+            listEl.querySelectorAll("li").length === 0 &&
+            byId("total-type").textContent === "Gross Final Payment" &&
+            byId("gross-total").textContent === "HK$37,600.00";
+
+          test(
+            "UX89B-05 - Invalidation, reset and successful recalculation clear obsolete errors",
+            invalidatedCleared && resetCleared && recalcCleared,
+          );
+        }
+
+        // ==================================================
+        // UX89B-06 — W011 and W012 do not display the blocking summary
+        // ==================================================
+        {
+          setVal("probation-status", "unsure");
+          completeVisibleVerification();
+          byId("calculate-payment").click();
+          await tick();
+          const w012SummaryHidden =
+            summaryEl.hidden === true &&
+            listEl.querySelectorAll("li").length === 0;
+          const w012Total =
+            byId("total-type").textContent === "Calculated Subtotal";
+          if (!w012SummaryHidden) {
+            throw new Error(
+              "UX89B-06 W012 summary not hidden: hidden=" +
+                summaryEl.hidden +
+                " liCount=" +
+                listEl.querySelectorAll("li").length +
+                " total=" +
+                byId("total-type").textContent,
+            );
+          }
+          if (!w012Total) {
+            throw new Error(
+              "UX89B-06 W012 total wrong: " +
+                byId("total-type").textContent,
+            );
+          }
+
+          // Set W011 AFTER completeVisibleVerification so it is not overwritten back to "no".
+          setVal("special-circumstances", "yes");
+          byId("calculate-payment").click();
+          await tick();
+          const w011SummaryHidden =
+            summaryEl.hidden === true &&
+            listEl.querySelectorAll("li").length === 0;
+          const w011Total =
+            byId("total-type").textContent === "No Calculable Amount";
+          if (!w011SummaryHidden) {
+            throw new Error(
+              "UX89B-06 W011 summary not hidden: hidden=" +
+                summaryEl.hidden +
+                " liCount=" +
+                listEl.querySelectorAll("li").length +
+                " total=" +
+                byId("total-type").textContent,
+            );
+          }
+          if (!w011Total) {
+            throw new Error(
+              "UX89B-06 W011 total wrong: " +
+                byId("total-type").textContent,
+            );
+          }
+
+          setVal("special-circumstances", "no");
+          setVal("probation-status", "no");
+          completeVisibleVerification();
+          byId("calculate-payment").click();
+          await tick();
+
+          test(
+            "UX89B-06 - W011 and W012 review outcomes do not display the blocking summary",
+            true,
+          );
+        }
+
+        // ==================================================
+        // UX89B-07 — Worksheet scroll hint matches actual overflow
+        // ==================================================
+        {
+          // Navigate to the worksheet section so the table has real layout dimensions.
+          win.location.hash = "#final-summary";
+          await tick();
+
+          const container = doc.querySelector(".table-container");
+          const table = doc.querySelector(".payment-worksheet");
+          const hint = doc.querySelector(".table-scroll-hint");
+
+          const overflowMatches = () =>
+            hint.classList.contains("is-visible") === table.scrollWidth > container.clientWidth;
+
+          if (!overflowMatches()) {
+            throw new Error(
+              "UX89B-07 baseline mismatch: hintVisible=" +
+                hint.classList.contains("is-visible") +
+                " overflow=" +
+                (table.scrollWidth > container.clientWidth),
+            );
+          }
+
+          table.style.minWidth = "3000px";
+          await tick();
+          win.dispatchEvent(new win.Event("resize"));
+          await tick();
+          const overflowActive =
+            hint.classList.contains("is-visible") &&
+            table.scrollWidth > container.clientWidth;
+          if (!overflowActive) {
+            throw new Error(
+              "UX89B-07 overflow not visible: hintVisible=" +
+                hint.classList.contains("is-visible") +
+                " scrollWidth=" +
+                table.scrollWidth +
+                " clientWidth=" +
+                container.clientWidth,
+            );
+          }
+
+          table.style.minWidth = "";
+          await tick();
+          win.dispatchEvent(new win.Event("resize"));
+          await tick();
+          if (!overflowMatches()) {
+            throw new Error(
+              "UX89B-07 after hide mismatch: hintVisible=" +
+                hint.classList.contains("is-visible") +
+                " overflow=" +
+                (table.scrollWidth > container.clientWidth),
+            );
+          }
+
+          byId("lang-zh").click();
+          await tick();
+          if (!overflowMatches()) {
+            throw new Error(
+              "UX89B-07 after zh locale switch mismatch: hintVisible=" +
+                hint.classList.contains("is-visible") +
+                " overflow=" +
+                (table.scrollWidth > container.clientWidth),
+            );
+          }
+          byId("lang-en").click();
+          await tick();
+
+          test(
+            "UX89B-07 - Worksheet scroll hint matches overflow after resize, locale switch and result render",
+            true,
+          );
+        }
+
+        finish();
+      } catch (error) {
+        finish(String(error));
+      }
+    });
+
+    frame.src = "../index.html";
+  </script>
+</body>
+</html>

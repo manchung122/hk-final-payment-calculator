@@ -557,3 +557,76 @@ Executed on 2026-12-17 on `feature/i18n` at HEAD `e3bbb1e` plus accepted uncommi
 - **Verification for this documentation-only step**: Full regression suites were not re-run because application and test sources remain unchanged; accepted results above remain the current evidence. `git diff --check` exited 0; no unintended application changes, temporary files or sensitive data identified.
 - **Remaining limitations**: regex translation key scanner extraction limitations; simulated Clipboard API in automated tests; independent Chrome execution not completed; physical mobile/tablet testing outstanding; screen-reader testing outstanding; independent Hong Kong legal professional review outstanding. Project remains an educational/portfolio prototype, not production payroll software.
 - **Not performed**: No source/test modifications, new features, unrelated improvements, version bump, commit, push, merge, rebase, tag, deployment, or Stage 8.9 work. Proposed checkpoint file list and commit message prepared for Product Owner approval.
+
+## Stage 8.9 — Targeted UX Corrections (UX89-01–UX89-05) plus refinements Q892-01–Q892-03 (`feature/i18n`, Development)
+
+Executed on 2026-12-17 on local branch `feature/i18n` at commit `5de4528` (HEAD `e3bbb1e` plus accepted uncommitted Stage 8.8 changes; version remains `v1.0.0 Portfolio Release`). No calculation, validation, legal, dictionary, or version changes.
+
+| Check | Result |
+|---|---|
+| Node.js (`node tests/run-node-tests.mjs`) | **472/472 passed** across 18 suites (17 baseline + `ux89-regressions` `UX89-01–UX89-11`), exit 0 |
+| Runner protocol (`node --test tests/runner-protocol.test.mjs`) | **9/9 passed**, exit 0 |
+| Chrome Headless (`node tests/run-chrome-tests.mjs`) | **671/671 passed** across 32 suites (incl. new `i18n-ux89-ui.test.html` `UX89B-01–UX89B-07`), exit 0 |
+| `git diff --check` | exit 0, no whitespace errors |
+| Dictionary parity | Unchanged: **474 keys per locale** with full key and `{placeholder}` parity |
+
+### New Node-only regression suite: `tests/ux89-regressions.test.js`
+
+Node-only suite (`nodeOnlySuites` in `tests/test-manifest.mjs`) verifying Stage 8.9 targeted UX corrections without browser dependencies:
+
+- **UX89-01 / UX89-02**: `#lang-en` has `lang="en-HK"`; `#lang-zh` has `lang="zh-Hant-HK"` in `index.html`.
+- **UX89-03 / UX89-04**: Both language buttons preserve `type="button"`, `data-locale`, and `aria-pressed` attributes.
+- **UX89-05 / UX89-06 / UX89-07 / UX89-08**: `styles.css` colour rules present for `#total-type`, `.status-neutral`, `.sidebar nav a.active`, `.app-footer p` — all `#475569` except active sidebar `#1d4ed8`.
+- **UX89-09**: `getBlockingIssues()` includes `ERR001`/`ERR004`, excludes `W011`/`W012`/`W005`, returns exactly 2 codes for the sample fixture.
+- **UX89-10**: Non-error result (`reviewRequired`) yields zero blocking issues.
+- **UX89-11**: `null` and `{}` results yield zero blocking issues.
+
+### New browser integration suite: `tests/i18n-ux89-ui.test.html` (UX89B-01–UX89B-07)
+
+Registered in `tests/test-manifest.mjs` `browserSuites` (7 browser tests, executed in real Chrome Headless against the live app UI). Independent expected outputs verified per test:
+
+- **UX89B-01** — ERR001 blocking summary appears near Calculate and receives focus (`#error-summary` focused, field `aria-invalid="true"`).
+- **UX89B-02** — EN↔ZH switching updates error heading and issue text without recalculation (result object identity & `inputRevision` preserved) and without focus stealing (focus moves to the active language switcher button, not the error summary).
+- **UX89B-03** — Field carries `aria-invalid="true"` and `aria-describedby` referencing both `error-summary` and the unique `error-item-*` ID.
+- **UX89B-04** — Error item IDs and field `aria-describedby` tokens are unique (no duplicates).
+- **UX89B-05** — Input invalidation, reset, and successful recalculation clear obsolete errors (summary hidden, `aria-invalid` removed, help-text tokens preserved).
+- **UX89B-06** — W011 and W012 review outcomes do not display the blocking summary.
+- **UX89B-07** — Worksheet scroll hint `.is-visible` matches actual `table.scrollWidth > container.clientWidth` after resize, locale switch, and result render.
+
+### Q892 refinements (implemented in source)
+
+- **Q892-01** (`app.js`): `refreshDynamicPresentationForLocale()` now refreshes the blocking error summary in the ordinary result branch so heading and issue messages update to the active locale on language switch — without recalculation, without stealing focus from the language switcher, without touching `inputRevision` or copy eligibility.
+- **Q892-02** (`app.js`): `refreshWorksheetScrollHint()` is also invoked after every locale refresh (result, stale, technical-failure branches).
+- **Q892-03** (`ui/result-renderer.js`, `styles.css`): unique per-issue `error-item-<field>-<index>` IDs (no duplicate DOM IDs); each field associated with all its error messages via `aria-describedby` while preserving pre-existing help-text tokens; only error-summary-owned tokens removed on clear; `#error-summary` has a visible `:focus-visible` outline. Screen-reader compatibility is **not claimed** without manual assistive-technology testing.
+
+### Manifest registration
+
+`tests/test-manifest.mjs`:
+- `["ux89-regressions", ids("UX89-", 11)]` added to `nodeOnlySuites` (uses `fs`; not browser-safe).
+- `{ file: "tests/i18n-ux89-ui.test.html", expectedIds: ids("UX89B-", 7) }` added to `browserSuites`.
+
+### Files changed
+
+- `index.html` — `lang` attributes on `#lang-en`/`#lang-zh`; `#error-summary` + `#error-summary-list` inserted after `.form-actions`.
+- `styles.css` — colour fixes (`#475569` / `#1d4ed8`), `.table-scroll-hint.is-visible` rule, `#error-summary:focus-visible` outline; mobile-only hint override removed.
+- `app.js` — wires scroll-hint refresh + error summary render/clear/focus into calculate/invalidation/reset/language-switch/resize/hashchange; Q892-01/Q892-02 refinements.
+- `ui/worksheet-scroll-hint.js` — NEW: overflow detection helper.
+- `ui/result-renderer.js` — `renderErrorSummary`, `clearErrorSummary`, exported `getBlockingIssues`; Q892-03 unique IDs & `aria-describedby` associations.
+- `tests/ux89-regressions.test.js` — NEW Node-only regression suite (11 tests).
+- `tests/i18n-ux89-ui.test.html` — NEW browser integration suite (7 tests).
+- `tests/test-manifest.mjs` — registered both new suites.
+
+### Limitations & not performed
+
+- Screen-reader compatibility of the error summary is **not claimed** without manual assistive-technology testing.
+- UAT89-09 physical device testing and UAT89-10 screen-reader testing are **not recorded as completed** (no specific confirmation). Physical mobile/tablet testing, screen-reader testing, and independent Hong Kong legal review remain outstanding.
+- No commit, push, merge, rebase, tag, deployment, or version bump performed.
+
+### Stage 8.9.4 Acceptance (`feature/i18n`, 2026-12-17)
+
+Stage 8.9 (UX89-01–UX89-05) and Stage 8.9.2 refinements (Q892-01–Q892-03) are **accepted by the Product Owner**. Checkpoint preparation complete pending Product Owner checkpoint approval. No application source, test source, calculation, validation, legal, dictionary, or version changes beyond the accepted Stage 8.9 work.
+
+- **Independent source review** (`AUD-01–AUD-04`, `Q882-01–Q882-02`, `X88-01–X88-05`): accepted in prior Stage 8.8 stages; preserved as historical record.
+- **Local automated tests**: Node.js `472/472` (18 suites), Runner Protocol `9/9` independently verified; Chrome Headless `671/671` (32 suites incl. `UX89B-01–UX89B-07`) verified on the Product Owner's Mac; independent Chrome execution not completed in this Kilo environment.
+- **Product Owner's manual UAT**: UAT89-01–UAT89-08 accepted based on Product Owner's confirmation; responsive viewport-locale matrix `14/14` accepted based on Product Owner's manual UAT confirmation; cumulative bilingual Manual UAT now `48/48` (Stage 8.4.2 `10/10` + 8.5.2 `10/10` + 8.6.2 `10/10` + 8.7.2 `10/10` + Stage 8.9 accepted).
+- Current version remains `v1.0.0 Portfolio Release`; target `v1.1.0` not applied.

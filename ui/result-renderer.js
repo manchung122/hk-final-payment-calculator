@@ -51,6 +51,143 @@ const LINE_STATUS_KEYS = Object.freeze({
   error: "status.error",
 });
 
+const ERROR_SUMMARY_ID = "error-summary";
+const ERROR_SUMMARY_LIST_ID = "error-summary-list";
+
+// Fields currently carrying error-summary aria associations, so they can be
+// cleanly cleared on invalidation, reset or successful recalculation.
+let errorSummaryFields = new Set();
+
+/**
+ * Return the blocking (error-severity) issues of a calculation result,
+ * excluding review-scope W011 and W012 which are never blocking errors.
+ * Exported for unit testing of the error summary gating.
+ * @param {object} result
+ * @returns {Array<object>}
+ */
+export function getBlockingIssues(result) {
+  return (result?.issues ?? []).filter(
+    (issue) =>
+      issue.severity === "error" && issue.code !== "W011" && issue.code !== "W012",
+  );
+}
+
+function clearFieldErrorAssociations() {
+  for (const fieldId of errorSummaryFields) {
+    const fieldEl = document.getElementById(fieldId);
+    if (!fieldEl) {
+      continue;
+    }
+    fieldEl.removeAttribute("aria-invalid");
+    const describedBy = (
+      fieldEl.getAttribute("aria-describedby") || ""
+    )
+      .split(/\s+/)
+      .filter(
+        (id) => id !== ERROR_SUMMARY_ID && !id.startsWith("error-item-"),
+      );
+    if (describedBy.length === 0) {
+      fieldEl.removeAttribute("aria-describedby");
+    } else {
+      fieldEl.setAttribute("aria-describedby", describedBy.join(" "));
+    }
+  }
+  errorSummaryFields = new Set();
+}
+
+/**
+ * Render (or clear) the compact localized blocking error summary near the
+ * Calculate button. Reuses existing issue objects and localization resolvers,
+ * preserving codes, severity and legal wording. W011 and W012 are review
+ * scope and are never classified as blocking errors.
+ * @param {object} result
+ * @param {{ focus?: boolean }} [options]
+ */
+export function renderErrorSummary(result, { focus = false } = {}) {
+  const summaryEl = getEl(document, ERROR_SUMMARY_ID);
+  const listEl = getEl(document, ERROR_SUMMARY_LIST_ID);
+  if (!summaryEl || !listEl) {
+    return;
+  }
+
+  const blockingIssues = getBlockingIssues(result);
+
+  clearFieldErrorAssociations();
+
+  if (blockingIssues.length === 0) {
+    summaryEl.hidden = true;
+    listEl.replaceChildren();
+    return;
+  }
+
+  summaryEl.hidden = false;
+  const items = [];
+  // fieldId -> Set of error-item IDs that describe this field, so multiple
+  // blocking issues on the same field each get a unique ID and the field
+  // references all of them.
+  const fieldErrorItems = new Map();
+
+  blockingIssues.forEach((issue, index) => {
+    const text = `${formatLocalizedIssuePrefix(issue)}${formatLocalizedIssueText(issue)}`;
+    const li = createTextElement(document, "li", text);
+    let itemId = null;
+    if (issue.field) {
+      // Q892-03: unique ID per issue occurrence to avoid duplicate DOM IDs
+      // when multiple blocking issues refer to the same field.
+      itemId = `error-item-${issue.field}-${index}`;
+      li.id = itemId;
+      li.setAttribute("data-error-field", issue.field);
+      if (!fieldErrorItems.has(issue.field)) {
+        fieldErrorItems.set(issue.field, new Set());
+      }
+      fieldErrorItems.get(issue.field).add(itemId);
+    }
+    items.push(li);
+  });
+  listEl.replaceChildren(...items);
+
+  // Associate each affected field with its relevant error message(s), using
+  // aria-describedby while preserving pre-existing help-text tokens.
+  for (const [fieldId, itemIds] of fieldErrorItems) {
+    const fieldEl = document.getElementById(fieldId);
+    if (!fieldEl) {
+      continue;
+    }
+    fieldEl.setAttribute("aria-invalid", "true");
+    errorSummaryFields.add(fieldId);
+    const describedBy = (
+      fieldEl.getAttribute("aria-describedby") || ""
+    )
+      .split(/\s+/)
+      .filter(Boolean);
+    if (!describedBy.includes(ERROR_SUMMARY_ID)) {
+      describedBy.push(ERROR_SUMMARY_ID);
+    }
+    for (const itemId of itemIds) {
+      if (!describedBy.includes(itemId)) {
+        describedBy.push(itemId);
+      }
+    }
+    fieldEl.setAttribute("aria-describedby", describedBy.join(" "));
+  }
+
+  if (focus) {
+    summaryEl.focus();
+  }
+}
+
+export function clearErrorSummary() {
+  const summaryEl = getEl(document, ERROR_SUMMARY_ID);
+  const listEl = getEl(document, ERROR_SUMMARY_LIST_ID);
+  if (summaryEl) {
+    summaryEl.hidden = true;
+  }
+  if (listEl) {
+    listEl.replaceChildren();
+  }
+  clearFieldErrorAssociations();
+}
+
 const RESULT_STATUS_KEYS = Object.freeze({
   completed: "status.completed",
   reviewRequired: "status.reviewRequired",
