@@ -1,7 +1,7 @@
 # Internationalization (i18n) Requirements & Architecture Plan
 
 > **Branch**: `feature/i18n` (branched from `main` / `v1.0.0` at `96b6b45`)
-> **Status**: Stage 8.5 Dynamic Message Localization Implemented (`i18n/messages.js`, additive `messageKey`/`messageParams`/`errorKey` descriptors across `application/` and `modules/`, dynamic UI & warning localization, live language-switch re-rendering without recalculation; formulas/details/worksheet/Copy Summary/official URLs deferred to Stage 8.6–8.7)
+> **Status**: Stage 8.6 Result & Worksheet Localization Implemented (Result Panel, Calculation Details, F001–F005 formulas & steps, Final Payment Worksheet, and live re-rendering without recalculation; Copy Payment Summary, Clipboard feedback, and locale-specific official reference URLs deferred to Stage 8.7)
 
 ## 1. Objective
 
@@ -218,3 +218,26 @@ Add bilingual **English (`en-HK`)** and **Hong Kong Traditional Chinese (`zh-Han
 - Calculation formula descriptions, Calculation Details headers/inputs/steps/roll-ups, and dynamic Worksheet status/row/total labels (`Stage 8.6`).
 - `Copy Payment Summary` plain-text output and Clipboard status feedback messages (`Stage 8.6`/`8.7`).
 - Locale-specific official reference link URL verification (`I18N-AC15`, `Stage 8.7`).
+
+## 10. Stage 8.6 — Result & Worksheet Localization Record
+
+### 10.1 Structured Result Presentation Contract
+
+Additive presentation metadata attached in `application/result-builder.js` while keeping all canonical fields (`id`, `itemId`, `group`, `label`, `status`, `amount`, `issueCodes`, `issues`, `reason`, `calculation.formula`, `calculation.inputs`, `calculation.steps`, `total.type`, `total.label`, `total.amount`) untouched:
+
+- **Payment Line**: `labelKey` (+ optional `labelParams` for blank-name Other Payments fallback `payment.otherFallbackLabel`; omitted when the user entered a payment name so user text stays verbatim) and `reasonKey` for all 9 structured line reasons/notes.
+- **Calculation Object**: `formulaKey` (`formula.priorWages`, `formula.finalSalaryFull`, `formula.finalSalaryPartial`, `formula.pilonMonthly`, `formula.pilonDaily`, `formula.statutoryLeave`, `formula.contractualLeave`, `formula.otherPayment`) and `stepDescriptors` (`[{ messageKey, messageParams, message }]`) preserving exact operands, arithmetic operators, and rounding outcomes.
+- **Total Object**: `total.labelKey` (`summary.grossFinalPayment`, `summary.calculatedSubtotal`, or `null`).
+- **Safe Resolvers (`i18n/messages.js`)**: `resolvePaymentLineLabel()`, `resolveFormulaDescription()`, `resolveCalculationSteps()`, and `resolveLineReason()` — all backed by Stage 8.5.1 missing-key and missing-parameter fallback protection so formulas, steps, and explanations never silently degrade to `"—"`.
+
+### 10.2 Localized Coverage & Deferred Scope
+
+- **Dictionaries**: **427** keys per locale (`en-hk.js` and `zh-hant-hk.js`, +70 Stage 8.6 keys, 100% key and `{placeholder}` parity).
+- **Covered in Stage 8.6 (`ui/result-renderer.js`)**:
+  - Result Panel (`#total-type`, `#calculation-status`, all `#result-*` breakdown & roll-up lines, stale/initial/error/no-calculable labels).
+  - Calculation Details (headings, localized `Formula:`/`Inputs:`/`Steps:`/`Reason:`/`Note:` prefixes, all 18 input labels, localized `prorationMethod`, `noticePeriodUnit`, boolean `Yes`/`No`, blank value label, roll-up note, and verbatim XSS-safe `prorationBasis` & Other Payments names).
+  - Final Payment Worksheet (Employment Summary localized termination reason, probation status & Length of Service; `#worksheet-status`; all payment rows, statuses, formulas, inputs, steps, issues, reference notes; and `#worksheet-total-label`).
+- **Deferred to Stage 8.7**:
+  - Full bilingual `Copy Payment Summary` plain-text output (`application/summary-formatter.js` remains canonical English with zero regressions).
+  - Clipboard status feedback messages (`ui/copy-summary.js`).
+  - Locale-specific official reference URL replacement (`I18N-AC15`).

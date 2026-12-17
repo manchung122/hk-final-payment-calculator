@@ -397,3 +397,37 @@ Executed on 2026-12-17 on `feature/i18n`:
 - `Q85-02` (`DM85-22`): Technical errors (`errorCategory === "technical"` or `code === "ERR_TECHNICAL"`) never fall back to raw internal `error.message` even when `messageKey` or params are missing; `buildFinalPaymentResult()` validation/aggregation technical catch paths emit safe messages only.
 - `Q85-03` (`DM85-23–DM85-24`, `DM85-11`, `DM85-13`, `DU85-06`): Traditional Chinese terminology standardized to `付款發放條件覆核` and `扣減項目覆核`; `ERR_TECHNICAL` localizes system payment labels via canonical `labelKey` while preserving user-entered Other Payments names verbatim.
 - `Q85-04` (`DM85-20`): Multi-scenario audit across completed, subtotal, release-review, global-hold, blocking `ERR001`/`ERR004`, invalid/stale/technical revision, and all 14 Review Checklist keys confirming 100% dictionary resolution and required parameter presence.
+
+## Stage 8.6 — Result & Worksheet Localization (`feature/i18n`, Development)
+
+Executed on 2026-12-17 on local branch `feature/i18n` (version remains `v1.0.0 Portfolio Release`; presentation-only alignment in `UI84-11` for `#calculation-status` and `DU85-06` for `#total-type`; zero changes in `modules/` or validation rules).
+
+| Check | Existing Baseline | New Stage 8.6 Tests | Combined Total |
+|---|---|---|---|
+| Node.js (`node tests/run-node-tests.mjs`) | **409/409** (14 suites) | **16/16** (`tests/i18n-result-worksheet.test.js`, `RW86-01–RW86-16`) | **425/425** (15 suites, exit 0) |
+| Chrome Headless (`node tests/run-chrome-tests.mjs`) | **589/589** (26 suites) | **28/28** (`RW86-01–RW86-16` + `tests/i18n-result-worksheet-ui.test.html` `RWU86-01–RWU86-12`) | **617/617** (28 suites, exit 0) |
+| Runner protocol (`node --test tests/runner-protocol.test.mjs`) | **8/8** | — | **8/8** (exit 0) |
+
+### Added test coverage (`RW86-01–RW86-16` & `RWU86-01–RWU86-12`)
+
+- `RW86-01–RW86-07`: F001–F005 `labelKey`/`formulaKey`/`stepDescriptors`/`total.labelKey`/`reasonKey` coverage, localized operators & `RoundHalfUp`, missing key/parameter protection, verbatim user-entered Other Payments names & localized blank fallback.
+- `RW86-08–RW86-16`: Canonical `Result Object` invariance across locales (`UAT001` `HK$37,600.00`, `W001`, `W010`, `W011`, `W012`, `ERR001`), verified zero vs `Not Applicable` vs `null` distinction, custom basis & employee PILON metadata, zero regression in deferred English `Copy Payment Summary`, 427-key parity, approved HK terminology, single-pass special-char safety, legacy step fallback, and pure module invariance.
+- `RWU86-01–RWU86-12`: End-to-end live browser localization of Result Panel, Calculation Details & Final Payment Worksheet across `UAT001`, bidirectional switch without recalculation/revision change (preserving expanded `<details>` & Copy), `W001`, `W010`, `W011`, `W012`, `ERR001`, zero vs N/A vs `null`, XSS-safe custom basis & payment names, stale/initial/technical-failure states, and unchanged English Copy Summary + Clipboard lock.
+
+### Stage 8.6.1 — Targeted Quality Improvements (`Q86-01`–`Q86-03`)
+
+Executed on 2026-12-17 on `feature/i18n`:
+
+| Check | Stage 8.6 Baseline | Stage 8.6.1 New Tests | Combined Total |
+|---|---|---|---|
+| Node.js (`node tests/run-node-tests.mjs`) | **425/425** (15 suites; `RW86-08` hardened) | **1/1** (`RW86-17`) | **426/426** (15 suites, exit 0) |
+| Chrome Headless (`node tests/run-chrome-tests.mjs`) | **617/617** (28 suites; `RW86-08` & `RWU86-02` hardened) | **1/1** (`RW86-17`) | **618/618** (28 suites, exit 0) |
+| Runner protocol (`node --test tests/runner-protocol.test.mjs`) | **8/8** | — | **8/8** (exit 0) |
+
+- `Q86-01` (`RW86-17`): Hardened `resolveCalculationSteps()` in `i18n/messages.js` to iterate `Math.max(canonicalSteps.length, descriptors.length)`, preserving the full canonical `calculation.steps` array and falling back to the corresponding canonical step whenever `stepDescriptors` are partial, `null`, missing `.message`, or missing required params — without omitting steps or displaying `error.technical.unexpected`.
+- `Q86-02` (`RWU86-02`): Strengthened `tests/i18n-result-worksheet-ui.test.html` using the existing `getInputRevisionTracker()` export inside the iframe's browser context (no production debug APIs) to assert exact `Result Object` reference identity (`tracker.getCurrentResult() === resultBefore`), unchanged positive integer `tracker.getRevision()`, valid matching `dataset.inputRevision` / `dataset.renderedRevision` / `dataset.copyRevision`, expanded `<details>`, and Copy eligibility across bidirectional switching.
+- `Q86-03` (`RW86-08`): Strengthened `tests/i18n-result-worksheet.test.js` to assert both locale invariance (`en-HK` vs `zh-Hant-HK`) and independently specified expected business outcomes (`UAT001`: `completed` / Gross `37600`; `W001`: `reviewRequired` / Subtotal `37600`; `W010`: `reviewRequired` / Gross `37600`; `W011`: `reviewRequired` / `null`; `W012`: `reviewRequired` / Subtotal `12500`; `ERR001`: `error` / `null`).
+
+### Pending Defensive Boundary Tests (Deferred to Stage 8.8)
+
+- **Pending defensive test (`resolveCalculationSteps` excess descriptors)**: Verify `resolveCalculationSteps()` when `stepDescriptors` contains more entries than canonical `calculation.steps`, ensuring no additional, duplicated, or misleading calculation steps are displayed and canonical calculation traceability is preserved. Recorded as a pending defensive test for Stage 8.8, not a confirmed defect.

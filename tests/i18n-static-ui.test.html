@@ -315,6 +315,7 @@
         );
 
         // UI84-11 (Q84-02) — Direct inputRevision & canonical Result Object equality, zero form events
+        // (Stage 8.6 presentation update: #calculation-status now localizes to "計算完成" in zh-Hant-HK)
         test(
           "UI84-11 - Direct inputRevision and canonical result state unchanged with zero form events",
           formEventsFired === 0 &&
@@ -324,7 +325,8 @@
             summaryBeforeSwitch.length > 0 &&
             summaryAfterSwitch === summaryBeforeSwitch &&
             byId("gross-total").textContent === beforeTotal &&
-            byId("calculation-status").textContent === beforeStatus &&
+            beforeStatus === "Completed" &&
+            byId("calculation-status").textContent === "計算完成" &&
             byId("copy-summary").disabled === false,
         );
 

@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en-HK">
+<head>
+  <meta charset="UTF-8" />
+  <title>Stage 8.6 Result &amp; Worksheet Browser Integration Tests</title>
+</head>
+<body>
+  <h1>Stage 8.6 Result &amp; Worksheet Browser Integration Tests</h1>
+  <pre id="results">Running tests...</pre>
+  <iframe id="app" style="position: absolute; left: -9999px; width: 1280px; height: 800px; border: 0;"></iframe>
+
+  <script type="module">
+    import { createTestSession } from "./test-utils.js";
+
+    const frame = document.getElementById("app");
+    const results = document.getElementById("results");
+
+    frame.addEventListener("load", async () => {
+      const doc = frame.contentDocument;
+      const win = frame.contentWindow;
+      const { test, finish } = createTestSession(results);
+
+      win.confirm = () => true;
+
+      let clipboardMode = "reject";
+      let pendingResolve = null;
+      const simulatedClipboard = {
+        writeText() {
+          if (clipboardMode === "deferred") {
+            return new Promise((resolve) => {
+              pendingResolve = resolve;
+            });
+          }
+          const err = new Error("Denied");
+          err.name = "NotAllowedError";
+          return Promise.reject(err);
+        },
+      };
+      Object.defineProperty(win.navigator, "clipboard", {
+        configurable: true,
+        get: () => simulatedClipboard,
+      });
+
+      const byId = (id) => doc.getElementById(id);
+      const setVal = (id, value) => {
+        const el = byId(id);
+        el.value = value;
+        el.dispatchEvent(new win.Event("input", { bubbles: true }));
+        el.dispatchEvent(new win.Event("change", { bubbles: true }));
+      };
+      const setChecked = (id, checked) => {
+        const el = byId(id);
+        el.checked = checked;
+        el.dispatchEvent(new win.Event("change", { bubbles: true }));
+      };
+      const tick = () => new Promise((r) => setTimeout(r, 20));
+
+      try {
+        // RWU86-01 — UAT001 in zh-Hant-HK localizes Result Panel, Details & Worksheet completely
+        {
+          byId("lang-zh").click();
+          byId("load-sample-data").click();
+          await tick();
+          byId("calculate-payment").click();
+          await tick();
+
+          const totalType = byId("total-type").textContent;
+          const grossTotal = byId("gross-total").textContent;
+          const calcStatus = byId("calculation-status").textContent;
+          const leaveRollup = byId("result-annual-leave").textContent;
+          const otherRollup = byId("result-other-payments").textContent;
+          const salaryDetail = byId("detail-prorated-salary").textContent;
+          const worksheetText = byId("worksheet-items").textContent;
+          const worksheetTotalLabel = byId("worksheet-total-label").textContent;
+          const worksheetTotal = byId("worksheet-total").textContent;
+          const reasonSummary = byId("summary-termination-reason").textContent;
+          const probSummary = byId("summary-probation-status").textContent;
+
+          test(
+            "RWU86-01 - UAT001 in zh-Hant-HK localizes Result Panel, Calculation Details and Worksheet",
+            totalType === "離職應付款項總額（扣減前）" &&
+              grossTotal === "HK$37,600.00" &&
+              calcStatus === "計算完成" &&
+              leaveRollup === "HK$4,100.00（僅供顯示彙總）" &&
+              otherRollup === "HK$3,500.00（僅供顯示彙總）" &&
+              salaryDetail.includes("公式：四捨五入（半入）") &&
+              salaryDetail.includes("輸入資料：") &&
+              salaryDetail.includes("固定 30 日") &&
+              salaryDetail.includes("計算步驟：四捨五入（半入）(20000.00 × 15 ÷ 30) = 10000.00") &&
+              worksheetText.includes("前期未付工資") &&
+              worksheetText.includes("最後工資期薪金") &&
+              worksheetText.includes("僱主應付代通知金") &&
+              worksheetText.includes("法定年假") &&
+              worksheetText.includes("額外合約年假") &&
+              worksheetText.includes("Commission") &&
+              worksheetText.includes("Bonus") &&
+              worksheetText.includes("已計算") &&
+              worksheetTotalLabel === "離職應付款項總額（扣減前）" &&
+              worksheetTotal === "HK$37,600.00" &&
+              reasonSummary === "僱主終止僱傭合約" &&
+              probSummary === "非試用期內",
+          );
+        }
+
+        // RWU86-02 — Bidirectional switching after calculation preserves Result Object identity, revision, expanded details, amounts & Copy (Q86-02)
+        {
+          const verificationUrl = new URL("./ui/verification.js", win.location.href).href;
+          const { getInputRevisionTracker } = await win.eval(
+            `import(${JSON.stringify(verificationUrl)})`,
+          );
+          const tracker = getInputRevisionTracker();
+          const resultBefore = tracker.getCurrentResult();
+          const trackerRevBefore = tracker.getRevision();
+
+          const salaryDetailsEl = byId("detail-prorated-salary").closest("details");
+          salaryDetailsEl.open = true;
+
+          clipboardMode = "reject";
+          byId("copy-summary").click();
+          await tick();
+          const copyRevBefore = byId("manual-copy-container").dataset.copyRevision;
+          const formRevBefore = byId("final-payment-form").dataset.inputRevision;
+          const renderedRevBefore = byId("final-summary").dataset.renderedRevision;
+
+          byId("lang-en").click();
+          await tick();
+          const enMatch =
+            byId("total-type").textContent === "Gross Final Payment" &&
+            byId("calculation-status").textContent === "Completed" &&
+            byId("worksheet-total-label").textContent === "Gross Final Payment" &&
+            byId("gross-total").textContent === "HK$37,600.00" &&
+            byId("detail-prorated-salary").textContent.includes("Formula: RoundHalfUp(") &&
+            salaryDetailsEl.open === true &&
+            byId("copy-summary").disabled === false &&
+            tracker.getCurrentResult() === resultBefore &&
+            tracker.getRevision() === trackerRevBefore &&
+            byId("final-payment-form").dataset.inputRevision === formRevBefore &&
+            byId("final-summary").dataset.renderedRevision === renderedRevBefore;
+
+          byId("lang-zh").click();
+          await tick();
+          byId("copy-summary").click();
+          await tick();
+          const resultAfter = tracker.getCurrentResult();
+          const trackerRevAfter = tracker.getRevision();
+          const copyRevAfter = byId("manual-copy-container").dataset.copyRevision;
+          const formRevAfter = byId("final-payment-form").dataset.inputRevision;
+          const renderedRevAfter = byId("final-summary").dataset.renderedRevision;
+
+          const expectedRevStr = String(trackerRevBefore);
+          const revisionsValid =
+            Number.isInteger(trackerRevBefore) &&
+            trackerRevBefore > 0 &&
+            trackerRevAfter === trackerRevBefore &&
+            formRevBefore === expectedRevStr &&
+            formRevAfter === expectedRevStr &&
+            renderedRevBefore === expectedRevStr &&
+            renderedRevAfter === expectedRevStr &&
+            copyRevBefore === expectedRevStr &&
+            copyRevAfter === expectedRevStr;
+
+          test(
+            "RWU86-02 - Bidirectional switching preserves Result Object identity, revision, expanded details and Copy without recalculation",
+            enMatch &&
+              resultBefore !== null &&
+              resultAfter === resultBefore &&
+              revisionsValid &&
+              byId("total-type").textContent === "離職應付款項總額（扣減前）" &&
+              byId("gross-total").textContent === "HK$37,600.00" &&
+              salaryDetailsEl.open === true &&
+              byId("copy-summary").disabled === false,
+          );
+        }
+
+        // RWU86-03 — W001 renders 已計算小計 HK$37,600.00 and switches cleanly
+        {
+          setVal("severance-review", "yes");
+          byId("calculate-payment").click();
+          await tick();
+
+          const zhOk =
+            byId("total-type").textContent === "已計算小計" &&
+            byId("worksheet-total-label").textContent === "已計算小計" &&
+            byId("gross-total").textContent === "HK$37,600.00" &&
+            byId("calculation-status").textContent === "須人工覆核" &&
+            byId("copy-summary").disabled === false;
+
+          byId("lang-en").click();
+          await tick();
+          const enOk =
+            byId("total-type").textContent === "Calculated Subtotal" &&
+            byId("worksheet-total-label").textContent === "Calculated Subtotal" &&
+            byId("gross-total").textContent === "HK$37,600.00" &&
+            byId("calculation-status").textContent === "Review Required";
+
+          test("RWU86-03 - W001 renders localized Calculated Subtotal across Panel and Worksheet", zhOk && enOk);
+        }
+
+        // RWU86-04 — W010 keeps Gross Final Payment HK$37,600.00 with 付款發放條件覆核
+        {
+          byId("lang-zh").click();
+          setVal("severance-review", "no");
+          setVal("tax-clearance", "yes");
+          byId("calculate-payment").click();
+          await tick();
+
+          test(
+            "RWU86-04 - W010 preserves Gross Final Payment HK$37,600.00 with localized Payment Release Review",
+            byId("total-type").textContent === "離職應付款項總額（扣減前）" &&
+              byId("worksheet-total-label").textContent === "離職應付款項總額（扣減前）" &&
+              byId("gross-total").textContent === "HK$37,600.00" &&
+              byId("calculation-status").textContent === "須人工覆核" &&
+              byId("review-warnings").textContent.includes("[付款發放條件覆核 · W010]"),
+          );
+        }
+
+        // RWU86-05 — W011 global hold suppresses totals and displays localized hold reason
+        {
+          setVal("tax-clearance", "no");
+          setVal("special-circumstances", "yes");
+          byId("calculate-payment").click();
+          await tick();
+
+          test(
+            "RWU86-05 - W011 global hold renders 暫無可計算金額, localized hold reason and disables Copy",
+            byId("total-type").textContent === "暫無可計算金額" &&
+              byId("worksheet-total-label").textContent === "暫無可計算金額" &&
+              byId("gross-total").textContent === "—" &&
+              byId("worksheet-total").textContent === "—" &&
+              byId("copy-summary").disabled === true &&
+              byId("detail-outstanding-salary").textContent.includes("特殊終止僱傭情況（W011）尚未解決"),
+          );
+        }
+
+        // RWU86-06 — W012 renders 已計算小計 HK$12,500.00 with localized PILON/AL hold reasons
+        {
+          byId("load-sample-data").click();
+          await tick();
+          setVal("continuous-contract", "unsure");
+          [
+            "employment-verified",
+            "salary-verified",
+            "proration-verified",
+            "salary-overlap-verified",
+            "other-payments-verified",
+            "other-payments-overlap-verified",
+          ].forEach((id) => setChecked(id, true));
+          doc.querySelectorAll(".payment-verified").forEach((cb) => {
+            cb.checked = true;
+            cb.dispatchEvent(new win.Event("change", { bubbles: true }));
+          });
+          [
+            "severance-review",
+            "long-service-review",
+            "end-of-year-review",
+            "additional-entitlements-review",
+            "deductions-review",
+            "tax-clearance",
+            "special-circumstances",
+          ].forEach((id) => setVal(id, "no"));
+
+          byId("calculate-payment").click();
+          await tick();
+
+          test(
+            "RWU86-06 - W012 renders 已計算小計 HK$12,500.00 and localized employment-gate notes",
+            byId("total-type").textContent === "已計算小計" &&
+              byId("gross-total").textContent === "HK$12,500.00" &&
+              byId("result-pilon").textContent === "須人工覆核（—）" &&
+              byId("detail-pilon").textContent.includes("須先解決僱傭資格或核實問題，方可確定代通知金"),
+          );
+        }
+
+        // RWU86-07 — ERR001 blocking date error suppresses totals & roll-ups across both locales
+        {
+          setVal("employment-start", "2027-01-01");
+          byId("calculate-payment").click();
+          await tick();
+
+          const zhErr =
+            byId("total-type").textContent === "計算已暫停（錯誤）" &&
+            byId("worksheet-total-label").textContent === "總額已隱藏（錯誤）" &&
+            byId("gross-total").textContent === "—" &&
+            byId("result-annual-leave").textContent === "—（已隱藏）" &&
+            byId("copy-summary").disabled === true;
+
+          byId("lang-en").click();
+          await tick();
+          const enErr =
+            byId("total-type").textContent === "Calculation Blocked (Error)" &&
+            byId("worksheet-total-label").textContent === "Total Suppressed (Error)" &&
+            byId("result-annual-leave").textContent === "— (Suppressed)" &&
+            byId("copy-summary").disabled === true;
+
+          test("RWU86-07 - ERR001 blocking error suppresses totals and localizes live", zhErr && enErr);
+        }
+
+        // RWU86-08 — Verified zero vs Not Applicable vs unresolved null distinguished clearly
+        {
+          byId("lang-zh").click();
+          byId("load-sample-data").click();
+          await tick();
+          setVal("previous-outstanding-wages", "0");
+          setChecked("salary-verified", true);
+          setVal("notice-paying-party", "employee");
+          setChecked("notice-verified", true);
+          setChecked("other-payments-overlap-verified", true);
+          // Leave second other payment row unverified so one line is unresolved null
+          const secondRowVerify = doc.querySelectorAll(".payment-verified")[1];
+          secondRowVerify.checked = false;
+          secondRowVerify.dispatchEvent(new win.Event("change", { bubbles: true }));
+          byId("calculate-payment").click();
+          await tick();
+
+          const wsText = byId("worksheet-items").textContent;
+          test(
+            "RWU86-08 - Verified HK$0.00, Not Applicable and unresolved null remain strictly distinct",
+            byId("result-outstanding-salary").textContent === "HK$0.00" &&
+              byId("result-pilon").textContent === "不適用" &&
+              byId("detail-pilon").textContent.includes("僱員應付代通知金已標示作扣減項目覆核") &&
+              byId("result-other-payments").textContent === "HK$1,500.00（部分彙總）" &&
+              wsText.includes("須人工覆核") &&
+              wsText.includes("不適用") &&
+              wsText.includes("HK$0.00"),
+          );
+        }
+
+        // RWU86-09 — Custom Basis & Other Payments special chars render verbatim & XSS-safe
+        {
+          byId("load-sample-data").click();
+          await tick();
+          setVal("proration-method", "custom");
+          const xssBasis = '<img src=x onerror="window.__xss86=1"> Clause 4.2';
+          setVal("proration-basis", xssBasis);
+          setVal("proration-divisor", "22");
+          setVal("payable-days", "11");
+          setChecked("proration-verified", true);
+          setChecked("salary-verified", true);
+          setChecked("salary-overlap-verified", true);
+
+          const xssPayment = '<script>window.__xss86=1<\/script> Q4 Bonus';
+          const firstName = doc.querySelector(".payment-name");
+          firstName.value = xssPayment;
+          firstName.dispatchEvent(new win.Event("input", { bubbles: true }));
+          doc.querySelectorAll(".payment-verified").forEach((cb) => {
+            cb.checked = true;
+            cb.dispatchEvent(new win.Event("change", { bubbles: true }));
+          });
+          setChecked("other-payments-verified", true);
+          setChecked("other-payments-overlap-verified", true);
+
+          byId("calculate-payment").click();
+          await tick();
+
+          const salDetail = byId("detail-prorated-salary").textContent;
+          const wsText = byId("worksheet-items").textContent;
+          test(
+            "RWU86-09 - Custom basis and Other Payments special characters render verbatim without XSS",
+            win.__xss86 === undefined &&
+              salDetail.includes(xssBasis) &&
+              salDetail.includes("自訂方法") &&
+              wsText.includes(xssBasis) &&
+              wsText.includes(xssPayment),
+          );
+        }
+
+        // RWU86-10 — Stale state & Reset initial state localize cleanly across locales
+        {
+          setVal("monthly-basic-salary", "22000");
+          await tick();
+          const staleZh =
+            byId("total-type").textContent === "須重新計算" &&
+            byId("calculation-status").textContent === "須重新計算" &&
+            byId("worksheet-status").textContent === "須重新計算" &&
+            byId("worksheet-total-label").textContent === "總計";
+
+          byId("reset-form").click();
+          await tick();
+          const initialZh =
+            byId("total-type").textContent === "尚未計算" &&
+            byId("calculation-status").textContent === "等待計算" &&
+            byId("result-outstanding-salary").textContent === "待計算" &&
+            byId("worksheet-items").textContent.includes("前期未付工資") &&
+            byId("worksheet-items").textContent.includes("待計算");
+
+          test("RWU86-10 - Stale and initial Reset states localize across Panel and Worksheet", staleZh && initialZh);
+        }
+
+        // RWU86-11 — Technical failure state localizes safely and updates live on language switch
+        {
+          const salaryInput = byId("monthly-basic-salary");
+          salaryInput.id = "monthly-basic-salary-missing-86";
+          try {
+            byId("calculate-payment").click();
+          } finally {
+            salaryInput.id = "monthly-basic-salary";
+          }
+          await tick();
+          const failZh =
+            byId("total-type").textContent === "計算已暫停（錯誤）" &&
+            byId("worksheet-total-label").textContent === "總額已隱藏（錯誤）" &&
+            byId("result-outstanding-salary").textContent === "錯誤（—）" &&
+            !byId("review-warnings").textContent.includes("Field not found");
+
+          byId("lang-en").click();
+          await tick();
+          const failEn =
+            byId("total-type").textContent === "Calculation Blocked (Error)" &&
+            byId("worksheet-total-label").textContent === "Total Suppressed (Error)" &&
+            byId("result-outstanding-salary").textContent === "Error (—)";
+
+          test("RWU86-11 - Technical failure localizes safely and updates live", failZh && failEn);
+        }
+
+        // RWU86-12 — Deferred English Copy Summary & Clipboard lock remain intact in zh-Hant-HK
+        {
+          byId("lang-zh").click();
+          byId("load-sample-data").click();
+          await tick();
+          byId("calculate-payment").click();
+          await tick();
+
+          clipboardMode = "reject";
+          byId("copy-summary").click();
+          await tick();
+          const copiedText = byId("manual-copy-text").value;
+
+          clipboardMode = "deferred";
+          byId("copy-summary").click();
+          await tick();
+          const locked = byId("lang-en").disabled && byId("lang-zh").disabled;
+          pendingResolve?.();
+          await tick();
+          const unlocked = !byId("lang-en").disabled && !byId("lang-zh").disabled;
+
+          test(
+            "RWU86-12 - Deferred English Copy Summary output and Clipboard lock remain intact in zh-Hant-HK",
+            copiedText.includes("Gross Final Payment: HK$37,600.00") &&
+              copiedText.includes("Status: Completed") &&
+              locked &&
+              unlocked,
+          );
+        }
+
+        finish();
+      } catch (error) {
+        finish(error);
+      }
+    });
+
+    frame.src = "../index.html";
+  </script>
+</body>
+</html>

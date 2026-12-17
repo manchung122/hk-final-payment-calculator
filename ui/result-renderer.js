@@ -5,7 +5,11 @@ import {
   formatLocalizedIssuePrefix,
   formatLocalizedIssueText,
   formatLocalizedLengthOfService,
+  resolveCalculationSteps,
+  resolveFormulaDescription,
+  resolveLineReason,
   resolveLocalizedMessage,
+  resolvePaymentLineLabel,
 } from "../i18n/messages.js";
 
 const hkdFormatter = new Intl.NumberFormat("en-HK", {
@@ -13,31 +17,44 @@ const hkdFormatter = new Intl.NumberFormat("en-HK", {
   maximumFractionDigits: 2,
 });
 
-const TERMINATION_REASON_LABELS = Object.freeze({
-  resignation: "Resignation",
-  termination: "Termination by Employer",
-  "contract-expiry": "Contract Expiry",
-  "probation-termination": "Probation Termination",
-  other: "Other / Special Circumstances",
+const TERMINATION_REASON_KEYS = Object.freeze({
+  resignation: "employment.reason.resignation",
+  termination: "employment.reason.termination",
+  "contract-expiry": "employment.reason.contractExpiry",
+  "probation-termination": "employment.reason.probationTermination",
+  other: "employment.reason.other",
 });
 
-const PROBATION_STATUS_LABELS = Object.freeze({
-  yes: "Under Probation",
-  no: "Not Under Probation",
-  unsure: "Unsure",
+const PROBATION_STATUS_KEYS = Object.freeze({
+  yes: "employment.probation.yes",
+  no: "employment.probation.no",
+  unsure: "common.choice.unsure",
 });
 
-const LINE_STATUS_LABELS = Object.freeze({
-  calculated: "Calculated",
-  notApplicable: "Not Applicable",
-  reviewRequired: "Review Required",
-  error: "Error",
+const PRORATION_METHOD_KEYS = Object.freeze({
+  calendar: "salary.method.calendar",
+  "fixed-30": "salary.method.fixed30",
+  working: "salary.method.working",
+  custom: "salary.method.custom",
 });
 
-const RESULT_STATUS_LABELS = Object.freeze({
-  completed: "Completed",
-  reviewRequired: "Review Required",
-  error: "Error",
+const NOTICE_UNIT_KEYS = Object.freeze({
+  months: "notice.unit.months",
+  days: "notice.unit.days",
+  weeks: "notice.unit.weeks",
+});
+
+const LINE_STATUS_KEYS = Object.freeze({
+  calculated: "status.calculated",
+  notApplicable: "status.notApplicable",
+  reviewRequired: "status.reviewRequired",
+  error: "status.error",
+});
+
+const RESULT_STATUS_KEYS = Object.freeze({
+  completed: "status.completed",
+  reviewRequired: "status.reviewRequired",
+  error: "status.error",
 });
 
 const STATUS_CLASS_MAP = Object.freeze({
@@ -48,25 +65,25 @@ const STATUS_CLASS_MAP = Object.freeze({
   notApplicable: "status-neutral",
 });
 
-const INPUT_LABELS = Object.freeze({
-  previousOutstandingWages: "Previous outstanding wages",
-  monthlyBasicSalary: "Monthly basic salary",
-  isFullMonth: "Full month",
-  prorationMethod: "Proration method",
-  prorationBasis: "Custom calculation basis",
-  payableDays: "Payable days",
-  prorationDivisor: "Proration divisor",
-  salaryAlreadyPaid: "Salary already paid",
-  noticePeriodUnit: "Notice period unit",
-  outstandingNoticePeriod: "Outstanding notice period",
-  averageWages: "Average wages",
-  accruedStatutoryDays: "Accrued statutory days",
-  proRataStatutoryDays: "Pro-rata statutory days",
-  statutoryDailyRate: "Statutory daily rate",
-  contractualLeaveDays: "Contractual leave days",
-  contractualDailyRate: "Contractual daily rate",
-  name: "Description",
-  amount: "Amount",
+const INPUT_LABEL_KEYS = Object.freeze({
+  previousOutstandingWages: "inputLabel.previousOutstandingWages",
+  monthlyBasicSalary: "inputLabel.monthlyBasicSalary",
+  isFullMonth: "inputLabel.isFullMonth",
+  prorationMethod: "inputLabel.prorationMethod",
+  prorationBasis: "inputLabel.prorationBasis",
+  payableDays: "inputLabel.payableDays",
+  prorationDivisor: "inputLabel.prorationDivisor",
+  salaryAlreadyPaid: "inputLabel.salaryAlreadyPaid",
+  noticePeriodUnit: "inputLabel.noticePeriodUnit",
+  outstandingNoticePeriod: "inputLabel.outstandingNoticePeriod",
+  averageWages: "inputLabel.averageWages",
+  accruedStatutoryDays: "inputLabel.accruedStatutoryDays",
+  proRataStatutoryDays: "inputLabel.proRataStatutoryDays",
+  statutoryDailyRate: "inputLabel.statutoryDailyRate",
+  contractualLeaveDays: "inputLabel.contractualLeaveDays",
+  contractualDailyRate: "inputLabel.contractualDailyRate",
+  name: "inputLabel.name",
+  amount: "inputLabel.amount",
 });
 
 const CURRENCY_INPUT_KEYS = new Set([
@@ -83,12 +100,50 @@ export function formatHkd(amount) {
   return `HK$${hkdFormatter.format(amount)}`;
 }
 
+function getLocalizedLineStatus(status) {
+  const key = LINE_STATUS_KEYS[status];
+  return key ? resolveLocalizedMessage({ messageKey: key }, status) : status;
+}
+
+function getLocalizedResultStatus(status) {
+  const key = RESULT_STATUS_KEYS[status];
+  return key ? resolveLocalizedMessage({ messageKey: key }, status) : status;
+}
+
+function getLocalizedTotalLabel(total) {
+  if (!total) {
+    return "";
+  }
+  const key =
+    total.labelKey ??
+    (total.type === "grossFinalPayment"
+      ? "summary.grossFinalPayment"
+      : total.type === "calculatedSubtotal"
+        ? "summary.calculatedSubtotal"
+        : null);
+  return resolveLocalizedMessage(
+    { messageKey: key, message: total.label },
+    total.label ?? "",
+  );
+}
+
+function getLocalizedInputLabel(key) {
+  const labelKey = INPUT_LABEL_KEYS[key];
+  return labelKey ? resolveLocalizedMessage({ messageKey: labelKey }, key) : key;
+}
+
 function formatInputValue(key, value) {
   if (value === null || value === undefined) {
-    return "Not required / blank";
+    return t("detail.notRequiredBlank");
   }
   if (typeof value === "boolean") {
-    return value ? "Yes" : "No";
+    return value ? t("common.choice.yes") : t("common.choice.no");
+  }
+  if (key === "prorationMethod" && typeof value === "string" && PRORATION_METHOD_KEYS[value]) {
+    return t(PRORATION_METHOD_KEYS[value]);
+  }
+  if (key === "noticePeriodUnit" && typeof value === "string" && NOTICE_UNIT_KEYS[value]) {
+    return t(NOTICE_UNIT_KEYS[value]);
   }
   if (CURRENCY_INPUT_KEYS.has(key) && typeof value === "number") {
     return formatHkd(value);
@@ -96,6 +151,7 @@ function formatInputValue(key, value) {
   if (key === "averageWages" || key === "statutoryDailyRate" || key === "contractualDailyRate") {
     return typeof value === "number" ? `HK$${value}` : String(value);
   }
+  // Preserve user-entered Custom Basis and Other Payments descriptions verbatim.
   return String(value);
 }
 
@@ -128,12 +184,12 @@ function formatLineSummaryValue(line) {
     return formatHkd(line.amount);
   }
   if (line.status === "notApplicable") {
-    return "Not Applicable";
+    return t("status.notApplicable");
   }
   if (line.status === "error") {
-    return "Error (—)";
+    return t("result.lineValue.error");
   }
-  return "Review Required (—)";
+  return t("result.lineValue.reviewRequired");
 }
 
 function formatLineAmountCell(line) {
@@ -141,7 +197,7 @@ function formatLineAmountCell(line) {
     return formatHkd(line.amount);
   }
   if (line.status === "notApplicable") {
-    return "Not Applicable";
+    return t("status.notApplicable");
   }
   return "—";
 }
@@ -150,36 +206,50 @@ function buildLineDetailBlock(doc, line) {
   const block = doc.createElement("div");
   block.className = "detail-item-block";
 
+  const label = resolvePaymentLineLabel(line);
+  const statusLabel = getLocalizedLineStatus(line.status);
   const header = createTextElement(
     doc,
     "p",
-    `${line.label} — ${LINE_STATUS_LABELS[line.status] ?? line.status} · Amount: ${formatLineAmountCell(line)}`,
+    t("detail.lineHeading", {
+      label,
+      status: statusLabel,
+      amount: formatLineAmountCell(line),
+    }),
     `detail-item-heading ${STATUS_CLASS_MAP[line.status] ?? ""}`.trim(),
   );
   block.appendChild(header);
 
   if (line.status === "calculated" && line.calculation) {
-    block.appendChild(createTextElement(doc, "p", `Formula: ${line.calculation.formula}`));
+    const formulaText = resolveFormulaDescription(line.calculation);
+    block.appendChild(
+      createTextElement(doc, "p", t("detail.formulaPrefix", { formula: formulaText })),
+    );
 
     const inputEntries = Object.entries(line.calculation.inputs ?? {});
     if (inputEntries.length > 0) {
       const inputsText = inputEntries
-        .map(([key, val]) => `${INPUT_LABELS[key] ?? key}: ${formatInputValue(key, val)}`)
+        .map(([key, val]) => `${getLocalizedInputLabel(key)}: ${formatInputValue(key, val)}`)
         .join("; ");
-      block.appendChild(createTextElement(doc, "p", `Inputs: ${inputsText}`));
+      block.appendChild(
+        createTextElement(doc, "p", t("detail.inputsPrefix", { inputs: inputsText })),
+      );
     }
 
-    if (Array.isArray(line.calculation.steps) && line.calculation.steps.length > 0) {
+    const steps = resolveCalculationSteps(line.calculation);
+    if (steps.length > 0) {
       block.appendChild(
-        createTextElement(doc, "p", `Steps: ${line.calculation.steps.join(" → ")}`),
+        createTextElement(doc, "p", t("detail.stepsPrefix", { steps: steps.join(" → ") })),
       );
     }
   } else if (line.status === "notApplicable") {
+    const reasonText = resolveLineReason(line, t("detail.confirmedNotApplicable"));
     block.appendChild(
-      createTextElement(doc, "p", `Reason: ${line.reason ?? "Confirmed not applicable."}`),
+      createTextElement(doc, "p", t("detail.reasonPrefix", { reason: reasonText })),
     );
-  } else if (line.reason) {
-    block.appendChild(createTextElement(doc, "p", `Note: ${line.reason}`));
+  } else if (line.reasonKey || line.reason) {
+    const noteText = resolveLineReason(line);
+    block.appendChild(createTextElement(doc, "p", t("detail.notePrefix", { note: noteText })));
   }
 
   if (line.averageWagesReference) {
@@ -210,28 +280,36 @@ function buildWorksheetCalculationCell(doc, line) {
   const cell = doc.createElement("td");
 
   if (line.status === "calculated" && line.calculation) {
-    cell.appendChild(createTextElement(doc, "div", line.calculation.formula, "worksheet-formula"));
+    const formulaText = resolveFormulaDescription(line.calculation);
+    cell.appendChild(createTextElement(doc, "div", formulaText, "worksheet-formula"));
 
     const inputEntries = Object.entries(line.calculation.inputs ?? {});
     if (inputEntries.length > 0) {
       const inputsText = inputEntries
-        .map(([key, val]) => `${INPUT_LABELS[key] ?? key}: ${formatInputValue(key, val)}`)
+        .map(([key, val]) => `${getLocalizedInputLabel(key)}: ${formatInputValue(key, val)}`)
         .join("; ");
-      cell.appendChild(createTextElement(doc, "div", `Inputs: ${inputsText}`, "worksheet-meta"));
+      cell.appendChild(
+        createTextElement(doc, "div", t("detail.inputsPrefix", { inputs: inputsText }), "worksheet-meta"),
+      );
     }
 
-    if (Array.isArray(line.calculation.steps) && line.calculation.steps.length > 0) {
+    const steps = resolveCalculationSteps(line.calculation);
+    if (steps.length > 0) {
       cell.appendChild(
-        createTextElement(doc, "div", `Steps: ${line.calculation.steps.join(" → ")}`, "worksheet-meta"),
+        createTextElement(
+          doc,
+          "div",
+          t("detail.stepsPrefix", { steps: steps.join(" → ") }),
+          "worksheet-meta",
+        ),
       );
     }
   } else if (line.status === "notApplicable") {
-    cell.appendChild(
-      createTextElement(doc, "div", line.reason ?? "Confirmed not applicable.", "worksheet-meta"),
-    );
+    const reasonText = resolveLineReason(line, t("detail.confirmedNotApplicable"));
+    cell.appendChild(createTextElement(doc, "div", reasonText, "worksheet-meta"));
   } else {
-    if (line.reason) {
-      cell.appendChild(createTextElement(doc, "div", line.reason, "worksheet-meta"));
+    if (line.reasonKey || line.reason) {
+      cell.appendChild(createTextElement(doc, "div", resolveLineReason(line), "worksheet-meta"));
     }
     if (Array.isArray(line.issues) && line.issues.length > 0) {
       for (const issue of line.issues) {
@@ -240,8 +318,10 @@ function buildWorksheetCalculationCell(doc, line) {
           createTextElement(doc, "div", `${prefix}${formatLocalizedIssueText(issue)}`, "worksheet-meta"),
         );
       }
-    } else if (!line.reason) {
-      cell.appendChild(createTextElement(doc, "div", "Pending review or correction.", "worksheet-meta"));
+    } else if (!line.reasonKey && !line.reason) {
+      cell.appendChild(
+        createTextElement(doc, "div", t("detail.pendingReviewOrCorrection"), "worksheet-meta"),
+      );
     }
   }
 
@@ -263,13 +343,6 @@ function formatIssuePrefix(issue) {
   return formatLocalizedIssuePrefix(issue);
 }
 
-function getLocalizedResultStatusLabel(status) {
-  if (status === "completed") return t("status.completed");
-  if (status === "reviewRequired") return t("status.reviewRequired");
-  if (status === "error") return t("status.error");
-  return RESULT_STATUS_LABELS[status] ?? status;
-}
-
 function renderEmploymentSummary(root, snapshot) {
   const emp = snapshot?.employment ?? {};
   const sal = snapshot?.salary ?? {};
@@ -286,13 +359,19 @@ function renderEmploymentSummary(root, snapshot) {
   if (endEl) endEl.textContent = emp.terminationDate ?? "—";
   if (losEl) losEl.textContent = formatLocalizedLengthOfService(emp.startDate, emp.terminationDate);
   if (reasonEl) {
+    const reasonKey = TERMINATION_REASON_KEYS[emp.terminationReason];
     reasonEl.textContent = emp.terminationReason
-      ? (TERMINATION_REASON_LABELS[emp.terminationReason] ?? emp.terminationReason)
+      ? reasonKey
+        ? t(reasonKey)
+        : emp.terminationReason
       : "—";
   }
   if (probEl) {
+    const probKey = PROBATION_STATUS_KEYS[emp.probationStatus];
     probEl.textContent = emp.probationStatus
-      ? (PROBATION_STATUS_LABELS[emp.probationStatus] ?? emp.probationStatus)
+      ? probKey
+        ? t(probKey)
+        : emp.probationStatus
       : "—";
   }
   if (salaryEl) {
@@ -319,26 +398,27 @@ function clearEmploymentSummary(root) {
   }
 }
 
-const INITIAL_WORKSHEET_ITEMS = Object.freeze([
-  "Prior Wages",
-  "Final Salary",
-  "Employer PILON",
-  "Statutory Annual Leave",
-  "Contractual Annual Leave",
-  "Other Payments",
+const INITIAL_WORKSHEET_ITEM_KEYS = Object.freeze([
+  "details.priorWages",
+  "details.finalSalary",
+  "details.employerPilon",
+  "summary.statutoryLeave",
+  "summary.contractualLeave",
+  "otherPayments.heading",
 ]);
 
 export function renderInitialResultState({ root = document } = {}) {
   const doc = root.ownerDocument ?? root;
 
   const totalTypeEl = getEl(root, "total-type");
-  totalTypeEl.textContent = "Not Calculated";
+  totalTypeEl.textContent = t("status.notCalculated");
   totalTypeEl.classList.remove("status-completed", "status-review", "status-error", "status-neutral");
   getEl(root, "gross-total").textContent = "—";
   const statusEl = getEl(root, "calculation-status");
-  statusEl.textContent = "Awaiting Calculation";
+  statusEl.textContent = t("status.awaitingCalculation");
   statusEl.classList.remove("status-completed", "status-review", "status-error", "status-neutral");
 
+  const pendingText = t("status.pending");
   for (const id of [
     "result-outstanding-salary",
     "result-prorated-salary",
@@ -349,7 +429,7 @@ export function renderInitialResultState({ root = document } = {}) {
     "result-other-payments",
   ]) {
     const el = getEl(root, id);
-    if (el) el.textContent = "Pending";
+    if (el) el.textContent = pendingText;
   }
 
   for (const id of [
@@ -363,30 +443,31 @@ export function renderInitialResultState({ root = document } = {}) {
   ]) {
     const el = getEl(root, id);
     if (el) {
-      el.replaceChildren(createTextElement(doc, "p", "Pending"));
+      el.replaceChildren(createTextElement(doc, "p", pendingText));
     }
   }
 
   clearEmploymentSummary(root);
 
-  const worksheetRows = INITIAL_WORKSHEET_ITEMS.map((label) => {
+  const awaitingLower = t("worksheet.awaitingCalculationLower");
+  const worksheetRows = INITIAL_WORKSHEET_ITEM_KEYS.map((labelKey) => {
     const tr = doc.createElement("tr");
     tr.append(
-      createTextElement(doc, "td", label),
-      createTextElement(doc, "td", "Pending"),
-      createTextElement(doc, "td", "Awaiting calculation"),
+      createTextElement(doc, "td", t(labelKey)),
+      createTextElement(doc, "td", pendingText),
+      createTextElement(doc, "td", awaitingLower),
       createTextElement(doc, "td", "—"),
     );
     return tr;
   });
   getEl(root, "worksheet-items").replaceChildren(...worksheetRows);
 
-  getEl(root, "worksheet-total-label").textContent = "Total";
+  getEl(root, "worksheet-total-label").textContent = t("worksheet.total");
   getEl(root, "worksheet-total").textContent = "—";
 
   const worksheetStatusEl = getEl(root, "worksheet-status");
   if (worksheetStatusEl) {
-    worksheetStatusEl.textContent = "Awaiting Calculation";
+    worksheetStatusEl.textContent = t("status.awaitingCalculation");
     worksheetStatusEl.classList.remove(
       "status-completed",
       "status-review",
@@ -402,11 +483,7 @@ export function renderInitialResultState({ root = document } = {}) {
       "li",
       `${formatIssuePrefix(MPF_SCOPE_NOTICE)}${formatLocalizedIssueText(MPF_SCOPE_NOTICE)}`,
     ),
-    createTextElement(
-      doc,
-      "li",
-      t("notice.initialReferenceOnly"),
-    ),
+    createTextElement(doc, "li", t("notice.initialReferenceOnly")),
   );
 
   const summarySection = getEl(root, "final-summary");
@@ -422,15 +499,16 @@ export function renderStaleResult(
   } = {},
 ) {
   const doc = root.ownerDocument ?? root;
+  const recalcLabel = t("status.recalculationRequired");
 
   const totalTypeEl = getEl(root, "total-type");
   const grossTotalEl = getEl(root, "gross-total");
   const statusEl = getEl(root, "calculation-status");
 
-  totalTypeEl.textContent = "Recalculation Required";
+  totalTypeEl.textContent = recalcLabel;
   setStatusClass(totalTypeEl, "reviewRequired");
   grossTotalEl.textContent = "—";
-  statusEl.textContent = "Recalculation Required";
+  statusEl.textContent = recalcLabel;
   setStatusClass(statusEl, "reviewRequired");
 
   for (const id of [
@@ -443,7 +521,7 @@ export function renderStaleResult(
     "result-other-payments",
   ]) {
     const el = getEl(root, id);
-    if (el) el.textContent = "Recalculation Required";
+    if (el) el.textContent = recalcLabel;
   }
 
   for (const id of [
@@ -471,23 +549,19 @@ export function renderStaleResult(
   tr.appendChild(td);
   worksheetBody.replaceChildren(tr);
 
-  getEl(root, "worksheet-total-label").textContent = "Total";
+  getEl(root, "worksheet-total-label").textContent = t("worksheet.total");
   getEl(root, "worksheet-total").textContent = "—";
 
   const worksheetStatusEl = getEl(root, "worksheet-status");
   if (worksheetStatusEl) {
-    worksheetStatusEl.textContent = "Recalculation Required";
+    worksheetStatusEl.textContent = recalcLabel;
     setStatusClass(worksheetStatusEl, "reviewRequired");
   }
 
   const warningsList = getEl(root, "review-warnings");
   warningsList.replaceChildren(
     createTextElement(doc, "li", message),
-    createTextElement(
-      doc,
-      "li",
-      t("notice.staleReferenceOnly"),
-    ),
+    createTextElement(doc, "li", t("notice.staleReferenceOnly")),
   );
 
   const summarySection = getEl(root, "final-summary");
@@ -503,13 +577,14 @@ export function renderCalculationFailure(
   const doc = root.ownerDocument ?? root;
 
   const totalTypeEl = getEl(root, "total-type");
-  totalTypeEl.textContent = "Calculation Blocked (Error)";
+  totalTypeEl.textContent = t("result.totalType.blockedError");
   setStatusClass(totalTypeEl, "error");
   getEl(root, "gross-total").textContent = "—";
   const statusEl = getEl(root, "calculation-status");
-  statusEl.textContent = "Error";
+  statusEl.textContent = t("status.error");
   setStatusClass(statusEl, "error");
 
+  const errorLineValue = t("result.lineValue.error");
   for (const id of [
     "result-outstanding-salary",
     "result-prorated-salary",
@@ -520,7 +595,7 @@ export function renderCalculationFailure(
     "result-other-payments",
   ]) {
     const el = getEl(root, id);
-    if (el) el.textContent = "Error (—)";
+    if (el) el.textContent = errorLineValue;
   }
 
   for (const id of [
@@ -545,12 +620,12 @@ export function renderCalculationFailure(
   tr.appendChild(td);
   getEl(root, "worksheet-items").replaceChildren(tr);
 
-  getEl(root, "worksheet-total-label").textContent = "Total Suppressed (Error)";
+  getEl(root, "worksheet-total-label").textContent = t("worksheet.totalSuppressedError");
   getEl(root, "worksheet-total").textContent = "—";
 
   const worksheetStatusEl = getEl(root, "worksheet-status");
   if (worksheetStatusEl) {
-    worksheetStatusEl.textContent = "Error";
+    worksheetStatusEl.textContent = t("status.error");
     setStatusClass(worksheetStatusEl, "error");
   }
 
@@ -584,25 +659,26 @@ export function renderCalculationResult(
   const totalTypeEl = getEl(root, "total-type");
   const grossTotalEl = getEl(root, "gross-total");
   const statusEl = getEl(root, "calculation-status");
+  const localizedTotalLabel = getLocalizedTotalLabel(result.total);
 
   if (isError) {
-    totalTypeEl.textContent = "Calculation Blocked (Error)";
+    totalTypeEl.textContent = t("result.totalType.blockedError");
     setStatusClass(totalTypeEl, "error");
     grossTotalEl.textContent = "—";
-  } else if (result.total.label && result.total.amount !== null) {
-    totalTypeEl.textContent = result.total.label;
+  } else if (localizedTotalLabel && result.total.amount !== null) {
+    totalTypeEl.textContent = localizedTotalLabel;
     setStatusClass(
       totalTypeEl,
       result.total.type === "calculatedSubtotal" ? "reviewRequired" : "completed",
     );
     grossTotalEl.textContent = formatHkd(result.total.amount);
   } else {
-    totalTypeEl.textContent = "No Calculable Amount";
+    totalTypeEl.textContent = t("result.totalType.noCalculable");
     setStatusClass(totalTypeEl, "reviewRequired");
     grossTotalEl.textContent = "—";
   }
 
-  const statusLabel = RESULT_STATUS_LABELS[result.status] ?? result.status;
+  const statusLabel = getLocalizedResultStatus(result.status);
   statusEl.textContent = statusLabel;
   setStatusClass(statusEl, result.status);
 
@@ -627,34 +703,38 @@ export function renderCalculationResult(
 
   const leaveRollupEl = getEl(root, "result-annual-leave");
   if (isError) {
-    leaveRollupEl.textContent = "— (Suppressed)";
+    leaveRollupEl.textContent = t("result.rollup.suppressed");
   } else if (result.groups?.annualLeave?.amount != null) {
-    const suffix = result.groups.annualLeave.isComplete
-      ? " (Display roll-up)"
-      : " (Partial roll-up)";
-    leaveRollupEl.textContent = `${formatHkd(result.groups.annualLeave.amount)}${suffix}`;
+    const rollupKey = result.groups.annualLeave.isComplete
+      ? "result.rollup.display"
+      : "result.rollup.partial";
+    leaveRollupEl.textContent = t(rollupKey, {
+      amount: formatHkd(result.groups.annualLeave.amount),
+    });
   } else if (!result.groups) {
     leaveRollupEl.textContent = "—";
   } else {
-    leaveRollupEl.textContent = "Review Required (—)";
+    leaveRollupEl.textContent = t("result.lineValue.reviewRequired");
   }
 
   const otherRollupEl = getEl(root, "result-other-payments");
   const otherNotApplicable =
     otherLines.length === 1 && otherLines[0].status === "notApplicable";
   if (isError) {
-    otherRollupEl.textContent = "— (Suppressed)";
+    otherRollupEl.textContent = t("result.rollup.suppressed");
   } else if (otherNotApplicable) {
-    otherRollupEl.textContent = "Not Applicable";
+    otherRollupEl.textContent = t("status.notApplicable");
   } else if (result.groups?.otherPayments?.amount != null) {
-    const suffix = result.groups.otherPayments.isComplete
-      ? " (Display roll-up)"
-      : " (Partial roll-up)";
-    otherRollupEl.textContent = `${formatHkd(result.groups.otherPayments.amount)}${suffix}`;
+    const rollupKey = result.groups.otherPayments.isComplete
+      ? "result.rollup.display"
+      : "result.rollup.partial";
+    otherRollupEl.textContent = t(rollupKey, {
+      amount: formatHkd(result.groups.otherPayments.amount),
+    });
   } else if (!result.groups) {
     otherRollupEl.textContent = "—";
   } else {
-    otherRollupEl.textContent = "Review Required (—)";
+    otherRollupEl.textContent = t("result.lineValue.reviewRequired");
   }
 
   // 3. Calculation Details
@@ -662,7 +742,7 @@ export function renderCalculationResult(
     const container = getEl(root, id);
     if (!container) return;
     if (!line) {
-      container.replaceChildren(createTextElement(doc, "p", "Not available."));
+      container.replaceChildren(createTextElement(doc, "p", t("detail.notAvailable")));
       return;
     }
     container.replaceChildren(buildLineDetailBlock(doc, line));
@@ -684,7 +764,7 @@ export function renderCalculationResult(
         createTextElement(
           doc,
           "p",
-          `Display roll-up (not counted again in total): ${formatHkd(result.groups.annualLeave.amount)}`,
+          t("detail.rollupNote", { amount: formatHkd(result.groups.annualLeave.amount) }),
           "detail-rollup-note",
         ),
       );
@@ -716,7 +796,7 @@ export function renderCalculationResult(
         createTextElement(
           doc,
           "p",
-          `Display roll-up (not counted again in total): ${formatHkd(result.groups.otherPayments.amount)}`,
+          t("detail.rollupNote", { amount: formatHkd(result.groups.otherPayments.amount) }),
           "detail-rollup-note",
         ),
       );
@@ -727,9 +807,17 @@ export function renderCalculationResult(
   // 4. Final Payment Worksheet (leaf lines only — never double-counts roll-ups)
   renderEmploymentSummary(root, snapshot);
 
+  const localizedHeadline = resolveLocalizedMessage({
+    messageKey: result.messageKey,
+    message: result.message,
+  });
+
   const worksheetStatusEl = getEl(root, "worksheet-status");
   if (worksheetStatusEl) {
-    worksheetStatusEl.textContent = `${statusLabel} — ${result.message}`;
+    worksheetStatusEl.textContent = t("worksheet.statusLine", {
+      status: statusLabel,
+      message: localizedHeadline,
+    });
     setStatusClass(worksheetStatusEl, result.status);
   }
 
@@ -737,11 +825,11 @@ export function renderCalculationResult(
   const rows = result.payments.map((line) => {
     const tr = doc.createElement("tr");
 
-    const nameCell = createTextElement(doc, "td", line.label);
+    const nameCell = createTextElement(doc, "td", resolvePaymentLineLabel(line));
     const statusCell = createTextElement(
       doc,
       "td",
-      LINE_STATUS_LABELS[line.status] ?? line.status,
+      getLocalizedLineStatus(line.status),
       STATUS_CLASS_MAP[line.status] ?? "",
     );
     const calcCell = buildWorksheetCalculationCell(doc, line);
@@ -755,26 +843,21 @@ export function renderCalculationResult(
   const worksheetTotalLabel = getEl(root, "worksheet-total-label");
   const worksheetTotal = getEl(root, "worksheet-total");
   if (isError) {
-    worksheetTotalLabel.textContent = "Total Suppressed (Error)";
+    worksheetTotalLabel.textContent = t("worksheet.totalSuppressedError");
     worksheetTotal.textContent = "—";
-  } else if (result.total.label && result.total.amount !== null) {
-    worksheetTotalLabel.textContent = result.total.label;
+  } else if (localizedTotalLabel && result.total.amount !== null) {
+    worksheetTotalLabel.textContent = localizedTotalLabel;
     worksheetTotal.textContent = formatHkd(result.total.amount);
   } else {
-    worksheetTotalLabel.textContent = "No Calculable Amount";
+    worksheetTotalLabel.textContent = t("result.totalType.noCalculable");
     worksheetTotal.textContent = "—";
   }
 
   // 5. Review & Warnings (issues + informational W005 & deadline/reference-only notices)
   const warningsList = getEl(root, "review-warnings");
   const warningItems = [];
-  const localizedStatus = getLocalizedResultStatusLabel(result.status);
-  const localizedHeadline = resolveLocalizedMessage({
-    messageKey: result.messageKey,
-    message: result.message,
-  });
 
-  warningItems.push(createTextElement(doc, "li", `${localizedStatus}: ${localizedHeadline}`));
+  warningItems.push(createTextElement(doc, "li", `${statusLabel}: ${localizedHeadline}`));
 
   if (sampleData?.active === true) {
     const sampleNoticeText = sampleData.caseId

@@ -111,16 +111,21 @@ function buildErrorOrReviewLine({
   itemId,
   group,
   label,
+  labelKey = null,
+  labelParams = null,
   rowIndex = null,
   status,
   issues,
   reason = null,
+  reasonKey = null,
 }) {
   return {
     id,
     itemId,
     group,
     label,
+    ...(labelKey ? { labelKey } : {}),
+    ...(labelParams ? { labelParams } : {}),
     ...(rowIndex !== null ? { rowIndex } : {}),
     status,
     amount: null,
@@ -128,25 +133,48 @@ function buildErrorOrReviewLine({
     issues,
     calculation: null,
     ...(reason ? { reason } : {}),
+    ...(reasonKey ? { reasonKey } : {}),
   };
 }
 
-function buildNotApplicableLine({ id, itemId, group, label, issues = [], reason }) {
+function buildNotApplicableLine({
+  id,
+  itemId,
+  group,
+  label,
+  labelKey = null,
+  labelParams = null,
+  issues = [],
+  reason,
+  reasonKey = null,
+}) {
   return {
     id,
     itemId,
     group,
     label,
+    ...(labelKey ? { labelKey } : {}),
+    ...(labelParams ? { labelParams } : {}),
     status: "notApplicable",
     amount: 0,
     issueCodes: getIssueCodes(issues),
     issues,
     calculation: null,
     reason,
+    ...(reasonKey ? { reasonKey } : {}),
   };
 }
 
-function runCalculatorSafely({ id, itemId, group, label, rowIndex = null, compute }) {
+function runCalculatorSafely({
+  id,
+  itemId,
+  group,
+  label,
+  labelKey = null,
+  labelParams = null,
+  rowIndex = null,
+  compute,
+}) {
   try {
     const { amount, calculation } = compute();
     const rounded = fromCents(toRoundedCents(amount));
@@ -156,6 +184,8 @@ function runCalculatorSafely({ id, itemId, group, label, rowIndex = null, comput
         itemId,
         group,
         label,
+        ...(labelKey ? { labelKey } : {}),
+        ...(labelParams ? { labelParams } : {}),
         ...(rowIndex !== null ? { rowIndex } : {}),
         status: "calculated",
         amount: rounded,
@@ -188,10 +218,13 @@ function runCalculatorSafely({ id, itemId, group, label, rowIndex = null, comput
           itemId,
           group,
           label,
+          labelKey,
+          labelParams,
           rowIndex,
           status: "reviewRequired",
           issues: [issue],
           reason: "Final salary overpayment requires manual review; no automatic recovery.",
+          reasonKey: "result.reason.overpayment",
         }),
         extraIssues: [issue],
         technicalError: false,
@@ -218,6 +251,8 @@ function runCalculatorSafely({ id, itemId, group, label, rowIndex = null, comput
           itemId,
           group,
           label,
+          labelKey,
+          labelParams,
           rowIndex,
           status: "error",
           issues: [issue],
@@ -227,7 +262,7 @@ function runCalculatorSafely({ id, itemId, group, label, rowIndex = null, comput
       };
     }
 
-    const labelKey = rowIndex === null ? SYSTEM_PAYMENT_LABEL_KEYS[itemId] ?? null : null;
+    const technicalLabelKey = rowIndex === null ? SYSTEM_PAYMENT_LABEL_KEYS[itemId] ?? null : null;
     const issue = {
       item: itemId,
       itemId,
@@ -237,7 +272,7 @@ function runCalculatorSafely({ id, itemId, group, label, rowIndex = null, comput
       reason: "technicalCalculationError",
       errorCategory: "technical",
       messageKey: "error.technical.calculationItemFailed",
-      messageParams: labelKey ? { label, labelKey } : { label },
+      messageParams: technicalLabelKey ? { label, labelKey: technicalLabelKey } : { label },
       message: `Unexpected technical error while calculating ${label}.`,
     };
     return {
@@ -246,6 +281,8 @@ function runCalculatorSafely({ id, itemId, group, label, rowIndex = null, comput
         itemId,
         group,
         label,
+        labelKey,
+        labelParams,
         rowIndex,
         status: "error",
         issues: [issue],
@@ -257,7 +294,13 @@ function runCalculatorSafely({ id, itemId, group, label, rowIndex = null, comput
 }
 
 function buildPriorWagesPayment(lineValidation, employmentGate, employmentIssues, calc) {
-  const meta = { id: "priorWages", itemId: "priorWages", group: "priorWages", label: "Prior Wages" };
+  const meta = {
+    id: "priorWages",
+    itemId: "priorWages",
+    group: "priorWages",
+    label: "Prior Wages",
+    labelKey: "details.priorWages",
+  };
   if (lineValidation.status === "error") {
     return {
       line: buildErrorOrReviewLine({
@@ -285,6 +328,9 @@ function buildPriorWagesPayment(lineValidation, employmentGate, employmentIssues
         reason: employmentGate.hasSpecialCircumstancesHold
           ? "Held for manual review while special termination circumstances (W011) remain unresolved."
           : null,
+        reasonKey: employmentGate.hasSpecialCircumstancesHold
+          ? "result.reason.specialCircumstancesHold"
+          : null,
       }),
       extraIssues: [],
       technicalError: false,
@@ -296,12 +342,23 @@ function buildPriorWagesPayment(lineValidation, employmentGate, employmentIssues
     ...meta,
     compute() {
       const amount = calc.calculateOutstandingSalary(previousOutstandingWages);
+      const formattedInput = formatAmount(previousOutstandingWages);
+      const formattedAmount = formatAmount(amount);
+      const stepText = `${formattedInput} = ${formattedAmount}`;
       return {
         amount,
         calculation: {
           formula: "Verified prior-period outstanding wages",
+          formulaKey: "formula.priorWages",
           inputs: { previousOutstandingWages },
-          steps: [`${formatAmount(previousOutstandingWages)} = ${formatAmount(amount)}`],
+          steps: [stepText],
+          stepDescriptors: [
+            {
+              messageKey: "step.priorWages",
+              messageParams: { input: formattedInput, amount: formattedAmount },
+              message: stepText,
+            },
+          ],
         },
       };
     },
@@ -309,7 +366,13 @@ function buildPriorWagesPayment(lineValidation, employmentGate, employmentIssues
 }
 
 function buildFinalSalaryPayment(lineValidation, salary, employmentGate, employmentIssues, calc) {
-  const meta = { id: "finalSalary", itemId: "finalSalary", group: "finalSalary", label: "Final Salary" };
+  const meta = {
+    id: "finalSalary",
+    itemId: "finalSalary",
+    group: "finalSalary",
+    label: "Final Salary",
+    labelKey: "details.finalSalary",
+  };
   if (lineValidation.status === "error") {
     return {
       line: buildErrorOrReviewLine({
@@ -336,6 +399,9 @@ function buildFinalSalaryPayment(lineValidation, salary, employmentGate, employm
         issues,
         reason: employmentGate.hasSpecialCircumstancesHold
           ? "Held for manual review while special termination circumstances (W011) remain unresolved."
+          : null,
+        reasonKey: employmentGate.hasSpecialCircumstancesHold
+          ? "result.reason.specialCircumstancesHold"
           : null,
       }),
       extraIssues: [],
@@ -349,17 +415,27 @@ function buildFinalSalaryPayment(lineValidation, salary, employmentGate, employm
     compute() {
       const amount = calc.calculateProratedSalary(input);
       if (input.isFullMonth) {
+        const salaryText = formatAmount(input.monthlyBasicSalary);
+        const paidText = formatAmount(input.salaryAlreadyPaid);
+        const amountText = formatAmount(amount);
+        const stepText = `${salaryText} − ${paidText} = ${amountText}`;
         return {
           amount,
           calculation: {
             formula: "Monthly basic salary − Salary already paid",
+            formulaKey: "formula.finalSalaryFull",
             inputs: {
               monthlyBasicSalary: input.monthlyBasicSalary,
               isFullMonth: true,
               salaryAlreadyPaid: input.salaryAlreadyPaid,
             },
-            steps: [
-              `${formatAmount(input.monthlyBasicSalary)} − ${formatAmount(input.salaryAlreadyPaid)} = ${formatAmount(amount)}`,
+            steps: [stepText],
+            stepDescriptors: [
+              {
+                messageKey: "step.finalSalaryFull",
+                messageParams: { salary: salaryText, paid: paidText, amount: amountText },
+                message: stepText,
+              },
             ],
           },
         };
@@ -374,11 +450,18 @@ function buildFinalSalaryPayment(lineValidation, salary, employmentGate, employm
         salary.prorationMethod === "custom" && typeof salary.prorationBasis === "string"
           ? salary.prorationBasis.trim()
           : null;
+      const salaryText = formatAmount(input.monthlyBasicSalary);
+      const entitlementText = formatAmount(entitlement);
+      const paidText = formatAmount(input.salaryAlreadyPaid);
+      const amountText = formatAmount(amount);
+      const step1 = `RoundHalfUp(${salaryText} × ${input.payableDays} ÷ ${input.prorationDivisor}) = ${entitlementText}`;
+      const step2 = `${entitlementText} − ${paidText} = ${amountText}`;
       return {
         amount,
         calculation: {
           formula:
             "RoundHalfUp(Monthly basic salary × Payable days ÷ Proration divisor) − Salary already paid",
+          formulaKey: "formula.finalSalaryPartial",
           inputs: {
             monthlyBasicSalary: input.monthlyBasicSalary,
             isFullMonth: false,
@@ -388,9 +471,27 @@ function buildFinalSalaryPayment(lineValidation, salary, employmentGate, employm
             prorationDivisor: input.prorationDivisor,
             salaryAlreadyPaid: input.salaryAlreadyPaid,
           },
-          steps: [
-            `RoundHalfUp(${formatAmount(input.monthlyBasicSalary)} × ${input.payableDays} ÷ ${input.prorationDivisor}) = ${formatAmount(entitlement)}`,
-            `${formatAmount(entitlement)} − ${formatAmount(input.salaryAlreadyPaid)} = ${formatAmount(amount)}`,
+          steps: [step1, step2],
+          stepDescriptors: [
+            {
+              messageKey: "step.finalSalaryProrateRound",
+              messageParams: {
+                salary: salaryText,
+                days: input.payableDays,
+                divisor: input.prorationDivisor,
+                entitlement: entitlementText,
+              },
+              message: step1,
+            },
+            {
+              messageKey: "step.finalSalarySubtractPaid",
+              messageParams: {
+                entitlement: entitlementText,
+                paid: paidText,
+                amount: amountText,
+              },
+              message: step2,
+            },
           ],
         },
       };
@@ -399,7 +500,13 @@ function buildFinalSalaryPayment(lineValidation, salary, employmentGate, employm
 }
 
 function buildEmployerPilonPayment(lineValidation, notice, employmentGate, employmentIssues, calc) {
-  const meta = { id: "employerPilon", itemId: "employerPilon", group: "employerPilon", label: "Employer PILON" };
+  const meta = {
+    id: "employerPilon",
+    itemId: "employerPilon",
+    group: "employerPilon",
+    label: "Employer PILON",
+    labelKey: "details.employerPilon",
+  };
   if (lineValidation.status === "error") {
     return {
       line: buildErrorOrReviewLine({ ...meta, status: "error", issues: lineValidation.issues }),
@@ -422,6 +529,9 @@ function buildEmployerPilonPayment(lineValidation, notice, employmentGate, emplo
         reason: employmentGate.hasSpecialCircumstancesHold
           ? "Held for manual review while special termination circumstances (W011) remain unresolved."
           : "Employment qualification or verification must be resolved before PILON can be finalized.",
+        reasonKey: employmentGate.hasSpecialCircumstancesHold
+          ? "result.reason.specialCircumstancesHold"
+          : "result.reason.pilonEmploymentUnresolved",
       }),
       extraIssues: [],
       technicalError: false,
@@ -429,12 +539,15 @@ function buildEmployerPilonPayment(lineValidation, notice, employmentGate, emplo
   }
 
   if (lineValidation.status === "notApplicable") {
-    const reason =
-      notice.payingParty === "employee"
-        ? "Employee-payable PILON is flagged for deduction review and is not automatically deducted."
-        : "No employer-payable PILON confirmed.";
+    const isEmployee = notice.payingParty === "employee";
+    const reason = isEmployee
+      ? "Employee-payable PILON is flagged for deduction review and is not automatically deducted."
+      : "No employer-payable PILON confirmed.";
+    const reasonKey = isEmployee
+      ? "result.reason.pilonEmployeeNotApplicable"
+      : "result.reason.pilonNoneConfirmed";
     return {
-      line: buildNotApplicableLine({ ...meta, issues: lineValidation.issues, reason }),
+      line: buildNotApplicableLine({ ...meta, issues: lineValidation.issues, reason, reasonKey }),
       extraIssues: [],
       technicalError: false,
     };
@@ -458,15 +571,27 @@ function buildEmployerPilonPayment(lineValidation, notice, employmentGate, emplo
     compute() {
       const amount = calc.calculatePaymentInLieuOfNotice(input);
       const isMonthly = input.noticePeriodUnit === "months";
+      const amountText = formatAmount(amount);
+      const stepText = `${input.averageWages} × ${input.outstandingNoticePeriod} = ${amountText}`;
       return {
         amount,
         calculation: {
           formula: isMonthly
             ? "Average monthly wages × Outstanding notice months"
             : "Average daily wages × Normally payable days",
+          formulaKey: isMonthly ? "formula.pilonMonthly" : "formula.pilonDaily",
           inputs: { ...input },
-          steps: [
-            `${input.averageWages} × ${input.outstandingNoticePeriod} = ${formatAmount(amount)}`,
+          steps: [stepText],
+          stepDescriptors: [
+            {
+              messageKey: "step.pilonMultiply",
+              messageParams: {
+                wages: input.averageWages,
+                quantity: input.outstandingNoticePeriod,
+                amount: amountText,
+              },
+              message: stepText,
+            },
           ],
         },
       };
@@ -480,6 +605,7 @@ function buildStatutoryLeavePayment(lineValidation, employmentGate, employmentIs
     itemId: "statutoryLeave",
     group: "annualLeave",
     label: "Statutory Annual Leave",
+    labelKey: "summary.statutoryLeave",
   };
   if (lineValidation.status === "error") {
     return {
@@ -503,6 +629,9 @@ function buildStatutoryLeavePayment(lineValidation, employmentGate, employmentIs
         reason: employmentGate.hasSpecialCircumstancesHold
           ? "Held for manual review while special termination circumstances (W011) remain unresolved."
           : "Employment qualification or verification must be resolved before statutory annual leave can be finalized.",
+        reasonKey: employmentGate.hasSpecialCircumstancesHold
+          ? "result.reason.specialCircumstancesHold"
+          : "result.reason.statutoryLeaveEmploymentUnresolved",
       }),
       extraIssues: [],
       technicalError: false,
@@ -528,16 +657,31 @@ function buildStatutoryLeavePayment(lineValidation, employmentGate, employmentIs
       const amount = calc.calculateStatutoryLeavePayment(input);
       const isZeroDays =
         input.accruedStatutoryDays === 0 && input.proRataStatutoryDays === 0;
+      const amountText = formatAmount(amount);
+      const stepText = isZeroDays
+        ? "(0 + 0) days = 0.00 (daily rate not required for verified zero days)"
+        : `(${input.accruedStatutoryDays} + ${input.proRataStatutoryDays}) × ${input.statutoryDailyRate} = ${amountText}`;
       return {
         amount,
         calculation: {
           formula: "(Accrued statutory days + Pro-rata statutory days) × Average daily wages",
+          formulaKey: "formula.statutoryLeave",
           inputs: { ...input },
-          steps: isZeroDays
-            ? ["(0 + 0) days = 0.00 (daily rate not required for verified zero days)"]
-            : [
-                `(${input.accruedStatutoryDays} + ${input.proRataStatutoryDays}) × ${input.statutoryDailyRate} = ${formatAmount(amount)}`,
-              ],
+          steps: [stepText],
+          stepDescriptors: [
+            isZeroDays
+              ? { messageKey: "step.statutoryLeaveZero", message: stepText }
+              : {
+                  messageKey: "step.statutoryLeaveCalc",
+                  messageParams: {
+                    accrued: input.accruedStatutoryDays,
+                    proRata: input.proRataStatutoryDays,
+                    rate: input.statutoryDailyRate,
+                    amount: amountText,
+                  },
+                  message: stepText,
+                },
+          ],
         },
       };
     },
@@ -550,6 +694,7 @@ function buildContractualLeavePayment(lineValidation, employmentGate, employment
     itemId: "contractualLeave",
     group: "annualLeave",
     label: "Contractual Annual Leave",
+    labelKey: "summary.contractualLeave",
   };
   if (lineValidation.status === "error") {
     return {
@@ -573,6 +718,9 @@ function buildContractualLeavePayment(lineValidation, employmentGate, employment
         reason: employmentGate.hasSpecialCircumstancesHold
           ? "Held for manual review while special termination circumstances (W011) remain unresolved."
           : "Employment qualification or verification must be resolved before contractual annual leave can be finalized.",
+        reasonKey: employmentGate.hasSpecialCircumstancesHold
+          ? "result.reason.specialCircumstancesHold"
+          : "result.reason.contractualLeaveEmploymentUnresolved",
       }),
       extraIssues: [],
       technicalError: false,
@@ -597,16 +745,30 @@ function buildContractualLeavePayment(lineValidation, employmentGate, employment
     compute() {
       const amount = calc.calculateContractualLeavePayment(input);
       const isZeroDays = input.contractualLeaveDays === 0;
+      const amountText = formatAmount(amount);
+      const stepText = isZeroDays
+        ? "0 days = 0.00 (daily rate not required for verified zero days)"
+        : `${input.contractualLeaveDays} × ${input.contractualDailyRate} = ${amountText}`;
       return {
         amount,
         calculation: {
           formula: "Additional contractual leave days × Contractual daily rate",
+          formulaKey: "formula.contractualLeave",
           inputs: { ...input },
-          steps: isZeroDays
-            ? ["0 days = 0.00 (daily rate not required for verified zero days)"]
-            : [
-                `${input.contractualLeaveDays} × ${input.contractualDailyRate} = ${formatAmount(amount)}`,
-              ],
+          steps: [stepText],
+          stepDescriptors: [
+            isZeroDays
+              ? { messageKey: "step.contractualLeaveZero", message: stepText }
+              : {
+                  messageKey: "step.contractualLeaveCalc",
+                  messageParams: {
+                    days: input.contractualLeaveDays,
+                    rate: input.contractualDailyRate,
+                    amount: amountText,
+                  },
+                  message: stepText,
+                },
+          ],
         },
       };
     },
@@ -622,6 +784,7 @@ function buildOtherPaymentLines(otherValidation, rawItems, employmentGate, emplo
           itemId: "otherPayments",
           group: "otherPayments",
           label: "Other Payments",
+          labelKey: "otherPayments.heading",
           status: "error",
           issues: otherValidation.issues,
         }),
@@ -640,7 +803,9 @@ function buildOtherPaymentLines(otherValidation, rawItems, employmentGate, emplo
             itemId: "otherPayments",
             group: "otherPayments",
             label: "Other Payments",
+            labelKey: "otherPayments.heading",
             reason: "No other payments confirmed.",
+            reasonKey: "result.reason.otherPaymentsNoneConfirmed",
           }),
         ],
         extraIssues: [],
@@ -655,6 +820,7 @@ function buildOtherPaymentLines(otherValidation, rawItems, employmentGate, emplo
           itemId: "otherPayments",
           group: "otherPayments",
           label: "Other Payments",
+          labelKey: "otherPayments.heading",
           status: employmentGate.hasError ? "error" : "reviewRequired",
           issues: employmentGate.blocksOtherPayments
             ? [
@@ -665,6 +831,9 @@ function buildOtherPaymentLines(otherValidation, rawItems, employmentGate, emplo
             : otherValidation.issues,
           reason: employmentGate.hasSpecialCircumstancesHold
             ? "Held for manual review while special termination circumstances (W011) remain unresolved."
+            : null,
+          reasonKey: employmentGate.hasSpecialCircumstancesHold
+            ? "result.reason.specialCircumstancesHold"
             : null,
         }),
       ],
@@ -686,6 +855,12 @@ function buildOtherPaymentLines(otherValidation, rawItems, employmentGate, emplo
       group: "otherPayments",
       rowIndex: row.rowIndex,
       label: rawName || `Other Payment #${row.rowIndex + 1}`,
+      ...(rawName
+        ? {}
+        : {
+            labelKey: "payment.otherFallbackLabel",
+            labelParams: { index: row.rowIndex + 1 },
+          }),
     };
 
     if (row.status === "error") {
@@ -706,6 +881,9 @@ function buildOtherPaymentLines(otherValidation, rawItems, employmentGate, emplo
           reason: employmentGate.hasSpecialCircumstancesHold
             ? "Held for manual review while special termination circumstances (W011) remain unresolved."
             : "Employment verification or scope must be resolved before including other payments.",
+          reasonKey: employmentGate.hasSpecialCircumstancesHold
+            ? "result.reason.specialCircumstancesHold"
+            : "result.reason.otherPaymentsEmploymentUnresolved",
         }),
       );
       continue;
@@ -724,12 +902,27 @@ function buildOtherPaymentLines(otherValidation, rawItems, employmentGate, emplo
       compute() {
         const result = calc.calculateOtherPayments([input]);
         const amount = result.totalOtherPayments;
+        const inputText = formatAmount(input.amount);
+        const amountText = formatAmount(amount);
+        const stepText = `${input.name}: ${inputText} = ${amountText}`;
         return {
           amount,
           calculation: {
             formula: "Verified individual other payment amount",
+            formulaKey: "formula.otherPayment",
             inputs: { name: input.name, amount: input.amount },
-            steps: [`${input.name}: ${formatAmount(input.amount)} = ${formatAmount(amount)}`],
+            steps: [stepText],
+            stepDescriptors: [
+              {
+                messageKey: "step.otherPayment",
+                messageParams: {
+                  name: input.name,
+                  input: inputText,
+                  amount: amountText,
+                },
+                message: stepText,
+              },
+            ],
           },
         };
       },
@@ -869,17 +1062,17 @@ export function aggregatePaymentResult({
 
   if (hasBlockingError) {
     status = "error";
-    total = { type: null, label: null, amount: null };
+    total = { type: null, label: null, labelKey: null, amount: null };
     messageKey = "result.headline.error";
     message = "Resolve validation or calculation errors before a payment total can be shown.";
   } else if (allNotApplicable) {
     status = "reviewRequired";
-    total = { type: null, label: null, amount: null };
+    total = { type: null, label: null, labelKey: null, amount: null };
     messageKey = "result.headline.allNotApplicable";
     message = "All payment items are Not Applicable. Re-verify applicability before completing.";
   } else if (hasEntitlementReview && calculatedLines.length === 0) {
     status = "reviewRequired";
-    total = { type: null, label: null, amount: null };
+    total = { type: null, label: null, labelKey: null, amount: null };
     messageKey = "result.headline.noCalculable";
     message = "No amount can be calculated yet.";
   } else if (hasEntitlementReview && calculatedLines.length > 0) {
@@ -887,6 +1080,7 @@ export function aggregatePaymentResult({
     total = {
       type: "calculatedSubtotal",
       label: "Calculated Subtotal",
+      labelKey: "summary.calculatedSubtotal",
       amount: summedAmount,
     };
     messageKey = "result.headline.subtotal";
@@ -897,6 +1091,7 @@ export function aggregatePaymentResult({
     total = {
       type: "grossFinalPayment",
       label: "Gross Final Payment",
+      labelKey: "summary.grossFinalPayment",
       amount: summedAmount,
     };
     messageKey = "result.headline.grossWithReview";
@@ -907,6 +1102,7 @@ export function aggregatePaymentResult({
     total = {
       type: "grossFinalPayment",
       label: "Gross Final Payment",
+      labelKey: "summary.grossFinalPayment",
       amount: summedAmount,
     };
     messageKey = "result.headline.completed";
@@ -914,7 +1110,7 @@ export function aggregatePaymentResult({
       "Gross Final Payment before applicable deductions. Verify statutory rules and payment deadlines independently.";
   } else {
     status = "reviewRequired";
-    total = { type: null, label: null, amount: null };
+    total = { type: null, label: null, labelKey: null, amount: null };
     messageKey = "result.headline.noCalculable";
     message = "No amount can be calculated yet.";
   }

@@ -190,10 +190,11 @@
           await tick();
 
           const warningsZh = byId("review-warnings").textContent;
+          // Stage 8.6 presentation update: #total-type now localizes to "離職應付款項總額（扣減前）" in zh-Hant-HK
           test(
             "DU85-06 - W010 keeps Gross HK$37,600.00 and renders localized Payment Release Review",
             byId("gross-total").textContent === "HK$37,600.00" &&
-              byId("total-type").textContent === "Gross Final Payment" &&
+              byId("total-type").textContent === "離職應付款項總額（扣減前）" &&
               warningsZh.includes("[付款發放條件覆核 · W010]") &&
               warningsZh.includes("IR56G"),
           );

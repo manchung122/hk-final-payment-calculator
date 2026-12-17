@@ -289,3 +289,114 @@ export function formatLocalizedAverageWagesReference(referenceInfo) {
 
   return t("reference.format.manualReview", { reasonText });
 }
+
+/**
+ * Resolve a payment line's display label from additive labelKey/labelParams,
+ * preserving user-entered Other Payments names verbatim when no labelKey is set.
+ * @param {{ labelKey?: string, labelParams?: Record<string, unknown>, label?: string } | null | undefined} line
+ * @returns {string}
+ */
+export function resolvePaymentLineLabel(line) {
+  if (!line) {
+    return "";
+  }
+  if (typeof line.labelKey === "string" && line.labelKey.length > 0) {
+    return resolveLocalizedMessage(
+      {
+        messageKey: line.labelKey,
+        messageParams: line.labelParams,
+        message: line.label,
+      },
+      line.label ?? "",
+    );
+  }
+  return typeof line.label === "string" ? line.label : "";
+}
+
+/**
+ * Resolve a calculation formula description with missing-translation protection.
+ * @param {{ formulaKey?: string, formulaParams?: Record<string, unknown>, formula?: string } | null | undefined} calculation
+ * @returns {string}
+ */
+export function resolveFormulaDescription(calculation) {
+  if (!calculation) {
+    return "";
+  }
+  return resolveLocalizedMessage(
+    {
+      messageKey: calculation.formulaKey,
+      messageParams: calculation.formulaParams,
+      message: calculation.formula,
+    },
+    calculation.formula ?? "",
+  );
+}
+
+/**
+ * Resolve structured calculation step descriptors into localized plain-text steps,
+ * preserving the complete canonical calculation.steps array and falling back to
+ * the corresponding canonical step whenever translation metadata is incomplete.
+ * @param {{ stepDescriptors?: Array<object>, steps?: string[] } | null | undefined} calculation
+ * @returns {string[]}
+ */
+export function resolveCalculationSteps(calculation) {
+  if (!calculation) {
+    return [];
+  }
+  const canonicalSteps = Array.isArray(calculation.steps) ? calculation.steps : [];
+  const descriptors = Array.isArray(calculation.stepDescriptors) ? calculation.stepDescriptors : [];
+
+  if (descriptors.length === 0) {
+    return canonicalSteps;
+  }
+
+  const count = Math.max(canonicalSteps.length, descriptors.length);
+  const resolved = [];
+
+  for (let i = 0; i < count; i += 1) {
+    const step = descriptors[i];
+    const canonicalStep =
+      typeof canonicalSteps[i] === "string" && canonicalSteps[i].trim().length > 0
+        ? canonicalSteps[i]
+        : "";
+    const key = step?.messageKey;
+
+    if (typeof key === "string" && key.length > 0 && hasTranslation(key)) {
+      const resolvedParams = resolveDescriptorParams(step.messageParams);
+      if (hasAllRequiredParams(key, resolvedParams)) {
+        resolved.push(t(key, resolvedParams));
+        continue;
+      }
+    }
+
+    // Q86-01: Never silently omit a step or emit error.technical.unexpected when
+    // step localization metadata is incomplete; fall back to the canonical step.
+    if (canonicalStep) {
+      resolved.push(canonicalStep);
+    } else if (typeof step?.message === "string" && step.message.trim().length > 0) {
+      resolved.push(step.message);
+    }
+  }
+
+  return resolved;
+}
+
+/**
+ * Resolve a line reason/note from additive reasonKey with safe canonical fallback.
+ * @param {{ reasonKey?: string, reasonParams?: Record<string, unknown>, reason?: string | null } | null | undefined} line
+ * @param {string} [defaultFallback=""]
+ * @returns {string}
+ */
+export function resolveLineReason(line, defaultFallback = "") {
+  if (!line || (!line.reasonKey && !line.reason)) {
+    return defaultFallback;
+  }
+  return resolveLocalizedMessage(
+    {
+      messageKey: line.reasonKey,
+      messageParams: line.reasonParams,
+      message: line.reason ?? defaultFallback,
+    },
+    defaultFallback,
+  );
+}

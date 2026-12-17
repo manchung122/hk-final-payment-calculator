@@ -564,4 +564,89 @@ export const enHK = Object.freeze({
     "An unexpected error occurred during calculation. No payment total is shown.",
   "error.technical.calculationFailed":
     "Calculation failed unexpectedly. No payment total is shown.",
+
+  // Stage 8.6 — Result Panel, Calculation Details, Formulas, Steps & Worksheet
+  "status.pending": "Pending",
+  "status.recalculationRequired": "Recalculation Required",
+  "worksheet.total": "Total",
+  "worksheet.totalSuppressedError": "Total Suppressed (Error)",
+  "worksheet.awaitingCalculationLower": "Awaiting calculation",
+  "worksheet.statusLine": "{status} — {message}",
+  "payment.otherFallbackLabel": "Other Payment #{index}",
+  "result.totalType.blockedError": "Calculation Blocked (Error)",
+  "result.totalType.noCalculable": "No Calculable Amount",
+  "result.lineValue.error": "Error (—)",
+  "result.lineValue.reviewRequired": "Review Required (—)",
+  "result.rollup.suppressed": "— (Suppressed)",
+  "result.rollup.display": "{amount} (Display roll-up)",
+  "result.rollup.partial": "{amount} (Partial roll-up)",
+  "detail.lineHeading": "{label} — {status} · Amount: {amount}",
+  "detail.formulaPrefix": "Formula: {formula}",
+  "detail.inputsPrefix": "Inputs: {inputs}",
+  "detail.stepsPrefix": "Steps: {steps}",
+  "detail.reasonPrefix": "Reason: {reason}",
+  "detail.notePrefix": "Note: {note}",
+  "detail.confirmedNotApplicable": "Confirmed not applicable.",
+  "detail.pendingReviewOrCorrection": "Pending review or correction.",
+  "detail.notAvailable": "Not available.",
+  "detail.notRequiredBlank": "Not required / blank",
+  "detail.rollupNote": "Display roll-up (not counted again in total): {amount}",
+  "inputLabel.previousOutstandingWages": "Previous outstanding wages",
+  "inputLabel.monthlyBasicSalary": "Monthly basic salary",
+  "inputLabel.isFullMonth": "Full month",
+  "inputLabel.prorationMethod": "Proration method",
+  "inputLabel.prorationBasis": "Custom calculation basis",
+  "inputLabel.payableDays": "Payable days",
+  "inputLabel.prorationDivisor": "Proration divisor",
+  "inputLabel.salaryAlreadyPaid": "Salary already paid",
+  "inputLabel.noticePeriodUnit": "Notice period unit",
+  "inputLabel.outstandingNoticePeriod": "Outstanding notice period",
+  "inputLabel.averageWages": "Average wages",
+  "inputLabel.accruedStatutoryDays": "Accrued statutory days",
+  "inputLabel.proRataStatutoryDays": "Pro-rata statutory days",
+  "inputLabel.statutoryDailyRate": "Statutory daily rate",
+  "inputLabel.contractualLeaveDays": "Contractual leave days",
+  "inputLabel.contractualDailyRate": "Contractual daily rate",
+  "inputLabel.name": "Description",
+  "inputLabel.amount": "Amount",
+  "formula.priorWages": "Verified prior-period outstanding wages",
+  "formula.finalSalaryFull": "Monthly basic salary − Salary already paid",
+  "formula.finalSalaryPartial":
+    "RoundHalfUp(Monthly basic salary × Payable days ÷ Proration divisor) − Salary already paid",
+  "formula.pilonMonthly": "Average monthly wages × Outstanding notice months",
+  "formula.pilonDaily": "Average daily wages × Normally payable days",
+  "formula.statutoryLeave":
+    "(Accrued statutory days + Pro-rata statutory days) × Average daily wages",
+  "formula.contractualLeave":
+    "Additional contractual leave days × Contractual daily rate",
+  "formula.otherPayment": "Verified individual other payment amount",
+  "step.priorWages": "{input} = {amount}",
+  "step.finalSalaryFull": "{salary} − {paid} = {amount}",
+  "step.finalSalaryProrateRound":
+    "RoundHalfUp({salary} × {days} ÷ {divisor}) = {entitlement}",
+  "step.finalSalarySubtractPaid": "{entitlement} − {paid} = {amount}",
+  "step.pilonMultiply": "{wages} × {quantity} = {amount}",
+  "step.statutoryLeaveZero":
+    "(0 + 0) days = 0.00 (daily rate not required for verified zero days)",
+  "step.statutoryLeaveCalc": "({accrued} + {proRata}) × {rate} = {amount}",
+  "step.contractualLeaveZero":
+    "0 days = 0.00 (daily rate not required for verified zero days)",
+  "step.contractualLeaveCalc": "{days} × {rate} = {amount}",
+  "step.otherPayment": "{name}: {input} = {amount}",
+  "result.reason.overpayment":
+    "Final salary overpayment requires manual review; no automatic recovery.",
+  "result.reason.specialCircumstancesHold":
+    "Held for manual review while special termination circumstances (W011) remain unresolved.",
+  "result.reason.pilonEmploymentUnresolved":
+    "Employment qualification or verification must be resolved before PILON can be finalized.",
+  "result.reason.pilonEmployeeNotApplicable":
+    "Employee-payable PILON is flagged for deduction review and is not automatically deducted.",
+  "result.reason.pilonNoneConfirmed": "No employer-payable PILON confirmed.",
+  "result.reason.statutoryLeaveEmploymentUnresolved":
+    "Employment qualification or verification must be resolved before statutory annual leave can be finalized.",
+  "result.reason.contractualLeaveEmploymentUnresolved":
+    "Employment qualification or verification must be resolved before contractual annual leave can be finalized.",
+  "result.reason.otherPaymentsNoneConfirmed": "No other payments confirmed.",
+  "result.reason.otherPaymentsEmploymentUnresolved":
+    "Employment verification or scope must be resolved before including other payments.",
 });

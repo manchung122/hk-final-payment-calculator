@@ -113,3 +113,46 @@ The following items were executed manually by the Product Owner and reported as 
 - **Physical mobile & tablet handheld testing**: Remains pending.
 - **Screen-reader assistive technology testing**: Remains pending.
 - **Independent Hong Kong legal professional review**: Remains pending.
+
+---
+
+## 7. Stage 8.6.2 Manual UAT — Result & Worksheet Localization (`feature/i18n`, 2026-12-17)
+
+- **Branch & Scope**: `feature/i18n` (Stage 8.6 Result & Worksheet Localization + Stage 8.6.1 Targeted Quality Improvements; version label remains `v1.0.0 Portfolio Release`, pre-checkpoint development state)
+- **Date**: `2026-12-17`
+- **Tester**: Product Owner (HR Business Reviewer)
+- **Data Policy**: Synthetic fictional data (`F021 UAT001` and synthetic error/review inputs) only; no live employee data used.
+- **Additional Findings**: None.
+
+### 7.1 Product Owner Manual UAT Results (10/10 PASS)
+
+| Test ID | Verification Item | Reported Result |
+|---|---|---|
+| **UAT86-01** | Payment Summary | **PASS** |
+| **UAT86-02** | Payment Breakdown | **PASS** |
+| **UAT86-03** | Salary Calculation Formulas | **PASS** |
+| **UAT86-04** | PILON Calculation Details | **PASS** |
+| **UAT86-05** | Annual Leave Calculation Details | **PASS** |
+| **UAT86-06** | Other Payments | **PASS** |
+| **UAT86-07** | Final Payment Worksheet | **PASS** |
+| **UAT86-08** | Review Warnings and Calculated Subtotal | **PASS** |
+| **UAT86-09** | State Integrity | **PASS** |
+| **UAT86-10** | Overall Translation and UI/UX | **PASS** |
+
+### 7.2 Automated & Independent Verification (Reported Separately)
+
+- **Antigravity Latest Automated Regression (Stage 8.6.1)**:
+  - **Node.js regression**: `426/426` (15 suites, exit `0`)
+  - **Chrome Headless regression**: `618/618` (28 suites, exit `0`; Clipboard API simulated)
+  - **Runner Protocol tests**: `8/8` (exit `0`)
+- **ChatGPT Prior Independent Review (Pre-8.6.1 Stage 8.6 Source Package)**:
+  - Independent source review and `15/15` executed Stage 8.6 unit tests passed on the pre-8.6.1 Stage 8.6 source package.
+  - `RW86-11` was **not** independently executed (missing `summary-formatter.js` dependency in the review package). Independent verification of the revised Stage 8.6.1 source code and the complete regression suites is **not** claimed.
+
+### 7.3 Remaining Open / Deferred Items (Not Completed in Stage 8.6.2)
+
+- **Deferred localization (Stage 8.7)**: `Copy Payment Summary` plain-text output, Clipboard status feedback messages, and locale-specific `F019` official reference URL verification.
+- **Deferred defensive boundary test (Stage 8.8)**: Verify `resolveCalculationSteps()` when `stepDescriptors` contains more entries than canonical `calculation.steps` (recorded as a pending defensive test in `docs/TEST_CASES.md`, not a confirmed defect).
+- **Physical mobile & tablet handheld testing**: Remains pending.
+- **Screen-reader assistive technology testing**: Remains pending.
+- **Independent Hong Kong legal professional review**: Remains pending.
