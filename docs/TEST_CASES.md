@@ -313,3 +313,20 @@ Executed on 2026-12-16 after upgrading current version strings to `v1.0.0 Portfo
 | Node.js regression (`node tests/run-node-tests.mjs`) | **361/361** across 12 suites, exit 0 |
 | Chrome Headless regression (`node tests/run-chrome-tests.mjs`) | **508/508** across 19 suites, exit 0 (Clipboard API simulated; real OS clipboard verified manually in Stage 6.5) |
 | Runner protocol tests (`node --test tests/runner-protocol.test.mjs`) | **8/8**, exit 0 |
+
+## Stage 8.3 — i18n Core Architecture (`feature/i18n`, Development)
+
+Executed on 2026-12-17 on local branch `feature/i18n` (version remains `v1.0.0 Portfolio Release`; production UI integration pending Stage 8.4+).
+
+| Check | Existing Regression | New i18n Tests | Combined Total |
+|---|---|---|---|
+| Node.js (`node tests/run-node-tests.mjs`) | **361/361** (12 suites) | **24/24** (`tests/i18n.test.js`) | **385/385** (13 suites, exit 0) |
+| Chrome Headless (`node tests/run-chrome-tests.mjs`) | **508/508** (19 suites) | **24/24** (`tests/i18n.test.html`) | **532/532** (20 suites, exit 0) |
+| Runner protocol (`node --test tests/runner-protocol.test.mjs`) | **8/8** | — | **8/8** (exit 0) |
+
+### Added test coverage (`I18N01–I18N24`)
+
+- `I18N01–I18N08`: English (`en*`) and Chinese (`zh*`) variant mapping, ordered preference priority, unsupported fallthrough, `{ languages, language }` navigator-like fallback, empty/malformed/throwing-getter resilience, and safe default `detectBrowserLocale()`.
+- `I18N09–I18N11`: `isSupportedLocale`, bidirectional in-memory `setLocale`/`getLocale`, and deterministic rejection of unsupported locale values without corrupting active state.
+- `I18N12–I18N19`: Bilingual lookup, `en-HK` fallback dictionary resolution (`createI18n`), named placeholder interpolation, numeric `0` and `""` preservation, safe `"—"` fallback for missing/invalid/prototype keys and parameters (no raw key or `{param}` exposure), single-pass non-executing interpolation, and zero DOM/state side effects.
+- `I18N20–I18N24`: 100% key parity (18/18 keys), 100% interpolation parameter parity, `camelCase` namespace convention, zero persistent storage writes (`localStorage`/`sessionStorage`/cookies), and zero network requests.

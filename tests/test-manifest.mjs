@@ -18,6 +18,7 @@ const sharedSuites = [
   ["verification-dependencies", ids("VD", 27)],
   ["result-builder", ids("RB", 41)],
   ["summary-formatter", ids("SF", 23)],
+  ["i18n", ids("I18N", 24)],
 ];
 
 const formControlIds = ["full", "partial"].flatMap(period =>
