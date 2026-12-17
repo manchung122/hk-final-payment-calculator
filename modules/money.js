@@ -106,7 +106,9 @@ function roundFractionToCents(numerator, denominator) {
   }
 
   if (cents > BigInt(Number.MAX_SAFE_INTEGER)) {
-    throw new RangeError("Amount exceeds the supported precision.");
+    const error = new RangeError("Amount exceeds the supported precision.");
+    error.errorKey = "domain.money.exceedsPrecision";
+    throw error;
   }
 
   return Number(cents);
@@ -126,7 +128,9 @@ export function fromCents(cents) {
   const amount = cents / 100;
 
   if (toRoundedCents(amount) !== cents) {
-    throw new RangeError("Amount cannot be represented at cent precision.");
+    const error = new RangeError("Amount cannot be represented at cent precision.");
+    error.errorKey = "domain.money.centPrecisionOverflow";
+    throw error;
   }
 
   return amount;
@@ -142,7 +146,9 @@ export function prorateMoney(amount, multiplier, divisor) {
   const d = toDecimalFraction(divisor);
 
   if (d.numerator === 0n) {
-    throw new RangeError("Divisor must be greater than zero.");
+    const error = new RangeError("Divisor must be greater than zero.");
+    error.errorKey = "domain.money.divisorPositive";
+    throw error;
   }
 
   const numerator = a.numerator * m.numerator * d.denominator;

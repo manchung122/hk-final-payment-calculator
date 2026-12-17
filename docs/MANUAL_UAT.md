@@ -72,3 +72,44 @@ The following items were executed manually by the Product Owner and reported as 
 - **Physical mobile & tablet handheld testing**: Remains pending.
 - **Screen-reader assistive technology testing**: Remains pending.
 - **Independent Hong Kong legal professional review**: Remains pending.
+
+---
+
+## 6. Stage 8.5.2 Manual UAT — Dynamic Message Localization (`feature/i18n`, 2026-12-17)
+
+- **Branch & Scope**: `feature/i18n` (Stage 8.5 Dynamic Message Localization + Stage 8.5.1 Targeted Quality Improvements; version label remains `v1.0.0 Portfolio Release`, pre-checkpoint development state)
+- **Date**: `2026-12-17`
+- **Tester**: Product Owner (HR Business Reviewer)
+- **Data Policy**: Synthetic fictional data (`F021 UAT001` and synthetic error/review inputs) only; no live employee data used.
+- **Additional Findings**: None.
+
+### 6.1 Product Owner Manual UAT Results (10/10 PASS)
+
+| Test ID | Verification Item | Reported Result |
+|---|---|---|
+| **UAT85-01** | Normal calculation — `HK$37,600.00` | **PASS** |
+| **UAT85-02** | `ERR001` date validation | **PASS** |
+| **UAT85-03** | `W001` severance payment review | **PASS** |
+| **UAT85-04** | `W010` tax clearance review | **PASS** |
+| **UAT85-05** | `W012` continuous contract uncertainty | **PASS** |
+| **UAT85-06** | Average wages reference period | **PASS** |
+| **UAT85-07** | Dynamic verification progress | **PASS** |
+| **UAT85-08** | Confirmation dialogs | **PASS** |
+| **UAT85-09** | User-entered text preservation | **PASS** |
+| **UAT85-10** | Overall terminology and usability | **PASS** |
+
+### 6.2 Automated & Independent Verification (Reported Separately)
+
+- **Antigravity Latest Automated Regression (Stage 8.5.1)**:
+  - **Node.js regression**: `409/409` (14 suites, exit `0`)
+  - **Chrome Headless regression**: `589/589` (26 suites, exit `0`; Clipboard API simulated)
+  - **Runner Protocol tests**: `8/8` (exit `0`)
+- **ChatGPT Prior Independent Review (Pre-8.5.1 Stage 8.5 Source Package)**:
+  - Independent source review and `20/20` Stage 8.5 unit tests (`DM85-01–DM85-20`) passed on the pre-8.5.1 Stage 8.5 source package. Independent verification of the revised Stage 8.5.1 source code and full regression suites is **not** claimed.
+
+### 6.3 Remaining Open / Deferred Items (Not Completed in Stage 8.5.2)
+
+- **Deferred localization (Stage 8.6 & Stage 8.7)**: Calculation formula descriptions, Calculation Details headers/inputs/steps/roll-ups, dynamic Worksheet status/row/total labels, `Copy Payment Summary` plain-text output, Clipboard status feedback messages, and locale-specific `F019` official reference URL verification.
+- **Physical mobile & tablet handheld testing**: Remains pending.
+- **Screen-reader assistive technology testing**: Remains pending.
+- **Independent Hong Kong legal professional review**: Remains pending.

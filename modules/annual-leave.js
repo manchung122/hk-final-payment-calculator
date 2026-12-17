@@ -10,9 +10,14 @@ import { validateNonNegativeNumber } from "./validation.js";
 function validatePayableRate(rate, name) {
   validateNonNegativeNumber(rate, `${name} daily rate`);
   if (rate === 0) {
-    throw new RangeError(
+    const error = new RangeError(
       `Positive ${name.toLowerCase()} leave days require a verified positive daily rate. Manual review required.`,
     );
+    error.errorKey =
+      name === "Statutory"
+        ? "domain.leave.statutoryRatePositive"
+        : "domain.leave.contractualRatePositive";
+    throw error;
   }
 }
 

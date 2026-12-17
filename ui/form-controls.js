@@ -1,5 +1,5 @@
+import { formatLocalizedAverageWagesReference } from "../i18n/messages.js";
 import {
-  formatAverageWagesReferenceText,
   getPilonAverageWagesReference,
   getStatutoryLeaveAverageWagesReference,
 } from "../modules/date-utils.js";
@@ -121,37 +121,62 @@ function updateAnnualLeaveFields() {
 // Average Wages Reference Guidance (Stage 6.2.7)
 // ========================================
 
+let lastReferenceGuidance = {
+  pilonRef: null,
+  leaveRef: null,
+};
+
+function renderReferenceGuidance() {
+  const noticeGuideEl = document.getElementById("notice-reference-guidance");
+  if (noticeGuideEl && lastReferenceGuidance.pilonRef) {
+    noticeGuideEl.textContent = formatLocalizedAverageWagesReference(
+      lastReferenceGuidance.pilonRef,
+    );
+  }
+
+  const leaveGuideEl = document.getElementById("leave-reference-guidance");
+  if (leaveGuideEl && lastReferenceGuidance.leaveRef) {
+    leaveGuideEl.textContent = formatLocalizedAverageWagesReference(
+      lastReferenceGuidance.leaveRef,
+    );
+  }
+}
+
+export function refreshReferenceGuidanceLocalization() {
+  renderReferenceGuidance();
+}
+
 function updateReferenceGuidance() {
   const startDate = document.getElementById("employment-start")?.value || null;
   const terminationDate = document.getElementById("termination-date")?.value || null;
 
-  const noticeGuideEl = document.getElementById("notice-reference-guidance");
-  if (noticeGuideEl) {
-    const pilonRef = getPilonAverageWagesReference({
-      startDate,
-      terminationDate,
-      payingParty: document.getElementById("notice-paying-party")?.value || null,
-      noticeGiven: document.getElementById("notice-given")?.value || null,
-      noticeDate: document.getElementById("notice-date")?.value || null,
-    });
-    noticeGuideEl.textContent = formatAverageWagesReferenceText(pilonRef);
-  }
+  const pilonRef = document.getElementById("notice-reference-guidance")
+    ? getPilonAverageWagesReference({
+        startDate,
+        terminationDate,
+        payingParty: document.getElementById("notice-paying-party")?.value || null,
+        noticeGiven: document.getElementById("notice-given")?.value || null,
+        noticeDate: document.getElementById("notice-date")?.value || null,
+      })
+    : null;
 
-  const leaveGuideEl = document.getElementById("leave-reference-guidance");
-  if (leaveGuideEl) {
+  let leaveRef = null;
+  if (document.getElementById("leave-reference-guidance")) {
     const accruedEl = document.getElementById("accrued-statutory-days");
     const proRataEl = document.getElementById("pro-rata-statutory-days");
     const accruedIsZero = accruedEl && accruedEl.value !== "" && accruedEl.valueAsNumber === 0;
     const proRataIsZero = proRataEl && proRataEl.value !== "" && proRataEl.valueAsNumber === 0;
-    const leaveRef = getStatutoryLeaveAverageWagesReference({
+    leaveRef = getStatutoryLeaveAverageWagesReference({
       startDate,
       terminationDate,
       accruedStatutoryDays: accruedIsZero ? 0 : null,
       proRataStatutoryDays: proRataIsZero ? 0 : null,
       treatZeroDaysAsNotApplicable: accruedIsZero && proRataIsZero,
     });
-    leaveGuideEl.textContent = formatAverageWagesReferenceText(leaveRef);
   }
+
+  lastReferenceGuidance = { pilonRef, leaveRef };
+  renderReferenceGuidance();
 }
 
 // ========================================

@@ -19,6 +19,7 @@ const sharedSuites = [
   ["result-builder", ids("RB", 41)],
   ["summary-formatter", ids("SF", 23)],
   ["i18n", ids("I18N", 24)],
+  ["i18n-dynamic-messages", ids("DM85-", 24)],
 ];
 
 const formControlIds = ["full", "partial"].flatMap(period =>
@@ -43,6 +44,7 @@ export const browserSuites = [
   { file: "tests/sample-data.test.html", expectedIds: ids("SD", 10) },
   { file: "tests/acceptance-e2e.test.html", expectedIds: ids("AT", 18) },
   { file: "tests/i18n-static-ui.test.html", expectedIds: ids("UI84-", 18) },
+  { file: "tests/i18n-dynamic-ui.test.html", expectedIds: ids("DU85-", 12) },
   { file: "tests/i18n-locale-detection.test.html?case=en", acceptLang: "en-US", expectedIds: ["LD01"] },
   { file: "tests/i18n-locale-detection.test.html?case=zh", acceptLang: "zh-HK", expectedIds: ["LD02"] },
   { file: "tests/i18n-locale-detection.test.html?case=unsupported", acceptLang: "fr-FR,ja-JP", expectedIds: ["LD03"] },

@@ -9,15 +9,21 @@ function validateRowFields(row, index, options) {
   let cents = null;
 
   if (!row || typeof row !== "object" || Array.isArray(row)) {
-    addIssue(item, "other-payment-items", "error", "Invalid payment row.");
+    addIssue(item, "other-payment-items", "error", "Invalid payment row.", {
+      messageKey: "validation.otherPayments.invalidRow",
+    });
   } else {
     if (typeof row.name === "string") {
       name = row.name.trim() || null;
     }
     if (row.name == null || (typeof row.name === "string" && name === null)) {
-      addMissing(item, "payment-name", "Payment description is required.");
+      addMissing(item, "payment-name", "Payment description is required.", {
+        messageKey: "validation.otherPayments.descriptionRequired",
+      });
     } else if (name === null) {
-      addIssue(item, "payment-name", "error", "Invalid payment description.");
+      addIssue(item, "payment-name", "error", "Invalid payment description.", {
+        messageKey: "validation.otherPayments.descriptionInvalid",
+      });
     }
     cents = validateCurrency(item, "payment-amount", row.amount, row.amountText);
   }
@@ -46,7 +52,9 @@ export function validateOtherPayments({ otherPayments }, options) {
   const { items, verified, duplicatesVerified } = otherPayments;
 
   if (!Array.isArray(items)) {
-    addIssue(item, "other-payment-items", "error", "Invalid other payments list.");
+    addIssue(item, "other-payment-items", "error", "Invalid other payments list.", {
+      messageKey: "validation.otherPayments.invalidList",
+    });
     return {
       status: "error",
       issues,
@@ -63,7 +71,12 @@ export function validateOtherPayments({ otherPayments }, options) {
         "other-payments-verified",
         "review",
         "Confirm that no other supported gross payments are due (excluding SP/LSP, MPF offsetting, deductions and employee-payable PILON).",
-        { code: "W013", scope: "entitlement", reason: "otherPaymentsCompletenessUnverified" },
+        {
+          code: "W013",
+          scope: "entitlement",
+          reason: "otherPaymentsCompletenessUnverified",
+          messageKey: "validation.otherPayments.confirmNoneDue",
+        },
       );
     }
     return {
@@ -86,14 +99,19 @@ export function validateOtherPayments({ otherPayments }, options) {
     if (pendingRows.has(index)) {
       validation.addIssue(item, "other-payments-duplicates-verified", "review",
         "HR must verify this matching payment as a separate entitlement.",
-        { code: "W014", scope: "entitlement", reason: "duplicatePaymentCandidate" });
+        {
+          code: "W014",
+          scope: "entitlement",
+          reason: "duplicatePaymentCandidate",
+          messageKey: "validation.otherPayments.duplicateReview",
+        });
     } else if (validation.issues.length === 0 && row.verified !== true) {
       validation.addIssue(
         item,
         "payment-verified",
         "review",
         "Verify that this payment is within supported gross scope (not SP/LSP, MPF offsetting, a deduction, or employee-payable PILON) before including it.",
-        { scope: "entitlement" },
+        { scope: "entitlement", messageKey: "validation.otherPayments.rowUnverified" },
       );
     }
 
@@ -118,7 +136,7 @@ export function validateOtherPayments({ otherPayments }, options) {
         "other-payment-items",
         "error",
         "Total other payments exceed the supported calculation range.",
-        { code: "ERR003" },
+        { code: "ERR003", messageKey: "validation.otherPayments.totalOverflow" },
       );
       break;
     }
@@ -133,7 +151,12 @@ export function validateOtherPayments({ otherPayments }, options) {
       "other-payments-verified",
       "review",
       "Confirm that all applicable supported gross other payments have been declared (excluding SP/LSP, MPF offsetting, deductions and employee-payable PILON).",
-      { code: "W013", scope: "entitlement", reason: "otherPaymentsCompletenessUnverified" },
+      {
+        code: "W013",
+        scope: "entitlement",
+        reason: "otherPaymentsCompletenessUnverified",
+        messageKey: "validation.otherPayments.confirmAllDeclared",
+      },
     );
   }
 

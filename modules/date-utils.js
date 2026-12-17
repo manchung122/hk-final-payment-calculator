@@ -190,6 +190,8 @@ export function getPilonAverageWagesReference({
       referenceDate: null,
       referenceDateSource: null,
       referenceDateLabel: null,
+      ruleCode: null,
+      payingParty,
       periodStart: null,
       periodEnd: null,
       isShorterPeriod: false,
@@ -253,6 +255,7 @@ export function getPilonAverageWagesReference({
       ...period,
       referenceDateSource: "noticeDate",
       referenceDateLabel: label,
+      ruleCode: null,
     };
   }
 
@@ -264,6 +267,7 @@ export function getPilonAverageWagesReference({
         referenceDate: null,
         referenceDateSource: "terminationDate",
         referenceDateLabel: label,
+        ruleCode: "BR014",
         periodStart: null,
         periodEnd: null,
         isShorterPeriod: false,
@@ -278,6 +282,7 @@ export function getPilonAverageWagesReference({
       ...period,
       referenceDateSource: "terminationDate",
       referenceDateLabel: label,
+      ruleCode: "BR014",
       message:
         period.status === "available"
           ? `${period.message} No-notice reference date uses Termination Date (BR014 — supported by official guidance; HR basis confirmation and legal review still required).`
@@ -317,6 +322,7 @@ export function getStatutoryLeaveAverageWagesReference({
       referenceDate: isValidDateString(terminationDate) ? terminationDate : null,
       referenceDateSource: "terminationDate",
       referenceDateLabel: label,
+      ruleCode: "BR021",
       periodStart: null,
       periodEnd: null,
       isShorterPeriod: false,
@@ -331,6 +337,7 @@ export function getStatutoryLeaveAverageWagesReference({
       referenceDate: null,
       referenceDateSource: "terminationDate",
       referenceDateLabel: label,
+      ruleCode: "BR021",
       periodStart: null,
       periodEnd: null,
       isShorterPeriod: false,
@@ -345,6 +352,7 @@ export function getStatutoryLeaveAverageWagesReference({
     ...period,
     referenceDateSource: "terminationDate",
     referenceDateLabel: label,
+    ruleCode: "BR021",
   };
 }
 

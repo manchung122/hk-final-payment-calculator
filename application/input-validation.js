@@ -1,3 +1,4 @@
+import { createDomainErrorDescriptor } from "../i18n/messages.js";
 import { getDaysInMonth } from "../modules/date-utils.js";
 import {
   calculateProratedSalary,
@@ -77,7 +78,7 @@ export function validateEmploymentAndSalary(data, options) {
       "termination-date",
       "error",
       "Termination date cannot precede employment start date.",
-      { code: "ERR001" },
+      { code: "ERR001", messageKey: "validation.employment.terminationBeforeStart" },
     );
   }
 
@@ -100,7 +101,7 @@ export function validateEmploymentAndSalary(data, options) {
       "termination-reason",
       "review",
       "Special termination circumstances require manual review.",
-      { code: "W011", scope: "entitlement" },
+      { code: "W011", scope: "entitlement", messageKey: "validation.employment.specialCircumstances" },
     );
   }
 
@@ -123,7 +124,7 @@ export function validateEmploymentAndSalary(data, options) {
       "probation-status",
       "review",
       "Probation status requires verification.",
-      { code: "W012", scope: "entitlement" },
+      { code: "W012", scope: "entitlement", messageKey: "validation.employment.probationUnsure" },
     );
   }
 
@@ -133,7 +134,11 @@ export function validateEmploymentAndSalary(data, options) {
       "continuous-contract",
       "review",
       "Continuous contract status requires verification.",
-      { code: "W012", scope: "entitlement" },
+      {
+        code: "W012",
+        scope: "entitlement",
+        messageKey: "validation.employment.continuousContractUnsure",
+      },
     );
   }
 
@@ -143,7 +148,7 @@ export function validateEmploymentAndSalary(data, options) {
       "employment-verified",
       "review",
       "Employment information has not been verified.",
-      { scope: "entitlement" },
+      { scope: "entitlement", messageKey: "validation.employment.unverified" },
     );
   }
 
@@ -182,6 +187,7 @@ export function validateEmploymentAndSalary(data, options) {
       "proratedSalary",
       "final-payroll-month",
       "Final payroll month is required.",
+      { messageKey: "validation.salary.payrollMonthMissing" },
     );
   } else if (calendarDays === null) {
     addIssue(
@@ -189,6 +195,7 @@ export function validateEmploymentAndSalary(data, options) {
       "final-payroll-month",
       "error",
       "Invalid payroll month. Use YYYY-MM format (e.g. 2026-12).",
+      { messageKey: "validation.salary.payrollMonthInvalid" },
     );
   } else if (
     isValidDate(employment.terminationDate) &&
@@ -199,7 +206,7 @@ export function validateEmploymentAndSalary(data, options) {
       "final-payroll-month",
       "review",
       "Payroll month differs from termination month.",
-      { code: "W018", scope: "entitlement" },
+      { code: "W018", scope: "entitlement", messageKey: "validation.salary.payrollMonthDiffers" },
     );
   }
 
@@ -222,7 +229,7 @@ export function validateEmploymentAndSalary(data, options) {
       "payroll-period",
       "review",
       "Employment dates do not cover the selected full payroll month. Manual review required.",
-      { code: "W018", scope: "entitlement" },
+      { code: "W018", scope: "entitlement", messageKey: "validation.salary.fullMonthNotCovered" },
     );
   }
 
@@ -233,7 +240,7 @@ export function validateEmploymentAndSalary(data, options) {
         "salary-verified",
         "review",
         "Salary information has not been verified.",
-        { scope: "entitlement" },
+        { scope: "entitlement", messageKey: "validation.salary.unverified" },
       );
     }
   }
@@ -282,7 +289,7 @@ export function validateEmploymentAndSalary(data, options) {
         "proration-divisor",
         "error",
         "Proration divisor must be greater than zero.",
-        { code: "ERR004" },
+        { code: "ERR004", messageKey: "validation.salary.divisorPositive" },
       );
     } else if (
       hasPositiveDivisor &&
@@ -294,7 +301,7 @@ export function validateEmploymentAndSalary(data, options) {
         "payable-days",
         "error",
         "Payable days cannot exceed the divisor.",
-        { code: "ERR004" },
+        { code: "ERR004", messageKey: "validation.salary.payableDaysExceedDivisor" },
       );
     }
 
@@ -308,7 +315,7 @@ export function validateEmploymentAndSalary(data, options) {
         "proration-divisor",
         "error",
         "Fixed 30 Days requires a divisor of 30.",
-        { code: "ERR004" },
+        { code: "ERR004", messageKey: "validation.salary.fixed30Divisor" },
       );
     }
 
@@ -323,7 +330,11 @@ export function validateEmploymentAndSalary(data, options) {
         "proration-divisor",
         "error",
         `Calendar Days requires a divisor of ${calendarDays} for the selected payroll month.`,
-        { code: "ERR004" },
+        {
+          code: "ERR004",
+          messageKey: "validation.salary.calendarDivisor",
+          messageParams: { calendarDays },
+        },
       );
     }
 
@@ -350,7 +361,14 @@ export function validateEmploymentAndSalary(data, options) {
           "payable-days",
           "error",
           `Payable days cannot exceed the ${employedDaysInMonth} employed calendar day(s) in ${salary.finalPayrollMonth}.`,
-          { code: "ERR004" },
+          {
+            code: "ERR004",
+            messageKey: "validation.salary.payableDaysExceedEmployed",
+            messageParams: {
+              employedDays: employedDaysInMonth,
+              payrollMonth: salary.finalPayrollMonth,
+            },
+          },
         );
       }
     }
@@ -358,9 +376,13 @@ export function validateEmploymentAndSalary(data, options) {
     if (salary.prorationMethod === "custom") {
       const basis = salary.prorationBasis;
       if (basis == null || (typeof basis === "string" && !basis.trim())) {
-        addMissing("proratedSalary", "proration-basis", "Custom calculation basis is required.");
+        addMissing("proratedSalary", "proration-basis", "Custom calculation basis is required.", {
+          messageKey: "validation.salary.customBasisMissing",
+        });
       } else if (typeof basis !== "string") {
-        addIssue("proratedSalary", "proration-basis", "error", "Invalid custom calculation basis.");
+        addIssue("proratedSalary", "proration-basis", "error", "Invalid custom calculation basis.", {
+          messageKey: "validation.salary.customBasisInvalid",
+        });
       }
     }
 
@@ -370,7 +392,7 @@ export function validateEmploymentAndSalary(data, options) {
         "proration-verified",
         "review",
         "Verify the proration method and its basis, including company policy for Fixed 30 or HR-confirmed counts for Working Days.",
-        { code: "W009", scope: "entitlement" },
+        { code: "W009", scope: "entitlement", messageKey: "validation.salary.prorationUnverified" },
       );
     }
   }
@@ -407,19 +429,25 @@ export function validateEmploymentAndSalary(data, options) {
           "previous-outstanding-wages",
           "error",
           "Combined salary amounts exceed the supported calculation range.",
-          { code: "ERR003" },
+          { code: "ERR003", messageKey: "validation.salary.combinedOverflow" },
         );
       }
     } catch (error) {
       if (error instanceof SalaryOverpaymentError) {
-        addIssue("proratedSalary", "salary-already-paid", "review", error.message, {
+        const descriptor = createDomainErrorDescriptor(error, "domain.salary.overpayment");
+        addIssue("proratedSalary", "salary-already-paid", "review", descriptor.message, {
           code: "W018",
           reason: "salaryOverpayment",
           scope: "entitlement",
+          messageKey: descriptor.messageKey,
+          ...(descriptor.messageParams ? { messageParams: descriptor.messageParams } : {}),
         });
       } else if (error instanceof RangeError) {
-        addIssue("proratedSalary", "monthly-basic-salary", "error", error.message, {
+        const descriptor = createDomainErrorDescriptor(error);
+        addIssue("proratedSalary", "monthly-basic-salary", "error", descriptor.message, {
           code: "ERR003",
+          messageKey: descriptor.messageKey,
+          ...(descriptor.messageParams ? { messageParams: descriptor.messageParams } : {}),
         });
       } else {
         throw error;

@@ -1,8 +1,12 @@
-import {
-  formatAverageWagesReferenceText,
-  formatInformationalLengthOfService,
-} from "../modules/date-utils.js";
 import { MPF_SCOPE_NOTICE } from "../application/result-builder.js";
+import { t } from "../i18n/index.js";
+import {
+  formatLocalizedAverageWagesReference,
+  formatLocalizedIssuePrefix,
+  formatLocalizedIssueText,
+  formatLocalizedLengthOfService,
+  resolveLocalizedMessage,
+} from "../i18n/messages.js";
 
 const hkdFormatter = new Intl.NumberFormat("en-HK", {
   minimumFractionDigits: 2,
@@ -183,7 +187,7 @@ function buildLineDetailBlock(doc, line) {
       createTextElement(
         doc,
         "p",
-        formatAverageWagesReferenceText(line.averageWagesReference),
+        formatLocalizedAverageWagesReference(line.averageWagesReference),
         "detail-reference-note",
       ),
     );
@@ -194,7 +198,7 @@ function buildLineDetailBlock(doc, line) {
     list.className = "detail-issues-list";
     for (const issue of line.issues) {
       const codePrefix = issue.code ? `[${issue.code}] ` : "";
-      list.appendChild(createTextElement(doc, "li", `${codePrefix}${issue.message}`));
+      list.appendChild(createTextElement(doc, "li", `${codePrefix}${formatLocalizedIssueText(issue)}`));
     }
     block.appendChild(list);
   }
@@ -233,7 +237,7 @@ function buildWorksheetCalculationCell(doc, line) {
       for (const issue of line.issues) {
         const prefix = issue.code ? `[${issue.code}] ` : "";
         cell.appendChild(
-          createTextElement(doc, "div", `${prefix}${issue.message}`, "worksheet-meta"),
+          createTextElement(doc, "div", `${prefix}${formatLocalizedIssueText(issue)}`, "worksheet-meta"),
         );
       }
     } else if (!line.reason) {
@@ -246,7 +250,7 @@ function buildWorksheetCalculationCell(doc, line) {
       createTextElement(
         doc,
         "div",
-        formatAverageWagesReferenceText(line.averageWagesReference),
+        formatLocalizedAverageWagesReference(line.averageWagesReference),
         "worksheet-meta",
       ),
     );
@@ -256,17 +260,14 @@ function buildWorksheetCalculationCell(doc, line) {
 }
 
 function formatIssuePrefix(issue) {
-  const severityLabel =
-    issue.severity === "error"
-      ? "Error"
-      : issue.scope === "deduction"
-        ? "Deduction Review"
-        : issue.scope === "paymentRelease"
-          ? "Payment Release Review"
-          : issue.scope === "informational"
-            ? "Info"
-            : "Entitlement Review";
-  return issue.code ? `[${severityLabel} · ${issue.code}] ` : `[${severityLabel}] `;
+  return formatLocalizedIssuePrefix(issue);
+}
+
+function getLocalizedResultStatusLabel(status) {
+  if (status === "completed") return t("status.completed");
+  if (status === "reviewRequired") return t("status.reviewRequired");
+  if (status === "error") return t("status.error");
+  return RESULT_STATUS_LABELS[status] ?? status;
 }
 
 function renderEmploymentSummary(root, snapshot) {
@@ -283,7 +284,7 @@ function renderEmploymentSummary(root, snapshot) {
 
   if (startEl) startEl.textContent = emp.startDate ?? "—";
   if (endEl) endEl.textContent = emp.terminationDate ?? "—";
-  if (losEl) losEl.textContent = formatInformationalLengthOfService(emp.startDate, emp.terminationDate);
+  if (losEl) losEl.textContent = formatLocalizedLengthOfService(emp.startDate, emp.terminationDate);
   if (reasonEl) {
     reasonEl.textContent = emp.terminationReason
       ? (TERMINATION_REASON_LABELS[emp.terminationReason] ?? emp.terminationReason)
@@ -395,16 +396,16 @@ export function renderInitialResultState({ root = document } = {}) {
   }
 
   getEl(root, "review-warnings").replaceChildren(
-    createTextElement(doc, "li", "Calculation has not been completed."),
+    createTextElement(doc, "li", t("warnings.notCompleted")),
     createTextElement(
       doc,
       "li",
-      `${formatIssuePrefix(MPF_SCOPE_NOTICE)}${MPF_SCOPE_NOTICE.message}`,
+      `${formatIssuePrefix(MPF_SCOPE_NOTICE)}${formatLocalizedIssueText(MPF_SCOPE_NOTICE)}`,
     ),
     createTextElement(
       doc,
       "li",
-      "Reference only — gross amounts before applicable deductions. Verify statutory entitlements and payment deadlines independently.",
+      t("notice.initialReferenceOnly"),
     ),
   );
 
@@ -417,7 +418,7 @@ export function renderInitialResultState({ root = document } = {}) {
 export function renderStaleResult(
   {
     root = document,
-    message = "Inputs changed since last calculation. Click Calculate Final Payment to recalculate.",
+    message = t("warnings.staleInputsChanged"),
   } = {},
 ) {
   const doc = root.ownerDocument ?? root;
@@ -485,7 +486,7 @@ export function renderStaleResult(
     createTextElement(
       doc,
       "li",
-      "Reference only. Verify statutory entitlements, MPF obligations and payment deadlines independently.",
+      t("notice.staleReferenceOnly"),
     ),
   );
 
@@ -496,7 +497,7 @@ export function renderStaleResult(
 }
 
 export function renderCalculationFailure(
-  errorMessage = "An unexpected error occurred during calculation. No payment total is shown.",
+  errorMessage = t("error.technical.unexpected"),
   { root = document } = {},
 ) {
   const doc = root.ownerDocument ?? root;
@@ -554,7 +555,7 @@ export function renderCalculationFailure(
   }
 
   getEl(root, "review-warnings").replaceChildren(
-    createTextElement(doc, "li", `[Error] ${errorMessage}`),
+    createTextElement(doc, "li", `[${t("scope.error")}] ${errorMessage}`),
   );
 
   const summarySection = getEl(root, "final-summary");
@@ -571,7 +572,7 @@ export function renderCalculationResult(
   if (!result || result.isStale || (revisionTracker && !revisionTracker.isResultCurrent(result))) {
     renderStaleResult({
       root,
-      message: "Result rejected because inputs changed. Click Calculate Final Payment to recalculate.",
+      message: t("warnings.staleResultRejected"),
     });
     return false;
   }
@@ -705,7 +706,7 @@ export function renderCalculationResult(
         createTextElement(
           doc,
           "p",
-          `${formatIssuePrefix(issue)}${issue.message}`,
+          `${formatIssuePrefix(issue)}${formatLocalizedIssueText(issue)}`,
           "detail-rollup-note",
         ),
       );
@@ -767,28 +768,38 @@ export function renderCalculationResult(
   // 5. Review & Warnings (issues + informational W005 & deadline/reference-only notices)
   const warningsList = getEl(root, "review-warnings");
   const warningItems = [];
+  const localizedStatus = getLocalizedResultStatusLabel(result.status);
+  const localizedHeadline = resolveLocalizedMessage({
+    messageKey: result.messageKey,
+    message: result.message,
+  });
 
-  warningItems.push(createTextElement(doc, "li", `${statusLabel}: ${result.message}`));
+  warningItems.push(createTextElement(doc, "li", `${localizedStatus}: ${localizedHeadline}`));
 
   if (sampleData?.active === true) {
+    const sampleNoticeText = sampleData.caseId
+      ? sampleData.modified
+        ? t("sample.notice.modified", { caseId: sampleData.caseId })
+        : t("sample.notice.loaded", { caseId: sampleData.caseId })
+      : sampleData.notice || t("sample.notice.loaded", { caseId: "UAT001" });
     warningItems.push(
       createTextElement(
         doc,
         "li",
-        `[Sample Data] ${sampleData.notice || "Synthetic Sample Data — fictional demonstration case only."}`,
+        `[${t("sample.warningTag")}] ${sampleNoticeText}`,
       ),
     );
   }
 
   for (const issue of result.issues) {
     warningItems.push(
-      createTextElement(doc, "li", `${formatIssuePrefix(issue)}${issue.message}`),
+      createTextElement(doc, "li", `${formatIssuePrefix(issue)}${formatLocalizedIssueText(issue)}`),
     );
   }
 
   for (const notice of result.notices ?? []) {
     warningItems.push(
-      createTextElement(doc, "li", `${formatIssuePrefix(notice)}${notice.message}`),
+      createTextElement(doc, "li", `${formatIssuePrefix(notice)}${formatLocalizedIssueText(notice)}`),
     );
   }
 

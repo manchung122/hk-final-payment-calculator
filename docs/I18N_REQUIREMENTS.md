@@ -1,7 +1,7 @@
 # Internationalization (i18n) Requirements & Architecture Plan
 
 > **Branch**: `feature/i18n` (branched from `main` / `v1.0.0` at `96b6b45`)
-> **Status**: Stage 8.4 Static UI Localization Implemented (`i18n/` + `ui/dom-i18n.js` + header language switcher + 242 static `data-i18n*` bindings; dynamic validation, result details, and Copy Summary localization deferred to Stage 8.5+)
+> **Status**: Stage 8.5 Dynamic Message Localization Implemented (`i18n/messages.js`, additive `messageKey`/`messageParams`/`errorKey` descriptors across `application/` and `modules/`, dynamic UI & warning localization, live language-switch re-rendering without recalculation; formulas/details/worksheet/Copy Summary/official URLs deferred to Stage 8.6–8.7)
 
 ## 1. Objective
 
@@ -191,3 +191,30 @@ Add bilingual **English (`en-HK`)** and **Hong Kong Traditional Chinese (`zh-Han
 - Dynamic validation error & review messages (`application/*-validation.js`), domain errors propagated from `modules/`, and Result Object rendering (status badges, formulas, calculation steps, worksheet rows, warnings, Sample Data banner, duplicate-row notice).
 - `Copy Payment Summary` plain-text formatting (`application/summary-formatter.js`) and clipboard status messages (`ui/copy-summary.js`), plus `window.confirm` dialogs (`app.js`).
 - Locale-specific official reference link URL verification (`I18N-AC15`).
+
+## 9. Stage 8.5 — Dynamic Message Localization Record
+
+### 9.1 Structured Message Architecture
+
+- **Additive Message Descriptor Contract**: Validation issues, review warnings, informational notices (`W005`, deadline notice), and top-level result headlines retain all canonical fields (`item`, `itemId`, `field`, `severity`, `code`, `scope`, `reason`, `answer`, `rowIndex`, `affectedItems`, `errorCategory`, English `message`) and add `messageKey` (+ optional `messageParams`). Business decisions never read translated strings and never reverse-match English sentences.
+- **Locale-Independent Pure Calculation Modules (`modules/`)**: Pure calculators (`salary.js`, `money.js`, `notice.js`, `annual-leave.js`, `other-payments.js`, `final-payment.js`, `date-utils.js`) have **zero** imports from `i18n/`. User-facing domain `RangeError`s and `SalaryOverpaymentError` carry additive `error.errorKey`, and `date-utils.js` attaches additive `ruleCode` (`BR014` / `BR021`) and `payingParty` metadata.
+- **Safe Message Resolution (`i18n/messages.js`)**:
+  - `resolveLocalizedMessage(descriptor, fallbackText)`: Resolves `messageKey` + `messageParams` when present; if a required translation key is missing, falls back to canonical `descriptor.message` or `error.technical.unexpected` — never silently replacing errors or legal warnings with `"—"`.
+  - `formatLocalizedIssuePrefix(issue)`: Localizes severity/scope labels (`Error`, `Entitlement Review`, `Deduction Review`, `Payment Release Review`, `Info`) while preserving exact canonical codes (`ERR001–ERR004`, `W001–W018`, `ERR_TECHNICAL`, `ERR_STALE_REVISION`).
+  - `formatLocalizedLengthOfService(startDate, endDate)` & `formatLocalizedAverageWagesReference(referenceInfo)`: Localize date-only service length and 12-month reference period guidance strictly from structured fields.
+  - `createDomainErrorDescriptor(error, defaultKey)`: Maps caught module domain errors via `error.errorKey` without inspecting English text.
+
+### 9.2 Localized Dynamic Coverage & Live Re-rendering
+
+- **Dictionaries**: **357** keys per locale (`en-hk.js` and `zh-hant-hk.js`, +142 keys over Stage 8.4, 100% key and `{placeholder}` parity).
+- **Covered in Stage 8.5**:
+  - All 8 application validation modules (`validation-helpers.js`, `input-validation.js`, `notice-validation.js`, `annual-leave-validation.js`, `other-payments-validation.js`, `review-validation.js`, `cross-module-validation.js`, `validation-coordinator.js`) covering `ERR001–ERR004` and `W001–W018`.
+  - User-facing domain errors from `modules/` and safe `ERR_TECHNICAL` / `ERR_STALE_REVISION` technical failure messaging (without leaking internal DOM/implementation errors).
+  - Dynamic UI: Verification Progress (`#progress-text`), sidebar status tooltips, average wages reference banners (`#notice-reference-guidance`, `#leave-reference-guidance`, detail/worksheet notes), Length of Service (`#summary-length-of-service`), `#review-warnings` (including `W005`, deadline notice, Sample Data notice, stale/error notices), Sample Data loaded/modified banners, duplicate Other Payments messages, and `window.confirm` dialogs.
+- **Live Re-rendering Without Recalculation**: `refreshDynamicPresentationForLocale()` in `app.js` refreshes Verification Progress, sidebar tooltips, duplicate notice, reference banners, Sample Data banner, and re-renders the cached `lastRenderedView` (valid result, error result, stale, failure, or initial) using the **existing** `Result Object` without calling `buildFinalPaymentResult()` or incrementing `inputRevision`.
+
+### 9.3 Deferred Content (Stage 8.6 & Stage 8.7)
+
+- Calculation formula descriptions, Calculation Details headers/inputs/steps/roll-ups, and dynamic Worksheet status/row/total labels (`Stage 8.6`).
+- `Copy Payment Summary` plain-text output and Clipboard status feedback messages (`Stage 8.6`/`8.7`).
+- Locale-specific official reference link URL verification (`I18N-AC15`, `Stage 8.7`).

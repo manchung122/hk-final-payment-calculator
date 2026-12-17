@@ -308,4 +308,260 @@ export const enHK = Object.freeze({
     "MPFA — Mandatory Contributions & Relevant Income for Employees",
   "links.irdObligations":
     "IRD — Employer's Tax Obligations (IR56F / IR56G / Letter of Release)",
+
+  // Stage 8.5 — Dynamic UI: Navigation tooltips, scopes, duplicates, dialogs & banners
+  "nav.tooltip.confirmed": "Section confirmed",
+  "nav.tooltip.error": "Section has validation errors",
+  "nav.tooltip.review": "Section requires input or verification",
+  "scope.error": "Error",
+  "scope.deduction": "Deduction Review",
+  "scope.paymentRelease": "Payment Release Review",
+  "scope.informational": "Info",
+  "scope.entitlement": "Entitlement Review",
+  "otherPayments.duplicate.confirmed":
+    "HR confirmed separate payments for matching rows {rows}.",
+  "sample.banner.modified":
+    "Synthetic Sample Data ({caseId} — modified): Fictional employee data for demonstration and testing only. Use Reset Form to clear the sample marker.",
+  "sample.notice.loaded":
+    "Synthetic Sample Data ({caseId}) — fictional employee data for demonstration and testing only; not a real payroll case.",
+  "sample.notice.modified":
+    "Synthetic Sample Data ({caseId} — modified) — fictional employee data for demonstration and testing only; not a real payroll case.",
+  "sample.warningTag": "Sample Data",
+  "dialog.confirmLoadSample":
+    "Load synthetic sample data (UAT001) and overwrite existing form inputs, verifications and calculation results?",
+  "dialog.confirmReset":
+    "Reset the form and clear all entered data, verifications and calculation results?",
+  "warnings.notCompleted": "Calculation has not been completed.",
+  "warnings.staleInputsChanged":
+    "Inputs changed since last calculation. Click Calculate Final Payment to recalculate.",
+  "warnings.staleResultRejected":
+    "Result rejected because inputs changed. Click Calculate Final Payment to recalculate.",
+
+  // Stage 8.5 — Dynamic Length of Service & Average Wages Reference Guidance
+  "service.lengthSingular":
+    "{days} calendar day (informational only; not a statutory service determination)",
+  "service.lengthPlural":
+    "{days} calendar days (informational only; not a statutory service determination)",
+  "reference.dateLabel.noticeDate": "Notice Given Date",
+  "reference.dateLabel.terminationBr014": "Employment Termination Date (BR014)",
+  "reference.dateLabel.terminationBr021": "Employment Termination Date (BR021)",
+  "reference.scope.shorter": "shorter employment period",
+  "reference.scope.full12": "12 preceding full calendar months",
+  "reference.format.available":
+    "Reference Date ({dateLabel}): {referenceDate} · Reference Period: {periodStart} to {periodEnd} ({scopeLabel}). Informational only; verify AMW/ADW and disregarding provisions manually.",
+  "reference.format.availableBr014":
+    "Reference Date ({dateLabel}): {referenceDate} · Reference Period: {periodStart} to {periodEnd} ({scopeLabel}). Informational only; verify AMW/ADW and disregarding provisions manually. No-notice reference date uses Termination Date (BR014 — HR basis confirmation and legal review required).",
+  "reference.format.notApplicable": "Average wages reference: {reasonText}",
+  "reference.format.manualReview":
+    "Average wages reference (Manual Review): {reasonText}",
+  "reference.format.manualReviewWithDate":
+    "Average wages reference (Manual Review): {dateLabel}: {referenceDate} · {reasonText}",
+  "reference.reason.invalidReferenceDate":
+    "Valid reference date required to determine the 12-month average wages reference period. Verify manually.",
+  "reference.reason.missingStartDate":
+    "Employment start date is required to determine the average wages reference period. Verify manually.",
+  "reference.reason.invalidStartDate":
+    "Valid employment start date is required to determine the average wages reference period. Verify manually.",
+  "reference.reason.referenceDateBeforeStartDate":
+    "Reference date precedes employment start date. Resolve date discrepancy and verify manually.",
+  "reference.reason.unsupportedYearRange":
+    "Reference period falls outside supported calendar years. Verify manually.",
+  "reference.reason.noPrecedingCalendarMonthPeriod":
+    "No preceding full calendar-month period exists (employment started in the same month as the reference date). Verify shorter-period average wages manually.",
+  "reference.reason.pilonEmployee":
+    "Not applicable to employer-payable PILON (employee-payable notice is flagged for deduction review).",
+  "reference.reason.pilonNone": "Not applicable (no employer-payable PILON).",
+  "reference.reason.payingPartyUnconfirmed":
+    "Confirm paying party before determining the PILON average wages reference period.",
+  "reference.reason.invalidNoticeDate":
+    "Enter a valid Notice Date to display the PILON reference period. Verify manually.",
+  "reference.reason.noticeDateAfterTerminationDate":
+    "Notice Date cannot be after Termination Date. Resolve the date error and verify manually.",
+  "reference.reason.invalidTerminationDateBr014":
+    "Enter a valid Termination Date to display the no-notice PILON reference period (BR014). Verify manually.",
+  "reference.reason.noticeGivenUnconfirmed":
+    "Confirm whether notice was given to determine the PILON reference date and period.",
+  "reference.reason.zeroStatutoryLeaveDays":
+    "Not required for verified zero statutory annual leave days.",
+  "reference.reason.invalidTerminationDateBr021":
+    "Enter a valid Termination Date to display the Statutory Annual Leave reference period (BR021). Verify manually.",
+
+  // Stage 8.5 — Validation Helpers (ERR001–ERR004)
+  "validation.common.dateMissing": "Date has not been provided.",
+  "validation.common.dateInvalid": "Invalid date.",
+  "validation.common.selectionRequired": "Selection is required.",
+  "validation.common.selectionUnsupported": "Unsupported selection.",
+  "validation.common.valueMissing": "Value has not been provided.",
+  "validation.common.valueNonNegative": "Value must be a non-negative number.",
+  "validation.common.valuePrecisionExceeded":
+    "Entered value exceeds the exact numeric precision supported by the calculator.",
+  "validation.common.currencyInvalid":
+    "Enter an amount within the supported range with at most two decimal places.",
+
+  // Stage 8.5 — Employment & Salary Validation
+  "validation.employment.terminationBeforeStart":
+    "Termination date cannot precede employment start date.",
+  "validation.employment.specialCircumstances":
+    "Special termination circumstances require manual review.",
+  "validation.employment.probationUnsure": "Probation status requires verification.",
+  "validation.employment.continuousContractUnsure":
+    "Continuous contract status requires verification.",
+  "validation.employment.unverified": "Employment information has not been verified.",
+  "validation.salary.payrollMonthMissing": "Final payroll month is required.",
+  "validation.salary.payrollMonthInvalid":
+    "Invalid payroll month. Use YYYY-MM format (e.g. 2026-12).",
+  "validation.salary.payrollMonthDiffers":
+    "Payroll month differs from termination month.",
+  "validation.salary.fullMonthNotCovered":
+    "Employment dates do not cover the selected full payroll month. Manual review required.",
+  "validation.salary.unverified": "Salary information has not been verified.",
+  "validation.salary.divisorPositive": "Proration divisor must be greater than zero.",
+  "validation.salary.payableDaysExceedDivisor":
+    "Payable days cannot exceed the divisor.",
+  "validation.salary.fixed30Divisor": "Fixed 30 Days requires a divisor of 30.",
+  "validation.salary.calendarDivisor":
+    "Calendar Days requires a divisor of {calendarDays} for the selected payroll month.",
+  "validation.salary.payableDaysExceedEmployed":
+    "Payable days cannot exceed the {employedDays} employed calendar day(s) in {payrollMonth}.",
+  "validation.salary.customBasisMissing": "Custom calculation basis is required.",
+  "validation.salary.customBasisInvalid": "Invalid custom calculation basis.",
+  "validation.salary.prorationUnverified":
+    "Verify the proration method and its basis, including company policy for Fixed 30 or HR-confirmed counts for Working Days.",
+  "validation.salary.combinedOverflow":
+    "Combined salary amounts exceed the supported calculation range.",
+
+  // Stage 8.5 — Notice / PILON Validation
+  "validation.notice.payingPartyUnconfirmed":
+    "Confirm whether payment in lieu of notice applies.",
+  "validation.notice.unverified": "Verify the notice entitlement and paying party.",
+  "validation.notice.employeePayable":
+    "Employee-payable notice requires deduction review. No automatic deduction is made.",
+  "validation.notice.dateAfterTermination":
+    "Notice date cannot be after the termination date.",
+  "validation.notice.dateBeforeStart":
+    "Notice date is before employment start date. Manual entitlement review required.",
+  "validation.notice.noNoticeBasisUnverified":
+    "HR must verify the applicable calculation basis when no notice was given.",
+  "validation.notice.noticeGivenUnconfirmed": "Confirm whether notice was given.",
+  "validation.notice.monthsPositive":
+    "Outstanding notice months must be greater than zero.",
+  "validation.notice.unsupportedQuantity":
+    "Fractional or unsupported notice quantities require manual review.",
+  "validation.notice.zeroWagesForPositiveQuantity":
+    "Verify the applicable average wages for the positive notice quantity.",
+  "validation.notice.wagesUnverified": "Verify the applicable average wages.",
+
+  // Stage 8.5 — Annual Leave Validation
+  "validation.leave.entitlementUnverified":
+    "Verify the annual leave entitlement and days.",
+  "validation.leave.zeroRateForPositiveDays":
+    "Verify the applicable rate for the positive leave days.",
+  "validation.leave.rateUnverified": "Verify the applicable daily rate.",
+
+  // Stage 8.5 — Other Payments Validation
+  "validation.otherPayments.invalidRow": "Invalid payment row.",
+  "validation.otherPayments.descriptionRequired": "Payment description is required.",
+  "validation.otherPayments.descriptionInvalid": "Invalid payment description.",
+  "validation.otherPayments.invalidList": "Invalid other payments list.",
+  "validation.otherPayments.confirmNoneDue":
+    "Confirm that no other supported gross payments are due (excluding SP/LSP, MPF offsetting, deductions and employee-payable PILON).",
+  "validation.otherPayments.duplicateReview":
+    "HR must verify this matching payment as a separate entitlement.",
+  "validation.otherPayments.rowUnverified":
+    "Verify that this payment is within supported gross scope (not SP/LSP, MPF offsetting, a deduction, or employee-payable PILON) before including it.",
+  "validation.otherPayments.totalOverflow":
+    "Total other payments exceed the supported calculation range.",
+  "validation.otherPayments.confirmAllDeclared":
+    "Confirm that all applicable supported gross other payments have been declared (excluding SP/LSP, MPF offsetting, deductions and employee-payable PILON).",
+
+  // Stage 8.5 — Review Checklist Validation (W001, W002, W007, W008, W010, W011)
+  "validation.review.severance.yes":
+    "Review severance payment (out of calculation scope).",
+  "validation.review.severance.confirm":
+    "Confirm whether severance payment (out of calculation scope) requires review.",
+  "validation.review.longService.yes":
+    "Review long service payment (out of calculation scope).",
+  "validation.review.longService.confirm":
+    "Confirm whether long service payment (out of calculation scope) requires review.",
+  "validation.review.endOfYear.yes":
+    "Review any unincluded end-of-year payment entitlement.",
+  "validation.review.endOfYear.confirm":
+    "Confirm whether any unincluded end-of-year payment entitlement requires review.",
+  "validation.review.otherEntitlements.yes": "Review other unincluded entitlements.",
+  "validation.review.otherEntitlements.confirm":
+    "Confirm whether other unincluded entitlements requires review.",
+  "validation.review.specialCircumstances.yes":
+    "Review special termination circumstances.",
+  "validation.review.specialCircumstances.confirm":
+    "Confirm whether special termination circumstances requires review.",
+  "validation.review.deductions.yes": "Review outstanding deductions.",
+  "validation.review.deductions.confirm":
+    "Confirm whether outstanding deductions requires review.",
+  "validation.review.taxClearance.yes":
+    "Review tax clearance (IR56G / withholding / Letter of Release).",
+  "validation.review.taxClearance.confirm":
+    "Confirm whether tax clearance (IR56G / withholding / Letter of Release) requires review.",
+
+  // Stage 8.5 — Cross-Module Overlaps (W015–W017)
+  "validation.overlap.salary":
+    "Confirm that previous outstanding wages (F001) do not include final-period basic salary (F002).",
+  "validation.overlap.statutoryLeave":
+    "Confirm that accrued statutory annual leave and pro-rata statutory annual leave days do not overlap.",
+  "validation.overlap.otherPayments":
+    "Confirm that other payments do not duplicate amounts already calculated in core payment modules.",
+
+  // Stage 8.5 — Domain Errors, Informational Notices, Result Headlines & Technical Errors
+  "domain.salary.overpayment":
+    "Salary already paid exceeds entitlement. Manual review required.",
+  "domain.money.exceedsPrecision": "Amount exceeds the supported precision.",
+  "domain.money.centPrecisionOverflow":
+    "Amount cannot be represented at cent precision.",
+  "domain.money.divisorPositive": "Divisor must be greater than zero.",
+  "domain.notice.unsupportedQuantity":
+    "Fractional or unsupported notice period requires manual review.",
+  "domain.notice.unsupportedUnit": "Unsupported notice period unit.",
+  "domain.leave.statutoryRatePositive":
+    "Positive statutory leave days require a verified positive daily rate. Manual review required.",
+  "domain.leave.contractualRatePositive":
+    "Positive contractual leave days require a verified positive daily rate. Manual review required.",
+  "domain.otherPayments.exceedsRange": "Total payments exceed the supported range.",
+  "domain.finalPayment.exceedsRange": "Final payment exceeds the supported range.",
+  "domain.calculation.rangeError":
+    "Calculation value is outside the supported range.",
+  "notice.mpfScope":
+    "MPF contributions are not calculated automatically. Verify applicable MPF obligations separately before net payment.",
+  "notice.paymentDeadline":
+    "Gross amounts only (before deductions). Verify applicable statutory payment deadlines and legal eligibility independently.",
+  "notice.initialReferenceOnly":
+    "Reference only — gross amounts before applicable deductions. Verify statutory entitlements and payment deadlines independently.",
+  "notice.staleReferenceOnly":
+    "Reference only. Verify statutory entitlements, MPF obligations and payment deadlines independently.",
+  "result.headline.error":
+    "Resolve validation or calculation errors before a payment total can be shown.",
+  "result.headline.allNotApplicable":
+    "All payment items are Not Applicable. Re-verify applicability before completing.",
+  "result.headline.noCalculable": "No amount can be calculated yet.",
+  "result.headline.subtotal":
+    "Calculated Subtotal includes independently verified items only. Resolve remaining entitlement reviews for a complete Gross Final Payment.",
+  "result.headline.grossWithReview":
+    "Gross Final Payment before deductions. Complete deduction or payment release reviews before releasing funds.",
+  "result.headline.completed":
+    "Gross Final Payment before applicable deductions. Verify statutory rules and payment deadlines independently.",
+  "result.headline.invalidRevision": "Invalid input revision.",
+  "result.headline.staleRevision":
+    "Input snapshot is stale. Recalculate from the latest inputs.",
+  "result.headline.validationError":
+    "Unexpected technical error while validating inputs.",
+  "error.technical.calculationItemFailed":
+    "Unexpected technical error while calculating {label}.",
+  "error.technical.validationFailed":
+    "Unexpected technical error while validating inputs.",
+  "error.technical.invalidRevision":
+    "Input revision must be a non-negative safe integer.",
+  "error.technical.staleRevision":
+    "Submitted inputRevision does not match the current revision.",
+  "error.technical.unexpected":
+    "An unexpected error occurred during calculation. No payment total is shown.",
+  "error.technical.calculationFailed":
+    "Calculation failed unexpectedly. No payment total is shown.",
 });

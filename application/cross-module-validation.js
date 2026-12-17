@@ -31,6 +31,7 @@ export function validateCrossModuleOverlaps(
         scope: "entitlement",
         reason: "crossModuleOverlapUnverified",
         affectedItems: ["priorWages", "finalSalary"],
+        messageKey: "validation.overlap.salary",
       },
     );
   }
@@ -63,6 +64,7 @@ export function validateCrossModuleOverlaps(
         scope: "entitlement",
         reason: "crossModuleOverlapUnverified",
         affectedItems: ["statutoryLeave"],
+        messageKey: "validation.overlap.statutoryLeave",
       },
     );
   }
@@ -92,6 +94,7 @@ export function validateCrossModuleOverlaps(
         scope: "entitlement",
         reason: "crossModuleOverlapUnverified",
         affectedItems: ["otherPayments"],
+        messageKey: "validation.overlap.otherPayments",
       },
     );
   }

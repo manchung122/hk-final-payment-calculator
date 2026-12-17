@@ -31,7 +31,9 @@ export function calculateOtherPayments(payments) {
     totalCents += amountInCents;
 
     if (!Number.isSafeInteger(totalCents)) {
-      throw new RangeError("Total payments exceed the supported range.");
+      const error = new RangeError("Total payments exceed the supported range.");
+      error.errorKey = "domain.otherPayments.exceedsRange";
+      throw error;
     }
 
     return {

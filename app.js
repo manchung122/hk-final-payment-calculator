@@ -1,6 +1,7 @@
 import { ALL_REVIEW_SELECT_IDS } from "./application/data-dependencies.js";
 import { buildFinalPaymentResult } from "./application/result-builder.js";
 import { createUat001SampleFixture } from "./application/sample-data.js";
+import { t } from "./i18n/index.js";
 import {
   clearCopyFeedback,
   clearObsoleteCopyNotice,
@@ -9,7 +10,11 @@ import {
   syncCopyAvailability,
 } from "./ui/copy-summary.js";
 import { initializeLanguageSwitcher } from "./ui/dom-i18n.js";
-import { initializeFormControls, syncFormControls } from "./ui/form-controls.js";
+import {
+  initializeFormControls,
+  refreshReferenceGuidanceLocalization,
+  syncFormControls,
+} from "./ui/form-controls.js";
 import { readFormData } from "./ui/input-reader.js";
 import {
   clearOtherPayments,
@@ -26,6 +31,7 @@ import {
   getInputRevisionTracker,
   initializeVerificationProgress,
   notifySampleDataLoaded,
+  refreshVerificationLocalization,
   resetVerificationState,
 } from "./ui/verification.js";
 
@@ -112,6 +118,7 @@ let hasDisplayedResult = false;
 let latestSnapshot = null;
 let latestSampleData = null;
 let activeSampleData = null;
+let lastRenderedView = { type: "initial" };
 
 function syncSampleDataBanner() {
   if (!sampleDataBanner) {
@@ -126,9 +133,40 @@ function syncSampleDataBanner() {
 
   sampleDataBanner.hidden = false;
   sampleDataBanner.textContent = activeSampleData.modified
-    ? `Synthetic Sample Data (${activeSampleData.caseId} — modified): Fictional employee data for demonstration and testing only. Use Reset Form to clear the sample marker.`
-    : `Synthetic Sample Data (${activeSampleData.caseId}): Fictional employee data for demonstration and testing only. Use Reset Form to clear.`;
+    ? t("sample.banner.modified", { caseId: activeSampleData.caseId })
+    : t("sample.banner.loaded", { caseId: activeSampleData.caseId });
   paymentForm.dataset.sampleData = activeSampleData.caseId;
+}
+
+function refreshDynamicPresentationForLocale() {
+  clearObsoleteCopyNotice();
+  syncSampleDataBanner();
+  refreshVerificationLocalization();
+  refreshReferenceGuidanceLocalization();
+
+  const revisionTracker = getInputRevisionTracker();
+  if (lastRenderedView.type === "result" && lastRenderedView.result) {
+    const { result, snapshot, sampleData } = lastRenderedView;
+    if (revisionTracker.isResultCurrent(result)) {
+      renderCalculationResult(result, snapshot, {
+        revisionTracker,
+        sampleData,
+      });
+    }
+    return;
+  }
+
+  if (lastRenderedView.type === "stale") {
+    renderStaleResult();
+    return;
+  }
+
+  if (lastRenderedView.type === "failure") {
+    renderCalculationFailure(t("error.technical.calculationFailed"));
+    return;
+  }
+
+  renderInitialResultState();
 }
 
 function hasEnteredData() {
@@ -198,11 +236,18 @@ function handleCalculate() {
       latestSampleData = null;
       clearCopyFeedback();
       hasDisplayedResult = true;
+      lastRenderedView = { type: "stale" };
       return;
     }
 
     // Publish copyable result only after read, validation, calculation and render all succeed.
     hasDisplayedResult = true;
+    lastRenderedView = {
+      type: "result",
+      result,
+      snapshot,
+      sampleData: sampleContext,
+    };
     if (result.status !== "error" && !result.hasTechnicalError && !result.isStale) {
       latestSnapshot = snapshot;
       latestSampleData = sampleContext;
@@ -214,17 +259,14 @@ function handleCalculate() {
       latestSampleData = null;
       clearCopyFeedback();
     }
-  } catch (error) {
+  } catch {
     revisionTracker.clearCurrentResult();
     latestSnapshot = null;
     latestSampleData = null;
     clearCopyFeedback();
     hasDisplayedResult = true;
-    renderCalculationFailure(
-      error instanceof Error
-        ? error.message
-        : "Calculation failed unexpectedly. No payment total is shown.",
-    );
+    lastRenderedView = { type: "failure" };
+    renderCalculationFailure(t("error.technical.calculationFailed"));
   }
 }
 
@@ -235,9 +277,7 @@ function handleLoadSampleData() {
 
   if (
     (hasEnteredData() || Boolean(activeSampleData?.active)) &&
-    !window.confirm(
-      "Load synthetic sample data (UAT001) and overwrite existing form inputs, verifications and calculation results?",
-    )
+    !window.confirm(t("dialog.confirmLoadSample"))
   ) {
     return;
   }
@@ -261,9 +301,7 @@ function handleReset() {
 
   if (
     (hasEnteredData() || Boolean(activeSampleData?.active)) &&
-    !window.confirm(
-      "Reset the form and clear all entered data, verifications and calculation results?",
-    )
+    !window.confirm(t("dialog.confirmReset"))
   ) {
     return;
   }
@@ -306,9 +344,7 @@ async function handleCopySummary() {
 function initializeApp() {
   initializeLanguageSwitcher({
     isSwitchBlocked: isCopyInFlight,
-    onLocaleChange: () => {
-      clearObsoleteCopyNotice();
-    },
+    onLocaleChange: refreshDynamicPresentationForLocale,
   });
 
   showSection(getCurrentSection());
@@ -316,6 +352,7 @@ function initializeApp() {
   initializeFormControls();
   initializeOtherPayments();
   initializeVerificationProgress();
+  renderInitialResultState();
 
   const revisionTracker = getInputRevisionTracker();
   revisionTracker.subscribe(({ invalidated, source }) => {
@@ -326,11 +363,13 @@ function initializeApp() {
       activeSampleData = null;
       syncSampleDataBanner();
       hasDisplayedResult = false;
+      lastRenderedView = { type: "initial" };
       renderInitialResultState();
       return;
     }
     if (source === "sampleData") {
       hasDisplayedResult = false;
+      lastRenderedView = { type: "initial" };
       renderInitialResultState();
       return;
     }
@@ -344,6 +383,7 @@ function initializeApp() {
     }
     if (invalidated || hasDisplayedResult) {
       hasDisplayedResult = false;
+      lastRenderedView = { type: "stale" };
       renderStaleResult();
     }
   });

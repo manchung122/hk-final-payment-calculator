@@ -365,3 +365,35 @@ Executed on 2026-12-17 on `feature/i18n`:
 - `Q84-04` (`UI84-16`): `Storage.prototype` (`setItem`/`removeItem`/`clear`) and `document.cookie` setter spies with pre-seeded sentinels detecting overwrite attempts.
 - `Q84-05` (`UI84-17` & `LD01–LD03`): Performance resource origin verification on initial load plus `fetch`, `XMLHttpRequest.prototype.open`, and `navigator.sendBeacon` spies during switching.
 - `Q84-06` (`UI84-18`): Native `<button type="button">` focus (`activeElement`), non-prevented `Enter`/`Space` `keydown`, and focused activation. (Note: headless `--dump-dom` verifies synthetic `keydown` non-prevention and focused activation; live OS keyboard navigation remains part of manual browser UAT.)
+
+## Stage 8.5 — Dynamic Message Localization (`feature/i18n`, Development)
+
+Executed on 2026-12-17 on local branch `feature/i18n` (version remains `v1.0.0 Portfolio Release`; `UI84-09` aligned for newly localized `#progress-text` while keeping `#verification-progress.value` invariant; zero formula, rounding, or Business Rules changes).
+
+| Check | Existing Baseline | New Stage 8.5 Tests | Combined Total |
+|---|---|---|---|
+| Node.js (`node tests/run-node-tests.mjs`) | **385/385** (13 suites) | **20/20** (`tests/i18n-dynamic-messages.test.js`, `DM85-01–DM85-20`) | **405/405** (14 suites, exit 0) |
+| Chrome Headless (`node tests/run-chrome-tests.mjs`) | **553/553** (24 suites) | **32/32** (`DM85-01–DM85-20` + `tests/i18n-dynamic-ui.test.html` `DU85-01–DU85-12`) | **585/585** (26 suites, exit 0) |
+| Runner protocol (`node --test tests/runner-protocol.test.mjs`) | **8/8** | — | **8/8** (exit 0) |
+
+### Added test coverage (`DM85-01–DM85-20` & `DU85-01–DU85-12`)
+
+- `DM85-01–DM85-07`: Every distinct validation error & review warning variant across all 8 validation modules (`ERR001–ERR004`, `W001–W018`, parameterized `{calendarDays}` / `{employedDays}` / `{payrollMonth}`, all 14 review yes/confirm variants, `W015–W017` cross-module overlaps).
+- `DM85-08–DM85-11`: Locale-independent `modules/` domain `errorKey` metadata, `createDomainErrorDescriptor`, missing-translation protection (never silencing errors/warnings as `"—"`), and scope-localized prefix preserving canonical codes.
+- `DM85-12–DM85-20`: Dynamic Length of Service & Average Wages reference period localization (`BR014`/`BR021`/shorter period/N/A/manual review), UAT001 `HK$37,600.00` canonical Result Object invariance across locales, `W001`/`W010`/`W011`/`W012`/`ERR001` semantics invariance, safe `ERR_TECHNICAL` messaging, English backward compatibility, single-pass interpolation safety, and 357-key dictionary parity.
+- `DU85-01–DU85-12`: Live browser localization of Verification Progress, sidebar tooltips, live reference banners, duplicate Other Payments notices, `UAT001` (`HK$37,600.00`), live language switching on existing `W001`/`W010`/`W011`/`W012`/`ERR001` warnings & errors without recalculation or `inputRevision` mutation, confirmation dialogs, modified Sample Data banner, stale warnings, and safe technical failure fallback.
+
+### Stage 8.5.1 — Targeted Quality Improvements (`Q85-01`–`Q85-04`)
+
+Executed on 2026-12-17 on `feature/i18n`:
+
+| Check | Stage 8.5 Baseline | Stage 8.5.1 New Tests | Combined Total |
+|---|---|---|---|
+| Node.js (`node tests/run-node-tests.mjs`) | **405/405** (14 suites; `DM85-20` hardened) | **4/4** (`DM85-21–DM85-24`) | **409/409** (14 suites, exit 0) |
+| Chrome Headless (`node tests/run-chrome-tests.mjs`) | **585/585** (26 suites; `DM85-20` hardened) | **4/4** (`DM85-21–DM85-24`) | **589/589** (26 suites, exit 0) |
+| Runner protocol (`node --test tests/runner-protocol.test.mjs`) | **8/8** | — | **8/8** (exit 0) |
+
+- `Q85-01` (`DM85-21`): `resolveLocalizedMessage()` rejects missing/`null`/`undefined`/`NaN` required interpolation params in favour of complete canonical message (or safe `error.technical.unexpected`) without emitting `"—"`, while preserving `0` and literal user text.
+- `Q85-02` (`DM85-22`): Technical errors (`errorCategory === "technical"` or `code === "ERR_TECHNICAL"`) never fall back to raw internal `error.message` even when `messageKey` or params are missing; `buildFinalPaymentResult()` validation/aggregation technical catch paths emit safe messages only.
+- `Q85-03` (`DM85-23–DM85-24`, `DM85-11`, `DM85-13`, `DU85-06`): Traditional Chinese terminology standardized to `付款發放條件覆核` and `扣減項目覆核`; `ERR_TECHNICAL` localizes system payment labels via canonical `labelKey` while preserving user-entered Other Payments names verbatim.
+- `Q85-04` (`DM85-20`): Multi-scenario audit across completed, subtotal, release-review, global-hold, blocking `ERR001`/`ERR004`, invalid/stale/technical revision, and all 14 Review Checklist keys confirming 100% dictionary resolution and required parameter presence.

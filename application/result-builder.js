@@ -1,3 +1,4 @@
+import { createDomainErrorDescriptor } from "../i18n/messages.js";
 import {
   calculateContractualLeavePayment,
   calculateStatutoryLeavePayment,
@@ -26,6 +27,14 @@ const DEFAULT_CALCULATORS = Object.freeze({
   prorateMoney,
 });
 
+const SYSTEM_PAYMENT_LABEL_KEYS = Object.freeze({
+  priorWages: "details.priorWages",
+  finalSalary: "details.finalSalary",
+  employerPilon: "details.employerPilon",
+  statutoryLeave: "summary.statutoryLeave",
+  contractualLeave: "summary.contractualLeave",
+});
+
 // General scope notice (W005): informational only, distinct from unresolved Deduction Review.
 export const MPF_SCOPE_NOTICE = Object.freeze({
   code: "W005",
@@ -33,6 +42,7 @@ export const MPF_SCOPE_NOTICE = Object.freeze({
   scope: "informational",
   itemId: null,
   field: null,
+  messageKey: "notice.mpfScope",
   message:
     "MPF contributions are not calculated automatically. Verify applicable MPF obligations separately before net payment.",
 });
@@ -43,6 +53,7 @@ const PAYMENT_DEADLINE_NOTICE = Object.freeze({
   scope: "informational",
   itemId: null,
   field: null,
+  messageKey: "notice.paymentDeadline",
   message:
     "Gross amounts only (before deductions). Verify applicable statutory payment deadlines and legal eligibility independently.",
 });
@@ -157,6 +168,7 @@ function runCalculatorSafely({ id, itemId, group, label, rowIndex = null, comput
     };
   } catch (error) {
     if (error instanceof SalaryOverpaymentError) {
+      const descriptor = createDomainErrorDescriptor(error, "domain.salary.overpayment");
       const issue = {
         item: "proratedSalary",
         itemId: "finalSalary",
@@ -166,7 +178,9 @@ function runCalculatorSafely({ id, itemId, group, label, rowIndex = null, comput
         code: "W018",
         reason: "salaryOverpayment",
         errorCategory: "domain",
-        message: error.message,
+        messageKey: descriptor.messageKey,
+        ...(descriptor.messageParams ? { messageParams: descriptor.messageParams } : {}),
+        message: descriptor.message,
       };
       return {
         line: buildErrorOrReviewLine({
@@ -185,6 +199,7 @@ function runCalculatorSafely({ id, itemId, group, label, rowIndex = null, comput
     }
 
     if (error instanceof RangeError) {
+      const descriptor = createDomainErrorDescriptor(error);
       const issue = {
         item: itemId,
         itemId,
@@ -193,7 +208,9 @@ function runCalculatorSafely({ id, itemId, group, label, rowIndex = null, comput
         code: "ERR003",
         reason: "domainCalculationError",
         errorCategory: "domain",
-        message: error.message,
+        messageKey: descriptor.messageKey,
+        ...(descriptor.messageParams ? { messageParams: descriptor.messageParams } : {}),
+        message: descriptor.message,
       };
       return {
         line: buildErrorOrReviewLine({
@@ -210,6 +227,7 @@ function runCalculatorSafely({ id, itemId, group, label, rowIndex = null, comput
       };
     }
 
+    const labelKey = rowIndex === null ? SYSTEM_PAYMENT_LABEL_KEYS[itemId] ?? null : null;
     const issue = {
       item: itemId,
       itemId,
@@ -218,6 +236,8 @@ function runCalculatorSafely({ id, itemId, group, label, rowIndex = null, comput
       code: "ERR_TECHNICAL",
       reason: "technicalCalculationError",
       errorCategory: "technical",
+      messageKey: "error.technical.calculationItemFailed",
+      messageParams: labelKey ? { label, labelKey } : { label },
       message: `Unexpected technical error while calculating ${label}.`,
     };
     return {
@@ -802,15 +822,24 @@ export function aggregatePaymentResult({
       summedAmount = fromCents(sumCalculatedLinesInCents(calculatedLines));
     } catch (error) {
       overflowError = true;
+      const isDomainRangeError = error instanceof RangeError;
+      const descriptor = isDomainRangeError
+        ? createDomainErrorDescriptor(error, "domain.finalPayment.exceedsRange")
+        : {
+            messageKey: "error.technical.unexpected",
+            message: "An unexpected error occurred during calculation. No payment total is shown.",
+          };
       allIssues.push({
         item: "finalPayment",
         itemId: null,
         field: null,
         severity: "error",
-        code: "ERR003",
+        code: isDomainRangeError ? "ERR003" : "ERR_TECHNICAL",
         reason: "aggregationOverflow",
-        errorCategory: error instanceof RangeError ? "domain" : "technical",
-        message: error.message,
+        errorCategory: isDomainRangeError ? "domain" : "technical",
+        messageKey: descriptor.messageKey,
+        ...(descriptor.messageParams ? { messageParams: descriptor.messageParams } : {}),
+        message: descriptor.message,
       });
     }
   }
@@ -836,18 +865,22 @@ export function aggregatePaymentResult({
   let status;
   let total;
   let message;
+  let messageKey;
 
   if (hasBlockingError) {
     status = "error";
     total = { type: null, label: null, amount: null };
+    messageKey = "result.headline.error";
     message = "Resolve validation or calculation errors before a payment total can be shown.";
   } else if (allNotApplicable) {
     status = "reviewRequired";
     total = { type: null, label: null, amount: null };
+    messageKey = "result.headline.allNotApplicable";
     message = "All payment items are Not Applicable. Re-verify applicability before completing.";
   } else if (hasEntitlementReview && calculatedLines.length === 0) {
     status = "reviewRequired";
     total = { type: null, label: null, amount: null };
+    messageKey = "result.headline.noCalculable";
     message = "No amount can be calculated yet.";
   } else if (hasEntitlementReview && calculatedLines.length > 0) {
     status = "reviewRequired";
@@ -856,6 +889,7 @@ export function aggregatePaymentResult({
       label: "Calculated Subtotal",
       amount: summedAmount,
     };
+    messageKey = "result.headline.subtotal";
     message =
       "Calculated Subtotal includes independently verified items only. Resolve remaining entitlement reviews for a complete Gross Final Payment.";
   } else if (calculatedLines.length > 0 && (hasDeductionReview || hasPaymentReleaseReview)) {
@@ -865,6 +899,7 @@ export function aggregatePaymentResult({
       label: "Gross Final Payment",
       amount: summedAmount,
     };
+    messageKey = "result.headline.grossWithReview";
     message =
       "Gross Final Payment before deductions. Complete deduction or payment release reviews before releasing funds.";
   } else if (calculatedLines.length > 0) {
@@ -874,11 +909,13 @@ export function aggregatePaymentResult({
       label: "Gross Final Payment",
       amount: summedAmount,
     };
+    messageKey = "result.headline.completed";
     message =
       "Gross Final Payment before applicable deductions. Verify statutory rules and payment deadlines independently.";
   } else {
     status = "reviewRequired";
     total = { type: null, label: null, amount: null };
+    messageKey = "result.headline.noCalculable";
     message = "No amount can be calculated yet.";
   }
 
@@ -897,6 +934,7 @@ export function aggregatePaymentResult({
     hasTechnicalError: technicalError,
     currency: "HKD",
     status,
+    messageKey,
     message,
     total,
     reviewScopes: {
@@ -930,6 +968,7 @@ export function buildFinalPaymentResult(
       hasTechnicalError: true,
       currency: "HKD",
       status: "error",
+      messageKey: "result.headline.invalidRevision",
       message: "Invalid input revision.",
       total: { type: null, label: null, amount: null },
       reviewScopes: { entitlement: false, deduction: false, paymentRelease: false },
@@ -945,6 +984,7 @@ export function buildFinalPaymentResult(
           code: "ERR_TECHNICAL",
           reason: "invalidInputRevision",
           errorCategory: "technical",
+          messageKey: "error.technical.invalidRevision",
           message: "Input revision must be a non-negative safe integer.",
         },
       ],
@@ -959,6 +999,7 @@ export function buildFinalPaymentResult(
       hasTechnicalError: false,
       currency: "HKD",
       status: "error",
+      messageKey: "result.headline.staleRevision",
       message: "Input snapshot is stale. Recalculate from the latest inputs.",
       total: { type: null, label: null, amount: null },
       reviewScopes: { entitlement: false, deduction: false, paymentRelease: false },
@@ -974,6 +1015,7 @@ export function buildFinalPaymentResult(
           code: "ERR_STALE_REVISION",
           reason: "staleInputRevision",
           errorCategory: "revision",
+          messageKey: "error.technical.staleRevision",
           message: "Submitted inputRevision does not match the current revision.",
         },
       ],
@@ -988,13 +1030,14 @@ export function buildFinalPaymentResult(
   let workspace;
   try {
     workspace = validateWorkspace(data, { mode: "calculate" });
-  } catch (error) {
+  } catch {
     return {
       inputRevision: effectiveRevision,
       isStale: false,
       hasTechnicalError: true,
       currency: "HKD",
       status: "error",
+      messageKey: "result.headline.validationError",
       message: "Unexpected technical error while validating inputs.",
       total: { type: null, label: null, amount: null },
       reviewScopes: { entitlement: false, deduction: false, paymentRelease: false },
@@ -1010,7 +1053,8 @@ export function buildFinalPaymentResult(
           code: "ERR_TECHNICAL",
           reason: "technicalValidationError",
           errorCategory: "technical",
-          message: error instanceof Error ? error.message : "Unexpected validation error.",
+          messageKey: "error.technical.validationFailed",
+          message: "Unexpected technical error while validating inputs.",
         },
       ],
       notices: [MPF_SCOPE_NOTICE, PAYMENT_DEADLINE_NOTICE],

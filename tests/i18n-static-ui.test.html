@@ -294,13 +294,14 @@
         }
 
         // UI84-09 — Verification checkboxes, Review Checklist answers & Verification Progress preserved
+        // (Stage 8.5 presentation update: #progress-text now localizes to zh-Hant-HK while progress value stays 6)
         test(
           "UI84-09 - Verification checkboxes, Review answers and Verification Progress preserved",
           byId("employment-verified").checked === true &&
             byId("salary-verified").checked === true &&
             byId("severance-review").value === "no" &&
             byId("verification-progress").value === beforeProgressVal &&
-            byId("progress-text").textContent === beforeProgressText,
+            byId("progress-text").textContent === `已確認 ${beforeProgressVal} / 6 個部分`,
         );
 
         // UI84-10 — Active navigation section, expanded details and Sample Data marker preserved

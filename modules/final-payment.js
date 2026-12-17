@@ -56,7 +56,9 @@ export function calculateFinalPayment({
     totalCents += amountInCents;
 
     if (!Number.isSafeInteger(totalCents)) {
-      throw new RangeError("Final payment exceeds the supported range.");
+      const error = new RangeError("Final payment exceeds the supported range.");
+      error.errorKey = "domain.finalPayment.exceedsRange";
+      throw error;
     }
 
     paymentItems.push({

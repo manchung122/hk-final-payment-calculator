@@ -235,7 +235,7 @@ export const zhHantHK = Object.freeze({
     "僅限扣減前總額（W008）。切勿於「其他款項」輸入扣減項目或僱員應付代通知金。",
   "review.taxClearance": "是否須辦理清稅／提交 IR56G",
   "review.taxClearanceHelp":
-    "款項發放覆核（W010）：適用於永久或長期離開香港的僱員（IR56G、扣存離職款項及同意釋款書）。",
+    "付款發放條件覆核（W010）：適用於永久或長期離開香港的僱員（IR56G、扣存離職款項及同意釋款書）。",
   "review.specialCircumstances": "是否涉及特殊終止僱傭情況",
   "review.specialCircumstancesHelp":
     "例如即時解僱、懷孕／病假／工傷保障期或條款爭議。解除覆核前將保守暫緩全部付款項目（W011）。",
@@ -255,7 +255,7 @@ export const zhHantHK = Object.freeze({
   "review.guidanceItem4Title":
     "稅務局申報責任（IR56F、IR56G、扣存款項及同意釋款書）：",
   "review.guidanceItem4Body":
-    "一般離職個案須於停止受僱前至少 1 個月提交 IR56F。如僱員將永久或長期離開香港，須於預計離港前至少 1 個月提交 IR56G，並自提交 IR56G 起計 1 個月內或直至收到稅務局「同意釋款書」為止（以較早者為準）扣存所有離職款項，並確認放款覆核（W010）。",
+    "一般離職個案須於停止受僱前至少 1 個月提交 IR56F。如僱員將永久或長期離開香港，須於預計離港前至少 1 個月提交 IR56G，並自提交 IR56G 起計 1 個月內或直至收到稅務局「同意釋款書」為止（以較早者為準）扣存所有離職款項，並確認付款發放條件覆核（W010）。",
 
   // Section 07 — Worksheet & Right Panel Static Headings
   "worksheet.heading": "離職薪酬工作表",
@@ -294,4 +294,232 @@ export const zhHantHK = Object.freeze({
   "links.mpfOffsetting": "勞工處 — 取消強積金「對沖」安排（遣散費／長期服務金轉制）",
   "links.mpfaEmployees": "積金局 — 僱員強制性供款及有關入息",
   "links.irdObligations": "稅務局 — 僱主稅務責任（IR56F／IR56G／同意釋款書）",
+
+  // Stage 8.5 — Dynamic UI: Navigation tooltips, scopes, duplicates, dialogs & banners
+  "nav.tooltip.confirmed": "此部分已確認",
+  "nav.tooltip.error": "此部分存在驗證錯誤",
+  "nav.tooltip.review": "此部分尚須輸入或核實",
+  "scope.error": "錯誤",
+  "scope.deduction": "扣減項目覆核",
+  "scope.paymentRelease": "付款發放條件覆核",
+  "scope.informational": "資訊",
+  "scope.entitlement": "權益覆核",
+  "otherPayments.duplicate.confirmed": "HR 已確認第 {rows} 列相符項目屬獨立款項。",
+  "sample.banner.modified":
+    "虛構示範資料（{caseId} — 已修改）：僅供示範及測試用途的虛構僱員資料。請使用「重設表格」清除示範標記。",
+  "sample.notice.loaded":
+    "虛構示範資料（{caseId}）——僅供示範及測試用途的虛構僱員資料，並非真實薪酬個案。",
+  "sample.notice.modified":
+    "虛構示範資料（{caseId} — 已修改）——僅供示範及測試用途的虛構僱員資料，並非真實薪酬個案。",
+  "sample.warningTag": "虛構示範資料",
+  "dialog.confirmLoadSample":
+    "確定載入虛構示範資料（UAT001）並覆蓋現有表單輸入、核實狀態及計算結果？",
+  "dialog.confirmReset":
+    "確定重設表格並清除所有已輸入資料、核實狀態及計算結果？",
+  "warnings.notCompleted": "尚未完成計算。",
+  "warnings.staleInputsChanged":
+    "自上次計算後輸入資料已更改。請按「計算離職薪酬」重新計算。",
+  "warnings.staleResultRejected":
+    "因輸入資料已更改，舊計算結果已作廢。請按「計算離職薪酬」重新計算。",
+
+  // Stage 8.5 — Dynamic Length of Service & Average Wages Reference Guidance
+  "service.lengthSingular": "{days} 個公曆日（僅供參考；不構成法定服務年期判定）",
+  "service.lengthPlural": "{days} 個公曆日（僅供參考；不構成法定服務年期判定）",
+  "reference.dateLabel.noticeDate": "發出通知日期",
+  "reference.dateLabel.terminationBr014": "離職日期（BR014）",
+  "reference.dateLabel.terminationBr021": "離職日期（BR021）",
+  "reference.scope.shorter": "較短受僱期間",
+  "reference.scope.full12": "指明日期月份之前 12 個完整公曆月",
+  "reference.format.available":
+    "參考日期（{dateLabel}）：{referenceDate} · 參考期間：{periodStart} 至 {periodEnd}（{scopeLabel}）。僅供參考；請人工核實每月／每日平均工資及不予計算在內的期間及工資（剔除規定）。",
+  "reference.format.availableBr014":
+    "參考日期（{dateLabel}）：{referenceDate} · 參考期間：{periodStart} 至 {periodEnd}（{scopeLabel}）。僅供參考；請人工核實每月／每日平均工資及不予計算在內的期間及工資（剔除規定）。無預先通知情況以離職日期作參考日期（BR014 — 仍須 HR 確認計算依據及法律覆核）。",
+  "reference.format.notApplicable": "平均工資參考期間：{reasonText}",
+  "reference.format.manualReview": "平均工資參考期間（須人工覆核）：{reasonText}",
+  "reference.format.manualReviewWithDate":
+    "平均工資參考期間（須人工覆核）：{dateLabel}：{referenceDate} · {reasonText}",
+  "reference.reason.invalidReferenceDate":
+    "須輸入有效參考日期以顯示 12 個月平均工資參考期間，請人工核實。",
+  "reference.reason.missingStartDate":
+    "須輸入入職日期以顯示平均工資參考期間，請人工核實。",
+  "reference.reason.invalidStartDate":
+    "須輸入有效入職日期以顯示平均工資參考期間，請人工核實。",
+  "reference.reason.referenceDateBeforeStartDate":
+    "參考日期早於入職日期。請修正日期差異並人工核實。",
+  "reference.reason.unsupportedYearRange":
+    "參考期間超出支援的公曆年份範圍，請人工核實。",
+  "reference.reason.noPrecedingCalendarMonthPeriod":
+    "不存在先前完整公曆月期間（入職與參考日期屬同一月份），請人工核實較短受僱期間的平均工資。",
+  "reference.reason.pilonEmployee":
+    "不適用於僱主應付代通知金（僱員應付代通知金已標示作扣減項目覆核）。",
+  "reference.reason.pilonNone": "不適用（並無僱主應付代通知金）。",
+  "reference.reason.payingPartyUnconfirmed":
+    "決定代通知金平均工資參考期間前，請先確認支付方。",
+  "reference.reason.invalidNoticeDate":
+    "請輸入有效的發出通知日期以顯示代通知金參考期間，並人工核實。",
+  "reference.reason.noticeDateAfterTerminationDate":
+    "發出通知日期不可遲於離職日期。請修正日期錯誤並人工核實。",
+  "reference.reason.invalidTerminationDateBr014":
+    "請輸入有效的離職日期以顯示無預先通知之代通知金參考期間（BR014），並人工核實。",
+  "reference.reason.noticeGivenUnconfirmed":
+    "請先確認有否預先給予通知，以決定代通知金參考日期及期間。",
+  "reference.reason.zeroStatutoryLeaveDays":
+    "已核實法定年假應付日數為零，無須參考期間。",
+  "reference.reason.invalidTerminationDateBr021":
+    "請輸入有效的離職日期以顯示法定年假平均工資參考期間（BR021），並人工核實。",
+
+  // Stage 8.5 — Validation Helpers (ERR001–ERR004)
+  "validation.common.dateMissing": "尚未輸入日期。",
+  "validation.common.dateInvalid": "日期格式無效。",
+  "validation.common.selectionRequired": "必須選擇一個選項。",
+  "validation.common.selectionUnsupported": "不支援此選項。",
+  "validation.common.valueMissing": "尚未輸入數值。",
+  "validation.common.valueNonNegative": "數值必須為非負數。",
+  "validation.common.valuePrecisionExceeded":
+    "輸入的數值超出本計算器支援的精確數值精度。",
+  "validation.common.currencyInvalid":
+    "請輸入支援範圍內且最多兩位小數的金額。",
+
+  // Stage 8.5 — Employment & Salary Validation
+  "validation.employment.terminationBeforeStart": "離職日期不可早於入職日期。",
+  "validation.employment.specialCircumstances":
+    "特殊終止僱傭情況須進行人工覆核。",
+  "validation.employment.probationUnsure": "試用期狀態須要核實。",
+  "validation.employment.continuousContractUnsure": "連續性合約狀態須要核實。",
+  "validation.employment.unverified": "僱傭資料尚未核實。",
+  "validation.salary.payrollMonthMissing": "必須輸入最後工資月份。",
+  "validation.salary.payrollMonthInvalid":
+    "工資月份格式無效。請使用 YYYY-MM 格式（例如 2026-12）。",
+  "validation.salary.payrollMonthDiffers": "最後工資月份與離職月份不一致。",
+  "validation.salary.fullMonthNotCovered":
+    "受僱日期未涵蓋所選的完整工資月份，須進行人工覆核。",
+  "validation.salary.unverified": "薪金資料尚未核實。",
+  "validation.salary.divisorPositive": "按比例計算分母必須大於零。",
+  "validation.salary.payableDaysExceedDivisor": "應付日數不可超出計算分母。",
+  "validation.salary.fixed30Divisor": "「固定 30 日」的計算分母必須為 30。",
+  "validation.salary.calendarDivisor":
+    "「公曆日數」在所選工資月份的計算分母必須為 {calendarDays}。",
+  "validation.salary.payableDaysExceedEmployed":
+    "應付日數不可超出 {payrollMonth} 內的 {employedDays} 個受僱公曆日。",
+  "validation.salary.customBasisMissing": "必須填寫自訂計算依據。",
+  "validation.salary.customBasisInvalid": "自訂計算依據無效。",
+  "validation.salary.prorationUnverified":
+    "請核實按比例計算方法及依據，包括「固定 30 日」的公司政策或「工作日數」的 HR 確認日數。",
+  "validation.salary.combinedOverflow": "合併薪金金額超出本系統支援的計算範圍。",
+
+  // Stage 8.5 — Notice / PILON Validation
+  "validation.notice.payingPartyUnconfirmed": "請確認是否適用代通知金。",
+  "validation.notice.unverified": "請核實通知期權益及支付方。",
+  "validation.notice.employeePayable":
+    "僱員應付代通知金須進行扣減項目覆核，本系統不會自動扣減。",
+  "validation.notice.dateAfterTermination": "發出通知日期不可遲於離職日期。",
+  "validation.notice.dateBeforeStart":
+    "發出通知日期早於入職日期，須進行人工權益覆核。",
+  "validation.notice.noNoticeBasisUnverified":
+    "在無預先通知情況下，HR 必須核實適用的計算依據。",
+  "validation.notice.noticeGivenUnconfirmed": "請確認有否預先給予通知。",
+  "validation.notice.monthsPositive": "未履行通知月數必須大於零。",
+  "validation.notice.unsupportedQuantity":
+    "非整數或不支援的通知期數值須進行人工覆核。",
+  "validation.notice.zeroWagesForPositiveQuantity":
+    "通知期數值大於零，請核實適用的平均工資。",
+  "validation.notice.wagesUnverified": "請核實適用的平均工資。",
+
+  // Stage 8.5 — Annual Leave Validation
+  "validation.leave.entitlementUnverified": "請核實年假權益及日數。",
+  "validation.leave.zeroRateForPositiveDays":
+    "應付年假日數大於零，請核實適用的日薪率。",
+  "validation.leave.rateUnverified": "請核實適用的日薪率。",
+
+  // Stage 8.5 — Other Payments Validation
+  "validation.otherPayments.invalidRow": "付款項目列無效。",
+  "validation.otherPayments.descriptionRequired": "必須填寫款項說明。",
+  "validation.otherPayments.descriptionInvalid": "款項說明無效。",
+  "validation.otherPayments.invalidList": "其他款項清單無效。",
+  "validation.otherPayments.confirmNoneDue":
+    "請確認並無其他屬支援範圍的扣減前款項應付（不包括遣散費／長期服務金、強積金對沖、扣減及僱員應付代通知金）。",
+  "validation.otherPayments.duplicateReview":
+    "HR 必須核實此相符款項確屬獨立權益。",
+  "validation.otherPayments.rowUnverified":
+    "納入計算前，請核實此款項屬支援的扣減前總額範圍（非遣散費／長期服務金、強積金對沖、扣減或僱員應付代通知金）。",
+  "validation.otherPayments.totalOverflow":
+    "其他款項總額超出本系統支援的計算範圍。",
+  "validation.otherPayments.confirmAllDeclared":
+    "請確認所有適用且屬支援範圍的扣減前其他款項均已申報（不包括遣散費／長期服務金、強積金對沖、扣減及僱員應付代通知金）。",
+
+  // Stage 8.5 — Review Checklist Validation (W001, W002, W007, W008, W010, W011)
+  "validation.review.severance.yes": "請覆核遣散費（超出本系統計算範圍）。",
+  "validation.review.severance.confirm":
+    "請確認遣散費（超出本系統計算範圍）是否須要覆核。",
+  "validation.review.longService.yes": "請覆核長期服務金（超出本系統計算範圍）。",
+  "validation.review.longService.confirm":
+    "請確認長期服務金（超出本系統計算範圍）是否須要覆核。",
+  "validation.review.endOfYear.yes": "請覆核尚未納入計算的年終酬金權益。",
+  "validation.review.endOfYear.confirm":
+    "請確認是否仍有未納入計算的年終酬金權益須要覆核。",
+  "validation.review.otherEntitlements.yes": "請覆核其他尚未納入計算的權益。",
+  "validation.review.otherEntitlements.confirm":
+    "請確認是否仍有其他未納入計算的權益須要覆核。",
+  "validation.review.specialCircumstances.yes": "請覆核特殊終止僱傭情況。",
+  "validation.review.specialCircumstances.confirm":
+    "請確認是否涉及特殊終止僱傭情況並須要覆核。",
+  "validation.review.deductions.yes": "請覆核尚未處理的扣減項目。",
+  "validation.review.deductions.confirm":
+    "請確認是否有尚未處理的扣減項目須要覆核。",
+  "validation.review.taxClearance.yes":
+    "請覆核清稅安排（IR56G／扣存離職款項／同意釋款書）。",
+  "validation.review.taxClearance.confirm":
+    "請確認是否須辦理清稅安排（IR56G／扣存離職款項／同意釋款書）。",
+
+  // Stage 8.5 — Cross-Module Overlaps (W015–W017)
+  "validation.overlap.salary":
+    "請確認前期未付工資（F001）不包含最後工資期基本薪金（F002）。",
+  "validation.overlap.statutoryLeave":
+    "請確認已累積法定年假與按比例法定年假日數並無重疊。",
+  "validation.overlap.otherPayments":
+    "請確認其他款項沒有重複包含核心薪酬模組已計算之金額。",
+
+  // Stage 8.5 — Domain Errors, Informational Notices, Result Headlines & Technical Errors
+  "domain.salary.overpayment":
+    "本期已支付薪金超出應得薪金，須進行人工覆核。",
+  "domain.money.exceedsPrecision": "金額超出本系統支援的精度範圍。",
+  "domain.money.centPrecisionOverflow": "金額無法以港仙精度準確表示。",
+  "domain.money.divisorPositive": "計算分母必須大於零。",
+  "domain.notice.unsupportedQuantity":
+    "非整數或不支援的通知期須進行人工覆核。",
+  "domain.notice.unsupportedUnit": "不支援此通知期單位。",
+  "domain.leave.statutoryRatePositive":
+    "法定年假日數大於零，須提供已核實且大於零的每日平均工資，請進行人工覆核。",
+  "domain.leave.contractualRatePositive":
+    "額外合約年假日數大於零，須提供已核實且大於零的合約日薪率，請進行人工覆核。",
+  "domain.otherPayments.exceedsRange": "款項總額超出本系統支援的計算範圍。",
+  "domain.finalPayment.exceedsRange": "離職總金額超出本系統支援的計算範圍。",
+  "domain.calculation.rangeError": "計算數值超出本系統支援範圍。",
+  "notice.mpfScope":
+    "本系統不會自動計算強積金供款。在發放實發淨額前，請另行核實適用的強積金責任。",
+  "notice.paymentDeadline":
+    "僅為扣減前總額。請獨立核實適用的法定付款期限及法律資格。",
+  "notice.initialReferenceOnly":
+    "僅供參考——所列為未扣除適用扣減前之總額。請獨立核實法定權益及付款期限。",
+  "notice.staleReferenceOnly":
+    "僅供參考。請獨立核實法定權益、強積金責任及付款期限。",
+  "result.headline.error": "請先修正驗證或計算錯誤，方可顯示付款總額。",
+  "result.headline.allNotApplicable":
+    "所有付款項目均標示為「不適用」。完成前請重新核實適用性。",
+  "result.headline.noCalculable": "目前尚未有任何可計算金額。",
+  "result.headline.subtotal":
+    "已計算小計僅包含已獨立核實的項目。請先處理其餘權益覆核，以得出完整的離職應付款項總額（扣減前）。",
+  "result.headline.grossWithReview":
+    "此為扣減前之離職應付款項總額。發放款項前，請先完成扣減項目覆核或付款發放條件覆核。",
+  "result.headline.completed":
+    "此為未扣除適用扣減前之離職應付款項總額。請獨立核實法定規則及付款期限。",
+  "result.headline.invalidRevision": "輸入版本編號無效。",
+  "result.headline.staleRevision": "輸入資料已過時，請根據最新輸入重新計算。",
+  "result.headline.validationError": "驗證輸入資料時發生非預期技術錯誤。",
+  "error.technical.calculationItemFailed": "計算「{label}」時發生非預期技術錯誤。",
+  "error.technical.validationFailed": "驗證輸入資料時發生非預期技術錯誤。",
+  "error.technical.invalidRevision": "輸入版本編號必須為非負安全整數。",
+  "error.technical.staleRevision": "提交的輸入版本與當前版本不符。",
+  "error.technical.unexpected": "計算期間發生非預期錯誤，因此不顯示任何付款總額。",
+  "error.technical.calculationFailed": "計算意外失敗，因此不顯示任何付款總額。",
 });
