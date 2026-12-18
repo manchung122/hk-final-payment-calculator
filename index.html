@@ -2,18 +2,73 @@
 <html lang="en-HK">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title data-i18n="app.pageTitle">FinalPay HK | Final Payment Calculator</title>
     <link rel="stylesheet" href="styles.css" />
     <script type="module" src="app.js"></script>
   </head>
 
   <body>
-    <!-- Application Header -->
+    <!-- Global Command Bar -->
     <header class="app-header">
+      <button
+        type="button"
+        id="mobile-menu-toggle"
+        class="mobile-menu-toggle"
+        aria-controls="workspace-sidebar"
+        aria-expanded="false"
+        aria-label="Open navigation menu"
+        data-i18n-aria-label="mobile.menu.open"
+      >
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
+          <path d="M4 7h16M4 12h16M4 17h16"></path>
+        </svg>
+      </button>
+
       <div class="brand">
-        <h1>FinalPay HK</h1>
-        <p data-i18n="app.subtitle">Hong Kong Final Payment Calculator</p>
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+            <rect x="4" y="3" width="16" height="18" rx="2"></rect>
+            <path d="M8 8h8M8 12h5M8 16l2 2 4-4"></path>
+          </svg>
+        </span>
+        <div class="brand-text">
+          <h1>FinalPay HK</h1>
+          <p data-i18n="app.subtitle">Hong Kong Final Payment Calculator</p>
+          <p id="mobile-section-context" class="mobile-section-context">01. Employment</p>
+        </div>
+      </div>
+
+      <div class="command-actions">
+        <button
+          type="button"
+          id="calculate-payment"
+          class="btn btn-primary"
+          disabled
+          data-i18n="action.calculateFinalPayment"
+        >
+          Calculate Final Payment
+        </button>
+
+        <button
+          type="button"
+          id="load-sample-data"
+          class="btn btn-secondary"
+          disabled
+          data-i18n="action.loadSampleData"
+        >
+          Load Sample Data (UAT001)
+        </button>
+
+        <button
+          type="button"
+          id="reset-form"
+          class="btn btn-tertiary"
+          disabled
+          data-i18n="action.resetForm"
+        >
+          Reset Form
+        </button>
       </div>
 
       <div class="header-controls">
@@ -45,13 +100,119 @@
             繁體中文
           </button>
         </div>
-        <span class="version" data-i18n="app.version">v1.1.0 Portfolio Release</span>
+        <span class="version" data-i18n="app.version">v1.2.0 Portfolio Release</span>
       </div>
     </header>
 
+    <!-- Top KPI & Compliance Status Ribbon -->
+    <section
+      class="kpi-ribbon"
+      aria-label="Payment Summary"
+      data-i18n-aria-label="summary.heading"
+    >
+      <div class="kpi-card kpi-summary-card" aria-live="polite">
+        <div class="kpi-card-header">
+          <p class="kpi-label" data-i18n="summary.heading">Payment Summary</p>
+          <p id="total-type" class="status-pill status-neutral">Not Calculated</p>
+        </div>
+        <div class="kpi-value-row">
+          <p id="gross-total">—</p>
+          <p id="calculation-status" class="status-pill status-neutral">Awaiting Calculation</p>
+        </div>
+      </div>
+
+      <div class="kpi-card kpi-progress-card">
+        <div class="kpi-card-header">
+          <p id="progress-label" class="kpi-label" data-i18n="progress.label">Verification Progress</p>
+          <p id="progress-text" class="kpi-progress-text">0 of 6 sections confirmed</p>
+        </div>
+        <progress
+          id="verification-progress"
+          aria-labelledby="progress-label"
+          value="0"
+          max="6"
+        ></progress>
+      </div>
+
+      <div class="kpi-card kpi-notice kpi-notice-info">
+        <span class="kpi-notice-tag">
+          <span data-i18n="scope.informational">Info</span> · W005
+        </span>
+        <p data-i18n="notice.mpfScope">
+          MPF contributions are not calculated automatically. Verify applicable MPF obligations separately before net payment.
+        </p>
+      </div>
+
+      <div class="kpi-card kpi-notice kpi-notice-warning">
+        <span class="kpi-notice-tag" data-i18n="summary.grossFinalPayment">Gross Final Payment</span>
+        <p data-i18n="warnings.disclaimer">
+          Reference only — gross amounts before applicable deductions. Net final payment is not calculated; verify payment deadlines independently.
+        </p>
+      </div>
+    </section>
+
+    <!-- Mobile Quick Actions -->
+    <nav
+      class="mobile-quick-actions"
+      aria-label="Quick actions"
+      data-i18n-aria-label="mobile.quickActions"
+    >
+      <a class="mobile-quick-link" href="#payment-breakdown">
+        <span data-i18n="worksheet.paymentBreakdown">Payment Breakdown</span>
+      </a>
+      <a class="mobile-quick-link" href="#warnings-card">
+        <span data-i18n="warnings.heading">Review &amp; Warnings</span>
+      </a>
+      <a class="mobile-quick-link" href="#official-references">
+        <span data-i18n="links.heading">Official Reference Links</span>
+      </a>
+    </nav>
+
+    <!-- Synthetic Sample Data Banner -->
+    <div
+      id="sample-data-banner"
+      class="sample-data-banner"
+      role="status"
+      aria-live="polite"
+      hidden
+    ></div>
+
+    <!-- Mobile Navigation Drawer Backdrop -->
+    <div id="mobile-drawer-backdrop" class="mobile-drawer-backdrop" aria-hidden="true" hidden></div>
+
     <div class="app-layout">
-      <!-- Sidebar Navigation -->
-      <aside class="sidebar">
+      <!-- Sidebar Navigation (desktop sidebar / mobile Concept A drawer) -->
+      <aside
+        class="sidebar"
+        id="workspace-sidebar"
+        data-i18n-aria-label="nav.workspaceHeading"
+      >
+        <div class="mobile-drawer-header">
+          <div class="mobile-drawer-identity">
+            <span class="mobile-drawer-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                <rect x="4" y="3" width="16" height="18" rx="2"></rect>
+                <path d="M8 8h8M8 12h5M8 16l2 2 4-4"></path>
+              </svg>
+            </span>
+            <div>
+              <p class="mobile-drawer-title">FinalPay HK</p>
+              <p class="mobile-drawer-version" data-i18n="app.version">v1.2.0 Portfolio Release</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            id="mobile-menu-close"
+            class="mobile-drawer-close"
+            aria-label="Close navigation menu"
+            data-i18n-aria-label="mobile.menu.close"
+          >
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
+              <path d="M6 6l12 12M18 6L6 18"></path>
+            </svg>
+          </button>
+        </div>
+
         <h2 data-i18n="nav.workspaceHeading">Workspace</h2>
 
         <nav aria-label="Workspace navigation" data-i18n-aria-label="a11y.workspaceNav">
@@ -64,28 +225,83 @@
           <a href="#final-summary" data-i18n="nav.finalSummary">07. Final Summary</a>
         </nav>
 
-        <div class="progress-section">
-          <p id="progress-label" data-i18n="progress.label">Verification Progress</p>
-          <progress
-            id="verification-progress"
-            aria-labelledby="progress-label"
-            value="0"
-            max="6"
-          ></progress>
-          <p id="progress-text">0 of 6 sections confirmed</p>
+        <div class="mobile-drawer-section mobile-drawer-actions">
+          <p class="mobile-drawer-label" data-i18n="mobile.actionsHeading">Actions</p>
+          <button
+            type="button"
+            id="mobile-load-sample-data"
+            class="mobile-drawer-action"
+            data-mobile-forward="load-sample-data"
+            disabled
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"></path>
+            </svg>
+            <span data-i18n="action.loadSampleData">Load Sample Data (UAT001)</span>
+          </button>
+          <button
+            type="button"
+            id="mobile-reset-form"
+            class="mobile-drawer-action mobile-drawer-action-secondary"
+            data-mobile-forward="reset-form"
+            disabled
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <path d="M4 4v6h6M20 20v-6h-6M5.5 15a7 7 0 0 0 11.8 2.6M18.5 9A7 7 0 0 0 6.7 6.4"></path>
+            </svg>
+            <span data-i18n="action.resetForm">Reset Form</span>
+          </button>
         </div>
+
+        <div class="mobile-drawer-section mobile-drawer-language">
+          <p class="mobile-drawer-label" data-i18n="mobile.languageHeading">Language</p>
+          <div
+            class="language-switcher mobile-language-switcher"
+            role="group"
+            aria-label="Language selection"
+            data-i18n-aria-label="a11y.languageSwitcher"
+          >
+            <button
+              type="button"
+              id="mobile-lang-en"
+              class="lang-btn active"
+              data-locale="en-HK"
+              lang="en-HK"
+              aria-pressed="true"
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              id="mobile-lang-zh"
+              class="lang-btn"
+              data-locale="zh-Hant-HK"
+              lang="zh-Hant-HK"
+              aria-pressed="false"
+            >
+              繁體中文
+            </button>
+          </div>
+        </div>
+
+        <div class="sidebar-reference">
+          <h3 data-i18n="links.heading">Official Reference Links</h3>
+          <a href="#official-references" data-i18n="links.summary">
+            Hong Kong Official Guidance (Labour Dept, MPFA, IRD)
+          </a>
+          <p class="sidebar-reference-note mobile-drawer-only" data-i18n="links.note">
+            Static external links only — no data is transmitted, no external
+            scripts or tracking are loaded, and all calculations work offline.
+          </p>
+        </div>
+
+        <p class="mobile-drawer-disclaimer mobile-drawer-only" data-i18n="app.footerDisclaimer">
+          Educational and portfolio demonstration only. Not a production payroll system.
+        </p>
       </aside>
 
       <!-- Main Workspace -->
       <main class="workspace">
-        <div
-          id="sample-data-banner"
-          class="sample-data-banner"
-          role="status"
-          aria-live="polite"
-          hidden
-        ></div>
-
         <form id="final-payment-form" autocomplete="off">
           <!-- 01. Employment -->
           <section class="form-section" id="employment">
@@ -761,32 +977,20 @@
               </ul>
             </details>
           </section>
-
-          <div class="form-actions">
-            <button type="button" id="calculate-payment" disabled data-i18n="action.calculateFinalPayment">
-              Calculate Final Payment
-            </button>
-
-            <button type="button" id="load-sample-data" disabled data-i18n="action.loadSampleData">
-              Load Sample Data (UAT001)
-            </button>
-
-            <button type="button" id="reset-form" disabled data-i18n="action.resetForm">Reset Form</button>
-          </div>
-
-          <div
-            id="error-summary"
-            role="alert"
-            aria-labelledby="error-summary-heading"
-            tabindex="-1"
-            hidden
-          >
-            <h3 id="error-summary-heading" data-i18n="result.totalType.blockedError">
-              Calculation Blocked (Error)
-            </h3>
-            <ul id="error-summary-list"></ul>
-          </div>
         </form>
+
+        <div
+          id="error-summary"
+          role="alert"
+          aria-labelledby="error-summary-heading"
+          tabindex="-1"
+          hidden
+        >
+          <h3 id="error-summary-heading" data-i18n="result.totalType.blockedError">
+            Calculation Blocked (Error)
+          </h3>
+          <ul id="error-summary-list"></ul>
+        </div>
 
         <!-- 07. Worksheet-style Final Summary -->
         <section class="form-section" id="final-summary">
@@ -911,12 +1115,8 @@
 
       <!-- Right-side Payment Summary -->
       <aside class="summary-panel">
-        <section class="summary-card" aria-live="polite">
-          <h2 data-i18n="summary.heading">Payment Summary</h2>
-
-          <p id="total-type">Not Calculated</p>
-          <h3 id="gross-total">—</h3>
-          <p id="calculation-status">Awaiting Calculation</p>
+        <section class="summary-card" id="payment-breakdown">
+          <h2 data-i18n="worksheet.paymentBreakdown">Payment Breakdown</h2>
 
           <dl class="payment-breakdown">
             <dt data-i18n="summary.outstandingSalary">Outstanding Salary</dt>
@@ -928,17 +1128,17 @@
             <dt data-i18n="summary.pilon">Payment in Lieu of Notice</dt>
             <dd id="result-pilon">Pending</dd>
 
-            <dt data-i18n="summary.statutoryLeave">Statutory Annual Leave</dt>
+            <dt class="breakdown-component-label" data-i18n="summary.statutoryLeave">Statutory Annual Leave</dt>
             <dd id="result-statutory-leave">Pending</dd>
 
-            <dt data-i18n="summary.contractualLeave">Contractual Annual Leave</dt>
+            <dt class="breakdown-component-label" data-i18n="summary.contractualLeave">Contractual Annual Leave</dt>
             <dd id="result-contractual-leave">Pending</dd>
 
-            <dt data-i18n="summary.annualLeaveRollup">Annual Leave (Roll-up)</dt>
-            <dd id="result-annual-leave">Pending</dd>
+            <dt class="breakdown-rollup-label" data-i18n="summary.annualLeaveRollup">Annual Leave (Roll-up)</dt>
+            <dd id="result-annual-leave" class="breakdown-rollup-value">Pending</dd>
 
-            <dt data-i18n="summary.otherPaymentsRollup">Other Payments (Roll-up)</dt>
-            <dd id="result-other-payments">Pending</dd>
+            <dt class="breakdown-rollup-label" data-i18n="summary.otherPaymentsRollup">Other Payments (Roll-up)</dt>
+            <dd id="result-other-payments" class="breakdown-rollup-value">Pending</dd>
           </dl>
         </section>
 
@@ -1112,7 +1312,7 @@
 
     <!-- Application Footer -->
     <footer class="app-footer">
-      <p data-i18n="app.footerBrand">FinalPay HK — v1.1.0 Portfolio Release</p>
+      <p data-i18n="app.footerBrand">FinalPay HK — v1.2.0 Portfolio Release</p>
       <p data-i18n="app.footerDisclaimer">
         Educational and portfolio demonstration only. Not a production payroll
         system.

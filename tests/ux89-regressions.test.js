@@ -37,6 +37,20 @@ function cssContainsRule(selector, property, value) {
   return regex.test(stylesCss);
 }
 
+function relativeLuminance(hex) {
+  const channels = [1, 3, 5].map((index) => {
+    const value = parseInt(hex.slice(index, index + 2), 16) / 255;
+    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+}
+
+function contrastRatio(foreground, background) {
+  const lighter = Math.max(relativeLuminance(foreground), relativeLuminance(background));
+  const darker = Math.min(relativeLuminance(foreground), relativeLuminance(background));
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
 // UX89-04 — Language button accessibility
 session.test(
   "UX89-01 - #lang-en has lang=\"en-HK\"",
@@ -63,24 +77,31 @@ session.test(
 );
 
 // UX89-02 — Colour contrast
+// Stage 9.7 presentation update: replaced legacy #475569/#1d4ed8 colour
+// assertions with the approved v1.2 light-theme palette and WCAG AA checks.
 session.test(
-  "UX89-05 - #total-type base text colour is #475569 (muted)",
-  cssContainsRule("#total-type", "color", "#475569"),
+  "UX89-05 - #total-type base text colour is approved #414751 with AA contrast",
+  cssContainsRule("#total-type", "color", "#414751") &&
+    contrastRatio("#414751", "#f2f3fb") >= 4.5,
 );
 
 session.test(
-  "UX89-06 - .status-neutral text colour is #475569 (muted)",
-  cssContainsRule(".status-neutral", "color", "#475569"),
+  "UX89-06 - .status-neutral text colour is approved #414751 with AA contrast",
+  cssContainsRule(".status-neutral", "color", "#414751") &&
+    contrastRatio("#414751", "#ffffff") >= 4.5 &&
+    contrastRatio("#414751", "#f2f3fb") >= 4.5,
 );
 
 session.test(
-  "UX89-07 - active sidebar navigation colour is #1d4ed8",
-  cssContainsRule(".sidebar nav a.active", "color", "#1d4ed8"),
+  "UX89-07 - active sidebar navigation colour is approved #005396 with AA contrast",
+  cssContainsRule(".sidebar nav a.active", "color", "#005396") &&
+    contrastRatio("#005396", "#ebf3fc") >= 4.5,
 );
 
 session.test(
-  "UX89-08 - footer paragraph text colour is #475569 (muted)",
-  cssContainsRule(".app-footer p", "color", "#475569"),
+  "UX89-08 - footer paragraph text colour is approved #414751 with AA contrast",
+  cssContainsRule(".app-footer p", "color", "#414751") &&
+    contrastRatio("#414751", "#ffffff") >= 4.5,
 );
 
 // UX89-03 — Blocking error summary gating (W011/W012 never blocking)

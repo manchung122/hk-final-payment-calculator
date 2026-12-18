@@ -313,6 +313,12 @@ function createTextElement(doc, tag, text, className = "") {
   return el;
 }
 
+function createWorksheetCell(doc, text, labelKey, className = "") {
+  const cell = createTextElement(doc, "td", text, className);
+  cell.dataset.label = t(labelKey);
+  return cell;
+}
+
 function formatLineSummaryValue(line) {
   if (!line) {
     return "—";
@@ -415,6 +421,7 @@ function buildLineDetailBlock(doc, line) {
 
 function buildWorksheetCalculationCell(doc, line) {
   const cell = doc.createElement("td");
+  cell.dataset.label = t("worksheet.colFormula");
 
   if (line.status === "calculated" && line.calculation) {
     const formulaText = resolveFormulaDescription(line.calculation);
@@ -590,10 +597,10 @@ export function renderInitialResultState({ root = document } = {}) {
   const worksheetRows = INITIAL_WORKSHEET_ITEM_KEYS.map((labelKey) => {
     const tr = doc.createElement("tr");
     tr.append(
-      createTextElement(doc, "td", t(labelKey)),
-      createTextElement(doc, "td", pendingText),
-      createTextElement(doc, "td", awaitingLower),
-      createTextElement(doc, "td", "—"),
+      createWorksheetCell(doc, t(labelKey), "worksheet.colItem"),
+      createWorksheetCell(doc, pendingText, "worksheet.colStatus"),
+      createWorksheetCell(doc, awaitingLower, "worksheet.colFormula"),
+      createWorksheetCell(doc, "—", "worksheet.colAmount"),
     );
     return tr;
   });
@@ -962,15 +969,23 @@ export function renderCalculationResult(
   const rows = result.payments.map((line) => {
     const tr = doc.createElement("tr");
 
-    const nameCell = createTextElement(doc, "td", resolvePaymentLineLabel(line));
-    const statusCell = createTextElement(
+    const nameCell = createWorksheetCell(
       doc,
-      "td",
+      resolvePaymentLineLabel(line),
+      "worksheet.colItem",
+    );
+    const statusCell = createWorksheetCell(
+      doc,
       getLocalizedLineStatus(line.status),
+      "worksheet.colStatus",
       STATUS_CLASS_MAP[line.status] ?? "",
     );
     const calcCell = buildWorksheetCalculationCell(doc, line);
-    const amountCell = createTextElement(doc, "td", formatLineAmountCell(line));
+    const amountCell = createWorksheetCell(
+      doc,
+      formatLineAmountCell(line),
+      "worksheet.colAmount",
+    );
 
     tr.append(nameCell, statusCell, calcCell, amountCell);
     return tr;

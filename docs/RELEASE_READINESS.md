@@ -103,3 +103,23 @@ When the Product Owner chooses to deploy FinalPay HK to a static host (e.g. GitH
 5. **Screen-Reader Testing**: Outstanding (live VoiceOver / NVDA testing not performed; UAT89-10 not recorded as completed without specific confirmation). Screen-reader compatibility of the error summary is **not claimed** without manual assistive-technology testing.
 6. **Independent Hong Kong Legal Review**: Outstanding (Cap. 57 / Cap. 608 / Cap. 485 / Cap. 112 and related statutory interpretation/eligibility confirmation remain pending qualified legal review).
 7. **Production Positioning**: Educational and portfolio demonstration only; not a production payroll system.
+
+---
+
+## 8. Stage 9.9.1 — `v1.2.0` Release Preparation (`feature/ui-ux-redesign`, 2026-12-18)
+
+- **Target Version**: `v1.2.0 Portfolio Release` / `v1.2.0 作品集版本` (updated across `app.js`, `index.html`, `i18n/en-hk.js`, `i18n/zh-hant-hk.js`, and version-specific test assertions; historical `v1.0.0` and `v1.1.0` records above preserved).
+- **Confirmed Acceptance Evidence**:
+  - Desktop UI/UX visual acceptance (`Concept 3 — Enterprise Workbench`): **PASS**
+  - Mobile UI/UX visual acceptance (`Concept A — Enterprise Drawer`): **PASS**
+  - Node regression: **488/488** (19 suites)
+  - Chrome regression: **696/696** (34 suites)
+  - Runner protocol: **9/9**
+  - Final Manual Smoke Test: **7/7** (sample loading, calculation, worksheet copy, language switching, stale-result protection, recalculation, and reset; does **not** constitute completion of every original Manual UAT case)
+- **Known Limitations**:
+  - Full original Manual UAT coverage remains incomplete.
+  - Physical-device testing remains pending.
+  - Screen-reader testing remains pending (incl. `MAUD120-04` mobile card-style worksheet semantics risk).
+  - Independent Hong Kong legal review remains pending.
+  - Intelligent payroll features belong to `v1.3.0` and remain deferred.
+- **Git Status**: Working tree on `feature/ui-ux-redesign` (baseline `dee963bade2f80b22bbc63ac72c7b5dd0bf76774`); no commit, push, merge, rebase, tag, release, or deployment performed.

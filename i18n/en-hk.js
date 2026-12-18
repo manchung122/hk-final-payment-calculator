@@ -4,13 +4,20 @@ export const enHK = Object.freeze({
   // Application shell & accessibility
   "app.pageTitle": "FinalPay HK | Final Payment Calculator",
   "app.subtitle": "Hong Kong Final Payment Calculator",
-  "app.version": "v1.1.0 Portfolio Release",
-  "app.footerBrand": "FinalPay HK — v1.1.0 Portfolio Release",
+  "app.version": "v1.2.0 Portfolio Release",
+  "app.footerBrand": "FinalPay HK — v1.2.0 Portfolio Release",
   "app.footerDisclaimer":
     "Educational and portfolio demonstration only. Not a production payroll system.",
   "a11y.languageSwitcher": "Language selection",
   "a11y.workspaceNav": "Workspace navigation",
   "a11y.worksheetTable": "Final payment breakdown table",
+
+  // Mobile navigation and presentation controls
+  "mobile.menu.open": "Open navigation menu",
+  "mobile.menu.close": "Close navigation menu",
+  "mobile.quickActions": "Quick actions",
+  "mobile.actionsHeading": "Actions",
+  "mobile.languageHeading": "Language",
 
   // Sidebar navigation & progress
   "nav.workspaceHeading": "Workspace",

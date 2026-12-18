@@ -4,12 +4,19 @@ export const zhHantHK = Object.freeze({
   // Application shell & accessibility
   "app.pageTitle": "FinalPay HK | 香港離職薪酬計算器",
   "app.subtitle": "香港離職薪酬計算器",
-  "app.version": "v1.1.0 作品集版本",
-  "app.footerBrand": "FinalPay HK — v1.1.0 作品集版本",
+  "app.version": "v1.2.0 作品集版本",
+  "app.footerBrand": "FinalPay HK — v1.2.0 作品集版本",
   "app.footerDisclaimer": "僅供學習及作品集展示用途，並非正式薪酬計算系統。",
   "a11y.languageSwitcher": "語言選擇",
   "a11y.workspaceNav": "工作區導航",
   "a11y.worksheetTable": "離職薪酬明細表",
+
+  // Mobile navigation and presentation controls
+  "mobile.menu.open": "開啟導覽選單",
+  "mobile.menu.close": "關閉導覽選單",
+  "mobile.quickActions": "快捷操作",
+  "mobile.actionsHeading": "操作",
+  "mobile.languageHeading": "語言",
 
   // Sidebar navigation & progress
   "nav.workspaceHeading": "工作區",

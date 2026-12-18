@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="en-HK">
+<head>
+  <meta charset="UTF-8" />
+  <title>FinalPay HK — Stage 9.8.2.4.3 Mobile Concept A UI Tests (MOBUI-01–MOBUI-09)</title>
+</head>
+<body>
+  <h1>Stage 9.8.2.4.3 Mobile Concept A: Enterprise Drawer UI Tests</h1>
+  <pre id="results">Running tests...</pre>
+  <iframe id="app" style="position: absolute; left: -9999px; width: 390px; height: 844px; border: 0;"></iframe>
+
+  <script type="module">
+    import { enHK } from "../i18n/en-hk.js";
+    import { zhHantHK } from "../i18n/zh-hant-hk.js";
+    import { createTestSession } from "./test-utils.js";
+
+    const frame = document.getElementById("app");
+    const results = document.getElementById("results");
+
+    frame.addEventListener("load", async () => {
+      const doc = frame.contentDocument;
+      const win = frame.contentWindow;
+      const { test, finish } = createTestSession(results);
+
+      const tick = (ms = 20) => new Promise((resolve) => setTimeout(resolve, ms));
+      const byId = (id) => doc.getElementById(id);
+      const setVal = (id, value) => {
+        const el = byId(id);
+        el.value = value;
+        el.dispatchEvent(new win.Event("input", { bubbles: true }));
+        el.dispatchEvent(new win.Event("change", { bubbles: true }));
+      };
+      const hkdAmount = (text) => {
+        const match = /HK\$([\d,]+(?:\.\d{2})?)/.exec(text);
+        return match ? Number(match[1].replace(/,/g, "")) : NaN;
+      };
+      const isShown = (el) => {
+        if (!el) return false;
+        const rect = el.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0;
+      };
+      const recordFailure = (label, details) => {
+        win.top.recordFinalPayTestError(`${label}: ${JSON.stringify(details)}`);
+      };
+      const isMobileState = () => win.matchMedia("(max-width: 768px)").matches;
+
+      let confirmMessages = [];
+      let confirmResult = true;
+      win.confirm = (message) => {
+        confirmMessages.push(String(message));
+        return confirmResult;
+      };
+
+      const resizeFrame = async (width, height = 844) => {
+        if (
+          Math.round(win.innerWidth) === width &&
+          Math.round(win.innerHeight) === height
+        ) {
+          return;
+        }
+        frame.style.width = `${width}px`;
+        frame.style.height = `${height}px`;
+        await tick(25);
+        void win.innerWidth;
+        win.dispatchEvent(new win.Event("resize"));
+        await tick(25);
+      };
+
+      const ensureDrawerClosed = () => {
+        if (doc.body.classList.contains("mobile-drawer-open")) {
+          byId("mobile-menu-close").click();
+        }
+      };
+
+      const finishDrawerAnimations = () => {
+        const sidebar = byId("workspace-sidebar");
+        if (typeof sidebar.getAnimations === "function") {
+          sidebar.getAnimations().forEach((animation) => animation.finish());
+        }
+      };
+
+      const openDrawer = async ({ waitForMotion = false } = {}) => {
+        const toggle = byId("mobile-menu-toggle");
+        ensureDrawerClosed();
+        toggle.focus();
+        toggle.click();
+        if (waitForMotion) {
+          finishDrawerAnimations();
+        }
+        await tick(waitForMotion ? 40 : 20);
+      };
+
+      const resetToBlank = async () => {
+        ensureDrawerClosed();
+        confirmResult = true;
+        byId("reset-form").click();
+        await tick(25);
+        win.scrollTo(0, 0);
+        await tick(5);
+      };
+
+      const setEnglish = async () => {
+        if (doc.documentElement.lang !== "en-HK") {
+          byId("lang-en").click();
+          await tick(25);
+        }
+      };
+
+      const loadSample = async () => {
+        byId("load-sample-data").click();
+        await tick(25);
+      };
+
+      const calculate = async () => {
+        byId("calculate-payment").click();
+        await tick(25);
+      };
+
+      const getNavLink = (sectionId) =>
+        doc.querySelector(`.sidebar nav a[href="#${sectionId}"]`);
+
+      const getActiveSection = () =>
+        [...doc.querySelectorAll(".workspace .form-section")]
+          .filter((section) => !section.hidden)
+          .map((section) => section.id);
+
+      const prepareCompletedAtSalary = async () => {
+        await resizeFrame(390, 844);
+        await resetToBlank();
+        await setEnglish();
+        await loadSample();
+        await calculate();
+        getNavLink("salary").click();
+        await tick(25);
+        win.scrollTo(0, 0);
+        await tick(5);
+      };
+
+      try {
+        // MOBUI-01 — Sticky mobile app bar, identity context, Calculate and shell
+        {
+          await resizeFrame(390, 844);
+          await resetToBlank();
+          await setEnglish();
+          const header = doc.querySelector(".app-header");
+          const toggle = byId("mobile-menu-toggle");
+          const calculateButton = byId("calculate-payment");
+          const quickActions = doc.querySelector(".mobile-quick-actions");
+          const quickLinks = [...quickActions.querySelectorAll("a")];
+          const toggleRect = toggle.getBoundingClientRect();
+          const calcRect = calculateButton.getBoundingClientRect();
+          const headerStyle = win.getComputedStyle(header);
+
+          win.scrollTo(0, 160);
+          await tick(15);
+          const headerTopAfterScroll = header.getBoundingClientRect().top;
+          win.scrollTo(0, 0);
+          await tick(10);
+
+          const quickLabelsOk =
+            quickLinks.length === 3 &&
+            quickLinks[0].getAttribute("href") === "#payment-breakdown" &&
+            quickLinks[1].getAttribute("href") === "#warnings-card" &&
+            quickLinks[2].getAttribute("href") === "#official-references" &&
+            quickLinks.every((link) => {
+              const rect = link.getBoundingClientRect();
+              return (
+                rect.height >= 44 &&
+                rect.left >= -1 &&
+                rect.right <= win.innerWidth + 1 &&
+                isShown(link)
+              );
+            }) &&
+            quickLinks[0].textContent.trim() === enHK["worksheet.paymentBreakdown"] &&
+            quickLinks[1].textContent.trim() === enHK["warnings.heading"] &&
+            quickLinks[2].textContent.trim() === enHK["links.heading"];
+
+          const passed =
+            headerStyle.position === "sticky" &&
+            Math.abs(headerTopAfterScroll) <= 1 &&
+            toggleRect.width >= 44 &&
+            toggleRect.height >= 44 &&
+            toggle.getAttribute("aria-controls") === "workspace-sidebar" &&
+            toggle.getAttribute("aria-expanded") === "false" &&
+            toggle.getAttribute("aria-label") === enHK["mobile.menu.open"] &&
+            doc.querySelector(".brand h1").textContent.trim() === "FinalPay HK" &&
+            byId("mobile-section-context").textContent.trim() ===
+              getNavLink("employment").textContent.trim() &&
+            isShown(calculateButton) &&
+            !calculateButton.disabled &&
+            calcRect.height >= 44 &&
+            calcRect.right <= win.innerWidth + 1 &&
+            quickActions && isShown(quickActions) &&
+            quickLabelsOk &&
+            doc.querySelector(".version").textContent.trim() === enHK["app.version"] &&
+            doc.querySelector(".mobile-drawer-version").textContent.trim() ===
+              enHK["app.version"] &&
+            doc.documentElement.scrollWidth <= win.innerWidth + 1;
+
+          if (!passed) {
+            recordFailure("MOBUI-01", {
+              headerPosition: headerStyle.position,
+              headerTopAfterScroll,
+              toggleRect: { width: toggleRect.width, height: toggleRect.height },
+              toggleAria: toggle.getAttribute("aria-label"),
+              calculateVisible: isShown(calculateButton),
+              calcRect: { height: calcRect.height, right: calcRect.right },
+              innerWidth: win.innerWidth,
+              quickLinks: quickLinks.length,
+              quickLabelsOk,
+              sectionContext: byId("mobile-section-context").textContent,
+              scrollWidth: doc.documentElement.scrollWidth,
+            });
+          }
+          test(
+            "MOBUI-01 - Mobile app bar is sticky with menu, identity, localized section context, primary Calculate and quick actions",
+            passed,
+          );
+        }
+
+        // MOBUI-02 — Drawer open/close mechanics, focus, inert and scroll lock
+        {
+          await resizeFrame(390, 844);
+          await resetToBlank();
+          await setEnglish();
+          const toggle = byId("mobile-menu-toggle");
+          const sidebar = byId("workspace-sidebar");
+          const backdrop = byId("mobile-drawer-backdrop");
+          const backgroundSelectors = [
+            ".app-header",
+            ".kpi-ribbon",
+            ".mobile-quick-actions",
+            ".workspace",
+            ".summary-panel",
+            ".app-footer",
+          ];
+          const backgroundElements = backgroundSelectors.map((s) => doc.querySelector(s));
+
+          toggle.focus();
+          const focusBeforeOpen = doc.activeElement === toggle;
+          await openDrawer({ waitForMotion: true });
+
+          const openState = {
+            bodyClass: doc.body.classList.contains("mobile-drawer-open"),
+            expanded: toggle.getAttribute("aria-expanded"),
+            backdropHidden: backdrop.hidden,
+            backdropDisplay: win.getComputedStyle(backdrop).display,
+            sidebarHidden: sidebar.getAttribute("aria-hidden"),
+            sidebarInert: sidebar.inert === true,
+            sidebarRole: sidebar.getAttribute("role"),
+            sidebarModal: sidebar.getAttribute("aria-modal"),
+            sidebarLabel: sidebar.getAttribute("aria-label"),
+            backgroundInert: backgroundElements.every((el) => el?.inert === true),
+            bodyOverflow: win.getComputedStyle(doc.body).overflow,
+            focusInDrawer: sidebar.contains(doc.activeElement),
+            activeId: doc.activeElement?.id,
+            drawerRect: sidebar.getBoundingClientRect().toJSON(),
+            closeRect: byId("mobile-menu-close").getBoundingClientRect().toJSON(),
+            navCount: sidebar.querySelectorAll("nav a").length,
+            drawerActionCount: sidebar.querySelectorAll(".mobile-drawer-action").length,
+            langCount: sidebar.querySelectorAll(".mobile-language-switcher [data-locale]").length,
+          };
+          const openOk =
+            focusBeforeOpen &&
+            openState.bodyClass &&
+            openState.expanded === "true" &&
+            openState.backdropHidden === false &&
+            openState.backdropDisplay === "block" &&
+            openState.sidebarHidden === null &&
+            openState.sidebarInert === false &&
+            openState.sidebarRole === "dialog" &&
+            openState.sidebarModal === "true" &&
+            openState.sidebarLabel === enHK["nav.workspaceHeading"] &&
+            openState.backgroundInert &&
+            openState.bodyOverflow === "hidden" &&
+            openState.focusInDrawer &&
+            openState.closeRect.width >= 44 &&
+            openState.closeRect.height >= 44 &&
+            Math.abs(openState.drawerRect.left) <= 1 &&
+            openState.drawerRect.right <= win.innerWidth + 1 &&
+            Math.round(openState.drawerRect.width) <= 316 &&
+            openState.navCount === 7 &&
+            openState.drawerActionCount === 2 &&
+            openState.langCount === 2;
+
+          // Tab trap wraps last -> first and first -> last
+          const focusables = [...sidebar.querySelectorAll(
+            'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])',
+          )].filter((el) => el.getClientRects().length > 0 && win.getComputedStyle(el).visibility !== "hidden");
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          last.focus();
+          doc.dispatchEvent(new win.KeyboardEvent("keydown", {
+            key: "Tab", bubbles: true, cancelable: true,
+          }));
+          const forwardWrapped = doc.activeElement === first;
+          first.focus();
+          doc.dispatchEvent(new win.KeyboardEvent("keydown", {
+            key: "Tab", shiftKey: true, bubbles: true, cancelable: true,
+          }));
+          const backwardWrapped = doc.activeElement === last;
+
+          doc.dispatchEvent(new win.KeyboardEvent("keydown", {
+            key: "Escape", bubbles: true, cancelable: true,
+          }));
+          await tick(10);
+          const closedByEscape =
+            !doc.body.classList.contains("mobile-drawer-open") &&
+            toggle.getAttribute("aria-expanded") === "false" &&
+            backdrop.hidden === true &&
+            sidebar.inert === true &&
+            sidebar.getAttribute("aria-hidden") === "true" &&
+            sidebar.getAttribute("role") === null &&
+            doc.activeElement === toggle &&
+            backgroundElements.every((el) => el?.inert === false);
+
+          await openDrawer();
+          backdrop.click();
+          await tick(10);
+          const closedByBackdrop =
+            !doc.body.classList.contains("mobile-drawer-open") &&
+            backdrop.hidden === true &&
+            sidebar.inert === true &&
+            doc.activeElement === toggle;
+
+          await openDrawer();
+          byId("mobile-menu-close").click();
+          await tick(10);
+          const closedByButton =
+            !doc.body.classList.contains("mobile-drawer-open") &&
+            toggle.getAttribute("aria-expanded") === "false" &&
+            backdrop.hidden === true &&
+            sidebar.inert === true &&
+            sidebar.getAttribute("aria-hidden") === "true" &&
+            doc.activeElement === toggle;
+
+          const passed =
+            openOk &&
+            focusables.length >= 10 &&
+            forwardWrapped &&
+            backwardWrapped &&
+            closedByEscape &&
+            closedByBackdrop &&
+            closedByButton;
+          if (!passed) {
+            recordFailure("MOBUI-02", {
+              openOk,
+              openState,
+              focusables: focusables.length,
+              forwardWrapped,
+              backwardWrapped,
+              closedByEscape,
+              closedByBackdrop,
+              closedByButton,
+              activeAfterClose: doc.activeElement?.id,
+            });
+          }
+          test(
+            "MOBUI-02 - Drawer opens with focus, dialog semantics, inert background and scroll lock; closes by Escape, backdrop and close button with focus restore",
+            passed,
+          );
+        }
+
+        // MOBUI-03 — All seven sections, real status indicators, auto-close, context and history
+        {
+          await resizeFrame(390, 844);
+          await resetToBlank();
+          await setEnglish();
+          const sidebar = byId("workspace-sidebar");
+          const sectionIds = [
+            "employment",
+            "salary",
+            "notice",
+            "annual-leave",
+            "other-payments",
+            "review",
+            "final-summary",
+          ];
+          const blankStatuses = sectionIds.slice(0, 6).map((id) => getNavLink(id).dataset.sectionStatus);
+          const blankStatusOk = blankStatuses.every((status) => status === "review");
+
+          await openDrawer();
+          const navCount = sidebar.querySelectorAll("nav a").length;
+          const activeLinkInitial = sidebar.querySelector("nav a.active");
+          const initialActiveOk =
+            activeLinkInitial === getNavLink("employment") &&
+            activeLinkInitial.getAttribute("aria-current") === "location";
+          await byId("mobile-menu-close").click();
+          await tick(10);
+
+          const visited = [];
+          for (const sectionId of sectionIds) {
+            await openDrawer();
+            const link = getNavLink(sectionId);
+            link.click();
+            await tick(15);
+            visited.push({
+              sectionId,
+              opened: true,
+              closed: !doc.body.classList.contains("mobile-drawer-open") &&
+                byId("mobile-drawer-backdrop").hidden === true &&
+                sidebar.inert === true &&
+                byId("mobile-menu-toggle").getAttribute("aria-expanded") === "false",
+              active:
+                getActiveSection().length === 1 &&
+                getActiveSection()[0] === sectionId &&
+                link.classList.contains("active") &&
+                link.getAttribute("aria-current") === "location",
+              context:
+                byId("mobile-section-context").textContent.trim() ===
+                link.textContent.trim(),
+              formHidden:
+                byId("final-payment-form").hidden === (sectionId === "final-summary"),
+            });
+          }
+          const loopOk = visited.every((v) => v.closed && v.active && v.context && v.formHidden);
+
+          // Back/Forward restore section navigation and context
+          await openDrawer();
+          getNavLink("salary").click();
+          await tick(20);
+          await openDrawer();
+          getNavLink("notice").click();
+          await tick(20);
+          const beforeBack = {
+            section: getActiveSection()[0],
+            context: byId("mobile-section-context").textContent.trim(),
+            hash: win.location.hash,
+          };
+          win.history.back();
+          await tick(60);
+          const afterBack = {
+            section: getActiveSection()[0],
+            context: byId("mobile-section-context").textContent.trim(),
+            hash: win.location.hash,
+          };
+          win.history.forward();
+          await tick(60);
+          const afterForward = {
+            section: getActiveSection()[0],
+            context: byId("mobile-section-context").textContent.trim(),
+            hash: win.location.hash,
+          };
+          const historyOk =
+            beforeBack.section === "notice" &&
+            beforeBack.context === getNavLink("notice").textContent.trim() &&
+            afterBack.section === "salary" &&
+            afterBack.context === getNavLink("salary").textContent.trim() &&
+            afterBack.hash === "#salary" &&
+            afterForward.section === "notice" &&
+            afterForward.context === getNavLink("notice").textContent.trim() &&
+            afterForward.hash === "#notice";
+
+          // Status indicators update from existing verification state
+          await loadSample();
+          const confirmedStatusesOk = sectionIds
+            .slice(0, 6)
+            .every((id) => getNavLink(id).dataset.sectionStatus === "confirmed");
+          const statusTitlesOk = sectionIds
+            .slice(0, 6)
+            .every((id) => getNavLink(id).title === enHK["nav.tooltip.confirmed"]);
+
+          const passed =
+            navCount === 7 &&
+            initialActiveOk &&
+            blankStatusOk &&
+            loopOk &&
+            historyOk &&
+            confirmedStatusesOk &&
+            statusTitlesOk;
+          if (!passed) {
+            recordFailure("MOBUI-03", {
+              navCount,
+              initialActiveOk,
+              blankStatuses,
+              loopOk,
+              failed: visited.filter((v) => !(v.closed && v.active && v.context && v.formHidden)),
+              historyOk,
+              beforeBack,
+              afterBack,
+              afterForward,
+              confirmedStatusesOk,
+              statusTitlesOk,
+            });
+          }
+          test(
+            "MOBUI-03 - Drawer lists all seven sections with real status indicators, active highlight, auto-close, section context and Back/Forward support",
+            passed,
+          );
+        }
+
+        // MOBUI-04 — Forwarded actions, confirmations, disabled mirroring and language switch
+        {
+          await resizeFrame(390, 844);
+          await resetToBlank();
+          await setEnglish();
+          const toggle = byId("mobile-menu-toggle");
+          const sidebar = byId("workspace-sidebar");
+          const sourceLoad = byId("load-sample-data");
+          const sourceReset = byId("reset-form");
+          const mobileLoad = byId("mobile-load-sample-data");
+          const mobileReset = byId("mobile-reset-form");
+
+          const initialMirror =
+            !mobileLoad.disabled === !sourceLoad.disabled &&
+            !mobileReset.disabled === !sourceReset.disabled;
+
+          // MutationObserver mirrors disabled state both ways
+          sourceLoad.disabled = true;
+          await tick(10);
+          const mirroredDisable = mobileLoad.disabled === true;
+          sourceLoad.disabled = false;
+          await tick(10);
+          const mirroredEnable = mobileLoad.disabled === false;
+
+          // Mobile Load Sample Data forwards to existing handler
+          await openDrawer();
+          confirmMessages = [];
+          mobileLoad.click();
+          await tick(30);
+          const loadOk =
+            byId("sample-data-banner").hidden === false &&
+            byId("sample-data-banner").textContent.includes("Synthetic Sample Data (UAT001)") &&
+            byId("employment-start").value !== "" &&
+            Number(byId("verification-progress").value) === 6 &&
+            !doc.body.classList.contains("mobile-drawer-open") &&
+            sidebar.inert === true &&
+            doc.activeElement === toggle &&
+            confirmMessages.length === 0;
+
+          // Confirmation preserved when loading sample over existing data
+          await openDrawer();
+          confirmMessages = [];
+          confirmResult = false;
+          mobileLoad.click();
+          await tick(30);
+          const loadCancelOk =
+            confirmMessages.length === 1 &&
+            confirmMessages[0] === enHK["dialog.confirmLoadSample"] &&
+            byId("sample-data-banner").hidden === false &&
+            Number(byId("verification-progress").value) === 6;
+
+          // Reset uses confirmation and can be cancelled or accepted
+          await openDrawer();
+          confirmMessages = [];
+          confirmResult = false;
+          mobileReset.click();
+          await tick(30);
+          const resetCancelOk =
+            confirmMessages.length === 1 &&
+            confirmMessages[0] === enHK["dialog.confirmReset"] &&
+            byId("sample-data-banner").hidden === false &&
+            byId("employment-start").value !== "" &&
+            Number(byId("verification-progress").value) === 6;
+
+          await openDrawer();
+          confirmMessages = [];
+          confirmResult = true;
+          mobileReset.click();
+          await tick(30);
+          const resetOk =
+            confirmMessages.length === 1 &&
+            confirmMessages[0] === enHK["dialog.confirmReset"] &&
+            byId("sample-data-banner").hidden === true &&
+            byId("employment-start").value === "" &&
+            Number(byId("verification-progress").value) === 0 &&
+            !doc.body.classList.contains("mobile-drawer-open") &&
+            sidebar.inert === true &&
+            doc.activeElement === toggle;
+
+          // Language switching inside the drawer preserves state and syncs both switchers
+          await loadSample();
+          getNavLink("salary").click();
+          await tick(25);
+          const revisionBefore = byId("final-payment-form").dataset.inputRevision;
+          await openDrawer();
+          const mobileZh = byId("mobile-lang-zh");
+          mobileZh.focus();
+          mobileZh.click();
+          await tick(30);
+          const zhOk =
+            doc.documentElement.lang === "zh-Hant-HK" &&
+            mobileZh.getAttribute("aria-pressed") === "true" &&
+            byId("mobile-lang-en").getAttribute("aria-pressed") === "false" &&
+            byId("lang-zh").getAttribute("aria-pressed") === "true" &&
+            byId("lang-en").getAttribute("aria-pressed") === "false" &&
+            doc.body.classList.contains("mobile-drawer-open") &&
+            byId("mobile-section-context").textContent.trim() === zhHantHK["nav.salary"] &&
+            byId("mobile-menu-toggle").getAttribute("aria-label") === zhHantHK["mobile.menu.open"] &&
+            byId("mobile-menu-close").getAttribute("aria-label") === zhHantHK["mobile.menu.close"] &&
+            doc.querySelector(".mobile-drawer-version").textContent.trim() === zhHantHK["app.version"] &&
+            doc.querySelector(".mobile-drawer-label").textContent.trim() === zhHantHK["mobile.actionsHeading"] &&
+            doc.querySelector(".mobile-language-switcher .mobile-drawer-label") === null &&
+            mobileLoad.textContent.trim() === zhHantHK["action.loadSampleData"] &&
+            mobileReset.textContent.trim() === zhHantHK["action.resetForm"] &&
+            doc.querySelectorAll(".mobile-quick-link")[0].textContent.trim() ===
+              zhHantHK["worksheet.paymentBreakdown"] &&
+            Number(byId("verification-progress").value) === 6 &&
+            byId("employment-start").value !== "" &&
+            byId("final-payment-form").dataset.inputRevision === revisionBefore &&
+            getActiveSection()[0] === "salary" &&
+            byId("mobile-section-context").textContent.trim() === zhHantHK["nav.salary"] &&
+            doc.activeElement === mobileZh;
+
+          mobileZh.click();
+          mobileZh.click();
+          // Switch back to English via the drawer button
+          byId("mobile-lang-en").click();
+          await tick(25);
+          const enOk =
+            doc.documentElement.lang === "en-HK" &&
+            byId("mobile-lang-en").getAttribute("aria-pressed") === "true" &&
+            byId("lang-en").getAttribute("aria-pressed") === "true" &&
+            byId("mobile-section-context").textContent.trim() === enHK["nav.salary"] &&
+            byId("mobile-menu-toggle").getAttribute("aria-label") === enHK["mobile.menu.open"];
+          await byId("mobile-menu-close").click();
+          await tick(10);
+
+          const passed =
+            initialMirror &&
+            mirroredDisable &&
+            mirroredEnable &&
+            loadOk &&
+            loadCancelOk &&
+            resetCancelOk &&
+            resetOk &&
+            zhOk &&
+            enOk;
+          if (!passed) {
+            recordFailure("MOBUI-04", {
+              initialMirror,
+              mirroredDisable,
+              mirroredEnable,
+              loadOk,
+              loadCancelOk,
+              resetCancelOk,
+              resetOk,
+              zhOk,
+              enOk,
+              confirmMessages,
+              lang: doc.documentElement.lang,
+              section: getActiveSection()[0],
+            });
+          }
+          test(
+            "MOBUI-04 - Drawer actions forward with confirmations and disabled mirroring, and language switching preserves state across both switchers",
+            passed,
+          );
+        }
+
+        // MOBUI-05 — Quick actions reveal existing targets without switching section or losing state
+        {
+          await prepareCompletedAtSalary();
+          const quickLinks = [...doc.querySelectorAll(".mobile-quick-link")];
+          const linksByTarget = Object.fromEntries(
+            quickLinks.map((link) => [link.getAttribute("href"), link]),
+          );
+          const stateBefore = {
+            section: getActiveSection()[0],
+            totalType: byId("total-type").textContent,
+            gross: byId("gross-total").textContent,
+            status: byId("calculation-status").textContent,
+            worksheetTotal: byId("worksheet-total").textContent,
+            copyDisabled: byId("copy-summary").disabled,
+            revision: byId("final-payment-form").dataset.inputRevision,
+            salary: byId("monthly-basic-salary").value,
+          };
+
+          const resultsByTarget = [];
+          for (const targetId of ["payment-breakdown", "warnings-card", "official-references"]) {
+            win.scrollTo(0, 0);
+            await tick(10);
+            const link = linksByTarget[`#${targetId}`];
+            link.click();
+            await tick(35);
+            const target = byId(targetId);
+            const rect = target.getBoundingClientRect();
+            const headerRect = doc.querySelector(".app-header").getBoundingClientRect();
+            const activeSections = getActiveSection();
+            const detailsList = [...target.querySelectorAll("details")];
+            resultsByTarget.push({
+              targetId,
+              hash: win.location.hash,
+              visible:
+                rect.height > 0 &&
+                rect.width > 0 &&
+                rect.bottom > 0 &&
+                rect.top < win.innerHeight &&
+                win.getComputedStyle(target).visibility !== "hidden",
+              headerCleared: rect.top >= headerRect.bottom - 1,
+              detailsOpen: detailsList.every((details) => details.open),
+              targetRect: {
+                top: Math.round(rect.top),
+                bottom: Math.round(rect.bottom),
+                headerBottom: Math.round(headerRect.bottom),
+              },
+              viewport: win.innerHeight,
+              sectionPreserved:
+                activeSections.length === 1 &&
+                activeSections[0] === stateBefore.section &&
+                getNavLink("salary").classList.contains("active") &&
+                byId("mobile-section-context").textContent.trim() ===
+                  getNavLink("salary").textContent.trim(),
+              statePreserved:
+                byId("total-type").textContent === stateBefore.totalType &&
+                byId("gross-total").textContent === stateBefore.gross &&
+                byId("calculation-status").textContent === stateBefore.status &&
+                byId("worksheet-total").textContent === stateBefore.worksheetTotal &&
+                byId("copy-summary").disabled === stateBefore.copyDisabled &&
+                byId("final-payment-form").dataset.inputRevision === stateBefore.revision &&
+                byId("monthly-basic-salary").value === stateBefore.salary,
+            });
+          }
+          const officialLinks = [
+            ...byId("official-references").querySelectorAll(".official-links-list a"),
+          ];
+          const targetLinksOk =
+            officialLinks.length === 9 && officialLinks.every((link) => isShown(link));
+
+          // MAUD120-02: repeated shortcut activation re-opens collapsed details
+          // and scrolls target below the sticky header even when hash is unchanged.
+          const officialDetails = byId("official-references").querySelector("details");
+          officialDetails.open = false;
+          win.scrollTo(0, 0);
+          await tick(10);
+          linksByTarget["#official-references"].click();
+          await tick(35);
+          const repeatedOfficialRect = byId("official-references").getBoundingClientRect();
+          const repeatedHeaderRect = doc.querySelector(".app-header").getBoundingClientRect();
+          const repeatedQuickOk =
+            win.location.hash === "#official-references" &&
+            officialDetails.open === true &&
+            officialLinks.every((link) => isShown(link)) &&
+            repeatedOfficialRect.top >= repeatedHeaderRect.bottom - 1 &&
+            repeatedOfficialRect.top < win.innerHeight &&
+            getActiveSection()[0] === stateBefore.section &&
+            byId("gross-total").textContent === stateBefore.gross;
+
+          const awayFromOfficial = resultsByTarget[2].hash;
+          win.history.back();
+          await tick(60);
+          const backOk =
+            win.location.hash === "#warnings-card" &&
+            getActiveSection()[0] === stateBefore.section &&
+            byId("gross-total").textContent === stateBefore.gross;
+          win.history.forward();
+          await tick(60);
+          const forwardOk =
+            win.location.hash === awayFromOfficial &&
+            getActiveSection()[0] === stateBefore.section &&
+            byId("gross-total").textContent === stateBefore.gross;
+
+          // The drawer's official reference link closes the drawer, reveals the
+          // target (including its collapsed details) and preserves both the active
+          // section and calculated state, including on repeated activation.
+          linksByTarget["#payment-breakdown"].click();
+          await tick(30);
+          officialDetails.open = false;
+          win.scrollTo(0, 0);
+          await tick(10);
+          await openDrawer();
+          const drawerReference = byId("workspace-sidebar").querySelector(
+            '.sidebar-reference a[href="#official-references"]',
+          );
+          drawerReference.focus();
+          drawerReference.click();
+          await tick(40);
+          const referenceTarget = byId("official-references");
+          const referenceRect = referenceTarget.getBoundingClientRect();
+          const headerAfterDrawerRect = doc.querySelector(".app-header").getBoundingClientRect();
+          const drawerReferenceChecks = {
+            closed: !doc.body.classList.contains("mobile-drawer-open"),
+            inert: byId("workspace-sidebar").inert === true,
+            expandedFalse:
+              byId("mobile-menu-toggle").getAttribute("aria-expanded") === "false",
+            focusRestored: doc.activeElement === byId("mobile-menu-toggle"),
+            hash: win.location.hash === "#official-references",
+            detailsOpen: officialDetails.open === true,
+            linksVisible: officialLinks.every((link) => isShown(link)),
+            visible:
+              referenceRect.height > 0 &&
+              referenceRect.bottom > 0 &&
+              referenceRect.top >= headerAfterDrawerRect.bottom - 1 &&
+              referenceRect.top < win.innerHeight,
+            sectionPreserved: getActiveSection()[0] === stateBefore.section,
+            grossPreserved: byId("gross-total").textContent === stateBefore.gross,
+            totalTypePreserved: byId("total-type").textContent === stateBefore.totalType,
+            copyPreserved: byId("copy-summary").disabled === stateBefore.copyDisabled,
+            revisionPreserved:
+              byId("final-payment-form").dataset.inputRevision === stateBefore.revision,
+          };
+          const drawerReferenceOk = Object.values(drawerReferenceChecks).every(Boolean);
+
+          // Repeated activation from inside the drawer when hash is already #official-references
+          officialDetails.open = false;
+          win.scrollTo(0, 0);
+          await tick(10);
+          await openDrawer();
+          drawerReference.click();
+          await tick(40);
+          const repeatedDrawerRect = referenceTarget.getBoundingClientRect();
+          const repeatedDrawerHeaderRect = doc.querySelector(".app-header").getBoundingClientRect();
+          const repeatedDrawerOk =
+            !doc.body.classList.contains("mobile-drawer-open") &&
+            byId("workspace-sidebar").inert === true &&
+            officialDetails.open === true &&
+            officialLinks.every((link) => isShown(link)) &&
+            repeatedDrawerRect.top >= repeatedDrawerHeaderRect.bottom - 1 &&
+            repeatedDrawerRect.top < win.innerHeight &&
+            getActiveSection()[0] === stateBefore.section;
+
+          // MAUD120-03: Mixed navigation history sequence
+          // Salary -> Official References -> Annual Leave -> Back -> Forward
+          await openDrawer();
+          getNavLink("annual-leave").click();
+          await tick(35);
+          const atAnnualLeaveBeforeBack =
+            win.location.hash === "#annual-leave" &&
+            getActiveSection()[0] === "annual-leave" &&
+            byId("mobile-section-context").textContent.trim() ===
+              getNavLink("annual-leave").textContent.trim();
+
+          officialDetails.open = false;
+          win.history.back();
+          await tick(60);
+          const mixedBackRect = referenceTarget.getBoundingClientRect();
+          const mixedBackHeaderRect = doc.querySelector(".app-header").getBoundingClientRect();
+          const mixedBackOk =
+            win.location.hash === "#official-references" &&
+            getActiveSection()[0] === "salary" &&
+            getNavLink("salary").classList.contains("active") &&
+            getNavLink("salary").getAttribute("aria-current") === "location" &&
+            byId("mobile-section-context").textContent.trim() ===
+              getNavLink("salary").textContent.trim() &&
+            officialDetails.open === true &&
+            officialLinks.every((link) => isShown(link)) &&
+            mixedBackRect.top >= mixedBackHeaderRect.bottom - 1 &&
+            mixedBackRect.top < win.innerHeight &&
+            byId("gross-total").textContent === stateBefore.gross &&
+            byId("final-payment-form").dataset.inputRevision === stateBefore.revision &&
+            byId("monthly-basic-salary").value === stateBefore.salary &&
+            Number(byId("verification-progress").value) === 6;
+
+          win.history.forward();
+          await tick(60);
+          const mixedForwardOk =
+            win.location.hash === "#annual-leave" &&
+            getActiveSection()[0] === "annual-leave" &&
+            getNavLink("annual-leave").classList.contains("active") &&
+            byId("mobile-section-context").textContent.trim() ===
+              getNavLink("annual-leave").textContent.trim() &&
+            byId("gross-total").textContent === stateBefore.gross &&
+            byId("final-payment-form").dataset.inputRevision === stateBefore.revision;
+
+          const passed =
+            resultsByTarget.every(
+              (item) =>
+                item.visible &&
+                item.headerCleared &&
+                item.detailsOpen &&
+                item.sectionPreserved &&
+                item.statePreserved,
+            ) &&
+            resultsByTarget.map((item) => item.hash).join("|") ===
+              "#payment-breakdown|#warnings-card|#official-references" &&
+            targetLinksOk &&
+            repeatedQuickOk &&
+            backOk &&
+            forwardOk &&
+            drawerReferenceOk &&
+            repeatedDrawerOk &&
+            atAnnualLeaveBeforeBack &&
+            mixedBackOk &&
+            mixedForwardOk;
+          if (!passed) {
+            recordFailure("MOBUI-05", {
+              resultsByTarget,
+              targetLinksOk,
+              repeatedQuickOk,
+              backOk,
+              forwardOk,
+              drawerReferenceOk,
+              drawerReferenceChecks,
+              repeatedDrawerOk,
+              atAnnualLeaveBeforeBack,
+              mixedBackOk,
+              mixedForwardOk,
+              referenceRect: {
+                top: referenceRect.top,
+                bottom: referenceRect.bottom,
+                height: referenceRect.height,
+              },
+              activeId: doc.activeElement?.id,
+              hash: win.location.hash,
+              stateBefore,
+            });
+          }
+          test(
+            "MOBUI-05 - Quick actions and drawer reference link reveal Payment Breakdown, Warnings and Official References without switching sections or losing state; history works",
+            passed,
+          );
+        }
+
+        // MOBUI-06 — Mobile payment summary states and UAT001 figures without double counting
+        {
+          await resizeFrame(390, 844);
+          await resetToBlank();
+          await setEnglish();
+          const blankOk =
+            byId("total-type").textContent === "Not Calculated" &&
+            byId("gross-total").textContent === "—" &&
+            byId("calculation-status").textContent === "Awaiting Calculation" &&
+            Number(byId("verification-progress").value) === 0 &&
+            byId("progress-text").textContent === "0 of 6 sections confirmed" &&
+            byId("copy-summary").disabled === true;
+
+          await loadSample();
+          const sampleOk =
+            Number(byId("verification-progress").value) === 6 &&
+            byId("total-type").textContent === "Not Calculated" &&
+            byId("gross-total").textContent === "—" &&
+            byId("copy-summary").disabled === true;
+
+          await calculate();
+          const annual = hkdAmount(byId("result-annual-leave").textContent);
+          const others = hkdAmount(byId("result-other-payments").textContent);
+          const leafTotal =
+            hkdAmount(byId("result-outstanding-salary").textContent) +
+            hkdAmount(byId("result-prorated-salary").textContent) +
+            hkdAmount(byId("result-pilon").textContent) +
+            hkdAmount(byId("result-statutory-leave").textContent) +
+            hkdAmount(byId("result-contractual-leave").textContent) +
+            others;
+          const completedOk =
+            byId("total-type").textContent === "Gross Final Payment" &&
+            byId("total-type").classList.contains("status-completed") &&
+            byId("gross-total").textContent === "HK$37,600.00" &&
+            byId("calculation-status").textContent === "Completed" &&
+            byId("calculation-status").classList.contains("status-completed") &&
+            Number(byId("verification-progress").value) === 6 &&
+            byId("progress-text").textContent === "6 of 6 sections confirmed" &&
+            byId("result-outstanding-salary").textContent === "HK$1,000.00" &&
+            byId("result-prorated-salary").textContent === "HK$8,000.00" &&
+            byId("result-pilon").textContent === "HK$21,000.00" &&
+            byId("result-statutory-leave").textContent === "HK$3,450.00" &&
+            byId("result-contractual-leave").textContent === "HK$650.00" &&
+            annual === 4100 &&
+            others === 3500 &&
+            byId("worksheet-total").textContent === "HK$37,600.00" &&
+            leafTotal === 37600 &&
+            byId("copy-summary").disabled === false;
+
+          setVal("severance-review", "yes");
+          await calculate();
+          const reviewOk =
+            byId("total-type").textContent === "Calculated Subtotal" &&
+            byId("total-type").classList.contains("status-review") &&
+            byId("calculation-status").textContent === "Review Required" &&
+            byId("calculation-status").classList.contains("status-review") &&
+            getNavLink("review").dataset.sectionStatus === "review" &&
+            !byId("total-type").classList.contains("status-completed");
+
+          setVal("monthly-basic-salary", "21000");
+          await tick(20);
+          const staleOk =
+            byId("total-type").textContent === "Recalculation Required" &&
+            byId("total-type").classList.contains("status-review") &&
+            byId("gross-total").textContent === "—" &&
+            byId("worksheet-total").textContent === "—" &&
+            byId("copy-summary").disabled === true;
+
+          await resetToBlank();
+          await loadSample();
+          setVal("employment-start", "2027-01-01");
+          await calculate();
+          const errorOk =
+            byId("total-type").textContent === "Calculation Blocked (Error)" &&
+            byId("total-type").classList.contains("status-error") &&
+            byId("gross-total").textContent === "—" &&
+            byId("calculation-status").textContent === "Error" &&
+            byId("calculation-status").classList.contains("status-error") &&
+            byId("error-summary").hidden === false &&
+            doc.activeElement === byId("error-summary") &&
+            byId("worksheet-total").textContent === "—" &&
+            byId("copy-summary").disabled === true &&
+            getNavLink("employment").dataset.sectionStatus === "error";
+
+          const passed =
+            blankOk && sampleOk && completedOk && reviewOk && staleOk && errorOk;
+          if (!passed) {
+            recordFailure("MOBUI-06", {
+              blankOk,
+              sampleOk,
+              completedOk,
+              reviewOk,
+              staleOk,
+              errorOk,
+              gross: byId("gross-total").textContent,
+              totalType: byId("total-type").textContent,
+            });
+          }
+          test(
+            "MOBUI-06 - Mobile summary shows blank, sample, completed UAT001 (HK$37,600.00), review subtotal, stale and error blocked states correctly",
+            passed,
+          );
+        }
+
+        // MOBUI-07 — Mobile form and card worksheet layout at 320/390/768
+        {
+          await resizeFrame(390, 844);
+          await resetToBlank();
+          await setEnglish();
+          await loadSample();
+          await calculate();
+          const layoutResults = [];
+          for (const { width, height } of [
+            { width: 768, height: 1024 },
+            { width: 390, height: 844 },
+            { width: 320, height: 568 },
+          ]) {
+            await resizeFrame(width, height);
+            const mobileMatches = isMobileState();
+            getNavLink("employment").click();
+            await tick(25);
+            win.scrollTo(0, 0);
+            await tick(10);
+            const rootOverflow = doc.documentElement.scrollWidth > win.innerWidth + 1;
+            const formGrid = doc.querySelector("#employment .form-grid");
+            const formGridColumns = win.getComputedStyle(formGrid).gridTemplateColumns.split(" ").filter(Boolean);
+            const visibleInputs = [...doc.querySelectorAll("#employment input:not([type='checkbox']), #employment select, #employment textarea")]
+              .filter((el) => el.getClientRects().length > 0);
+            const inputOk = visibleInputs.length > 0 && visibleInputs.every((el) => {
+              const style = win.getComputedStyle(el);
+              const rect = el.getBoundingClientRect();
+              return parseFloat(style.fontSize) >= 16 && rect.height >= 44 - 0.5;
+            });
+            const touchTargets = [
+              byId("mobile-menu-toggle"),
+              byId("calculate-payment"),
+              ...doc.querySelectorAll(".mobile-quick-link"),
+              ...doc.querySelectorAll("#employment .verification"),
+            ].filter((el) => el && el.getClientRects().length > 0 && win.getComputedStyle(el).visibility !== "hidden");
+            const touchOk = touchTargets.every((el) => {
+              const rect = el.getBoundingClientRect();
+              return rect.height >= 44 - 0.5 && rect.width >= 44 - 0.5;
+            });
+
+            // Drawer touch targets and drawer width at this viewport
+            await openDrawer({ waitForMotion: true });
+            const drawerLinks = [...byId("workspace-sidebar").querySelectorAll("nav a")];
+            const drawerActions = [...byId("workspace-sidebar").querySelectorAll(".mobile-drawer-action, .mobile-language-switcher .lang-btn")];
+            const drawerTouchOk = [...drawerLinks, ...drawerActions].every((el) => {
+              const rect = el.getBoundingClientRect();
+              return rect.height >= 44 - 0.5 && rect.width >= 44 - 0.5;
+            });
+            const drawerRect = byId("workspace-sidebar").getBoundingClientRect();
+            const drawerBoundsOk =
+              drawerRect.left >= -1 &&
+              drawerRect.right <= win.innerWidth + 1 &&
+              drawerRect.width <= Math.min(316, win.innerWidth * 0.85) + 1;
+            await byId("mobile-menu-close").click();
+            await tick(15);
+
+            getNavLink("final-summary").click();
+            await tick(30);
+            const table = doc.querySelector(".payment-worksheet");
+            const container = doc.querySelector(".table-container");
+            const thead = table.querySelector("thead");
+            const hint = doc.querySelector(".table-scroll-hint");
+            const containerStyle = win.getComputedStyle(container);
+            const sheetStyle = win.getComputedStyle(table);
+            const statusCell = table.querySelector("#worksheet-items td:nth-child(2)");
+            const formulaCell = table.querySelector("#worksheet-items td:nth-child(3)");
+            const amountCell = table.querySelector("#worksheet-items td:nth-child(4)");
+            const statusLabel = win.getComputedStyle(statusCell, "::before").content;
+            const formulaLabel = win.getComputedStyle(formulaCell, "::before").content;
+            const amountLabel = win.getComputedStyle(amountCell, "::before").content;
+            const firstRow = table.querySelector("#worksheet-items tr");
+            const worksheetChecks = {
+              sheetBlock: sheetStyle.display === "block",
+              theadHidden: Boolean(thead) && win.getComputedStyle(thead).display === "none",
+              containerVisibleOverflow: containerStyle.overflowX === "visible",
+              noTableOverflow: table.scrollWidth <= container.clientWidth + 1,
+              hintHidden:
+                win.getComputedStyle(hint).display === "none" &&
+                !hint.classList.contains("is-visible"),
+              rowGrid: Boolean(firstRow) && win.getComputedStyle(firstRow).display === "grid",
+              rowFourColumns: Boolean(firstRow) && firstRow.children.length === 4,
+              statusBlock: Boolean(statusCell) && win.getComputedStyle(statusCell).display === "block",
+              statusLabel: statusLabel.includes(enHK["worksheet.colStatus"]),
+              formulaLabel: formulaLabel.includes(enHK["worksheet.colFormula"]),
+              amountLabel: amountLabel.includes(enHK["worksheet.colAmount"]),
+              firstColumnNoLabel:
+                win.getComputedStyle(firstRow.children[0], "::before").display === "none",
+              worksheetTotal: byId("worksheet-total").textContent === "HK$37,600.00",
+              officialLinksNine: doc.querySelectorAll(".official-links-list a").length === 9,
+              guidanceCount: doc.querySelectorAll(".hr-guidance").length === 5,
+              detailsCount: doc.querySelectorAll(".summary-panel details").length === 8,
+              scrollMargin:
+                win.getComputedStyle(doc.querySelector(".form-section")).scrollMarginTop !== "0px",
+              summaryWidth:
+                doc.querySelector(".summary-panel").getBoundingClientRect().width <= win.innerWidth + 1,
+            };
+            const worksheetOk = Object.values(worksheetChecks).every(Boolean);
+
+            layoutResults.push({
+              width,
+              mobileMatches,
+              rootOverflow,
+              formGridColumns: formGridColumns.length,
+              inputOk,
+              visibleInputs: visibleInputs.length,
+              touchOk,
+              drawerTouchOk,
+              drawerBoundsOk,
+              worksheetOk,
+              worksheetChecks,
+              sheetDisplay: sheetStyle.display,
+              scrollWidth: table.scrollWidth,
+              containerWidth: container.clientWidth,
+              statusLabel,
+              formulaLabel,
+              amountLabel,
+              hintDisplay: win.getComputedStyle(hint).display,
+              scrollMarginTop: win.getComputedStyle(doc.querySelector(".form-section")).scrollMarginTop,
+            });
+          }
+          const safeAreaMeta =
+            /viewport-fit=cover/.test(doc.querySelector('meta[name="viewport"]').getAttribute("content") || "");
+          const passed =
+            safeAreaMeta &&
+            layoutResults.every((r) =>
+              r.mobileMatches &&
+              !r.rootOverflow &&
+              r.formGridColumns === 1 &&
+              r.inputOk &&
+              r.touchOk &&
+              r.drawerTouchOk &&
+              r.drawerBoundsOk &&
+              r.worksheetOk,
+            );
+          if (!passed) {
+            recordFailure("MOBUI-07", { safeAreaMeta, layoutResults });
+          }
+          test(
+            "MOBUI-07 - Mobile forms are single-column with 16px/44px controls and card worksheet has no horizontal overflow at 320/390/768",
+            passed,
+          );
+        }
+
+        // MOBUI-08 — Full bilingual mobile draw/quick actions and visible-button focus on error locale switch
+        {
+          await resizeFrame(390, 844);
+          await resetToBlank();
+          await setEnglish();
+          await loadSample();
+          await calculate();
+          getNavLink("salary").click();
+          await tick(25);
+          await openDrawer();
+          const mobileZh = byId("mobile-lang-zh");
+          mobileZh.focus();
+          mobileZh.click();
+          await tick(30);
+          const sidebar = byId("workspace-sidebar");
+          const zhChecks = {
+            lang: doc.documentElement.lang === "zh-Hant-HK",
+            menuOpenLabel:
+              byId("mobile-menu-toggle").getAttribute("aria-label") === zhHantHK["mobile.menu.open"],
+            menuCloseLabel:
+              byId("mobile-menu-close").getAttribute("aria-label") === zhHantHK["mobile.menu.close"],
+            quickActionsLabel:
+              doc.querySelector(".mobile-quick-actions").getAttribute("aria-label") ===
+              zhHantHK["mobile.quickActions"],
+            quickLinkLabels:
+              [...doc.querySelectorAll(".mobile-quick-link")].map((link) => link.textContent.trim()).join("|") ===
+              [
+                zhHantHK["worksheet.paymentBreakdown"],
+                zhHantHK["warnings.heading"],
+                zhHantHK["links.heading"],
+              ].join("|"),
+            navCount: doc.querySelectorAll(".sidebar nav a").length === 7,
+            navLabels: [...doc.querySelectorAll(".sidebar nav a")].every((link, index) => {
+              const ids = ["employment", "salary", "notice", "annualLeave", "otherPayments", "review", "finalSummary"];
+              return link.textContent.trim() === zhHantHK[`nav.${ids[index]}`];
+            }),
+            actualNavLabels: [...doc.querySelectorAll(".sidebar nav a")].map((link) => link.textContent.trim()),
+            actionsLabel:
+              doc.querySelectorAll(".mobile-drawer-label")[0].textContent.trim() ===
+              zhHantHK["mobile.actionsHeading"],
+            languageLabel:
+              doc.querySelectorAll(".mobile-drawer-label")[1].textContent.trim() ===
+              zhHantHK["mobile.languageHeading"],
+            title: doc.querySelector(".mobile-drawer-title").textContent.trim() === "FinalPay HK",
+            version:
+              doc.querySelector(".mobile-drawer-version").textContent.trim() === zhHantHK["app.version"],
+            switcherLabel:
+              doc.querySelector(".mobile-language-switcher").getAttribute("aria-label") ===
+              zhHantHK["a11y.languageSwitcher"],
+            referenceHeading:
+              doc.querySelector(".sidebar-reference h3").textContent.trim() === zhHantHK["links.heading"],
+            referenceLink:
+              doc.querySelector(".sidebar-reference a").textContent.trim() === zhHantHK["links.summary"],
+            referenceNote:
+              sidebar.querySelector(".sidebar-reference-note").textContent.trim() === zhHantHK["links.note"],
+            disclaimer:
+              sidebar.querySelector(".mobile-drawer-disclaimer").textContent.trim() ===
+              zhHantHK["app.footerDisclaimer"],
+            sectionContext: byId("mobile-section-context").textContent.trim() === zhHantHK["nav.salary"],
+            grossTotal: byId("gross-total").textContent === "HK$37,600.00",
+            totalType: byId("total-type").textContent === zhHantHK["summary.grossFinalPayment"],
+            calculationStatus: byId("calculation-status").textContent === zhHantHK["status.completed"],
+            focusPreserved: doc.activeElement === mobileZh,
+          };
+          const zhDrawerOk = Object.values(zhChecks).every(Boolean);
+
+          byId("mobile-menu-close").click();
+          await tick(10);
+
+          // Error state locale switch from drawer must focus the visible mobile language button
+          await resetToBlank();
+          await loadSample();
+          setVal("employment-start", "2027-01-01");
+          await calculate();
+          const errorVisibleBefore =
+            byId("error-summary").hidden === false &&
+            doc.activeElement === byId("error-summary");
+          await openDrawer();
+          const mobileEn = byId("mobile-lang-en");
+          mobileEn.focus();
+          mobileEn.click();
+          await tick(30);
+          const errorFocusOk =
+            byId("error-summary").hidden === false &&
+            doc.documentElement.lang === "en-HK" &&
+            doc.activeElement === mobileEn &&
+            doc.activeElement !== byId("lang-en") &&
+            byId("error-summary").querySelector("h3").textContent.trim() ===
+              enHK["result.totalType.blockedError"] &&
+            byId("total-type").textContent === enHK["result.totalType.blockedError"] &&
+            byId("gross-total").textContent === "—" &&
+            doc.body.classList.contains("mobile-drawer-open") &&
+            byId("mobile-section-context").textContent.trim() === enHK["nav.employment"];
+
+          const passed =
+            zhDrawerOk &&
+            errorVisibleBefore &&
+            errorFocusOk;
+          if (!passed) {
+            recordFailure("MOBUI-08", {
+              zhDrawerOk,
+              zhChecks,
+              errorVisibleBefore,
+              errorFocusOk,
+              lang: doc.documentElement.lang,
+              activeId: doc.activeElement?.id,
+              activeTag: doc.activeElement?.tagName,
+              errorHidden: byId("error-summary").hidden,
+            });
+          }
+          test(
+            "MOBUI-08 - Drawer, quick actions, labels and section context are fully bilingual; error locale switch focuses visible mobile language control",
+            passed,
+          );
+        }
+
+        // MOBUI-09 — Breakpoint boundaries 768/769/320/390/1440 and desktop state cleanup
+        {
+          await resizeFrame(390, 844);
+          await resetToBlank();
+          await setEnglish();
+          await loadSample();
+          await calculate();
+          await openDrawer({ waitForMotion: true });
+          const openAt390 = doc.body.classList.contains("mobile-drawer-open");
+          await resizeFrame(768, 1024);
+          finishDrawerAnimations();
+          const sidebarRect768 = byId("workspace-sidebar").getBoundingClientRect();
+          const at768 =
+            isMobileState() &&
+            win.innerWidth === 768 &&
+            isShown(byId("mobile-menu-toggle")) &&
+            win.getComputedStyle(doc.querySelector(".mobile-quick-actions")).display === "flex" &&
+            doc.body.classList.contains("mobile-drawer-open") &&
+            byId("mobile-drawer-backdrop").hidden === false &&
+            byId("mobile-menu-toggle").getAttribute("aria-expanded") === "true" &&
+            byId("workspace-sidebar").inert === false &&
+            byId("workspace-sidebar").getAttribute("aria-hidden") === null &&
+            Math.abs(sidebarRect768.left) <= 1 &&
+            sidebarRect768.right <= win.innerWidth + 1;
+          // At exactly 768 the mobile drawer remains the active navigation pattern.
+          const at768Style =
+            win.getComputedStyle(byId("workspace-sidebar")).position === "fixed" &&
+            win.getComputedStyle(byId("mobile-menu-toggle")).display !== "none" &&
+            win.getComputedStyle(doc.querySelector(".mobile-quick-actions")).display === "flex";
+          await resizeFrame(769, 1024);
+          const at769 =
+            !isMobileState() &&
+            win.innerWidth === 769 &&
+            !doc.body.classList.contains("mobile-drawer-open") &&
+            byId("mobile-drawer-backdrop").hidden === true &&
+            byId("mobile-menu-toggle").getAttribute("aria-expanded") === "false" &&
+            !byId("workspace-sidebar").inert &&
+            byId("workspace-sidebar").getAttribute("aria-hidden") === null &&
+            win.getComputedStyle(byId("workspace-sidebar")).visibility === "visible" &&
+            win.getComputedStyle(byId("mobile-menu-toggle")).display === "none" &&
+            win.getComputedStyle(doc.querySelector(".mobile-quick-actions")).display === "none" &&
+            win.getComputedStyle(byId("mobile-section-context")).display === "none" &&
+            [".app-header", ".kpi-ribbon", ".mobile-quick-actions", ".workspace", ".summary-panel"]
+              .every((s) => doc.querySelector(s).inert === false) &&
+            doc.documentElement.scrollWidth <= win.innerWidth + 1 &&
+            getActiveSection()[0] === "employment";
+
+          await resizeFrame(1440, 900);
+          const layoutStyle1440 = win.getComputedStyle(doc.querySelector(".app-layout")).gridTemplateColumns;
+          const summaryStyle1440 = win.getComputedStyle(doc.querySelector(".summary-panel"));
+          const at1440 =
+            !isMobileState() &&
+            win.innerWidth === 1440 &&
+            layoutStyle1440.split(" ").length === 3 &&
+            summaryStyle1440.position === "sticky" &&
+            win.getComputedStyle(doc.querySelector(".app-header .command-actions")).display !== "none" &&
+            win.getComputedStyle(doc.querySelector(".header-controls")).display !== "none" &&
+            isShown(byId("load-sample-data")) &&
+            isShown(byId("reset-form")) &&
+            byId("gross-total").textContent === "HK$37,600.00" &&
+            doc.documentElement.scrollWidth <= win.innerWidth + 1;
+
+          await resizeFrame(768, 1024);
+          const at768Closed =
+            isMobileState() &&
+            win.getComputedStyle(byId("workspace-sidebar")).position === "fixed" &&
+            byId("workspace-sidebar").inert === true &&
+            byId("workspace-sidebar").getAttribute("aria-hidden") === "true" &&
+            isShown(byId("mobile-menu-toggle")) &&
+            doc.body.classList.contains("mobile-drawer-open") === false &&
+            byId("mobile-drawer-backdrop").hidden === true;
+
+          await resizeFrame(320, 568);
+          const at320Closed =
+            isMobileState() &&
+            win.innerWidth === 320 &&
+            doc.documentElement.scrollWidth <= win.innerWidth + 1 &&
+            isShown(byId("mobile-menu-toggle")) &&
+            byId("workspace-sidebar").inert === true;
+
+          await openDrawer({ waitForMotion: true });
+          const drawer320 = byId("workspace-sidebar").getBoundingClientRect();
+          const at320Open =
+            doc.body.classList.contains("mobile-drawer-open") &&
+            byId("workspace-sidebar").inert === false &&
+            drawer320.left >= -1 &&
+            drawer320.right <= win.innerWidth + 1 &&
+            drawer320.width <= 272 + 1 &&
+            drawer320.height <= win.innerHeight + 1;
+
+          await resizeFrame(1440, 900);
+          const cleanupFromOpen =
+            !doc.body.classList.contains("mobile-drawer-open") &&
+            byId("mobile-drawer-backdrop").hidden === true &&
+            byId("workspace-sidebar").inert === false &&
+            byId("workspace-sidebar").getAttribute("aria-hidden") === null &&
+            byId("workspace-sidebar").getAttribute("role") === null &&
+            win.getComputedStyle(byId("workspace-sidebar")).visibility === "visible" &&
+            doc.querySelector(".app-header").inert === false &&
+            byId("mobile-menu-toggle").getAttribute("aria-expanded") === "false";
+
+          const passed =
+            openAt390 &&
+            at768 &&
+            at768Style &&
+            at769 &&
+            at1440 &&
+            at768Closed &&
+            at320Closed &&
+            at320Open &&
+            cleanupFromOpen;
+          if (!passed) {
+            recordFailure("MOBUI-09", {
+              openAt390,
+              at768,
+              at768Style,
+              at769,
+              at1440,
+              at768Closed,
+              at320Closed,
+              at320Open,
+              cleanupFromOpen,
+              innerWidth: win.innerWidth,
+              drawer320: { left: drawer320.left, right: drawer320.right, width: drawer320.width, height: drawer320.height },
+              layoutStyle1440,
+              summaryPosition1440: summaryStyle1440.position,
+              scrollWidth: doc.documentElement.scrollWidth,
+            });
+          }
+          test(
+            "MOBUI-09 - 768px is mobile and 769/1440px restore desktop layout; 320px drawer fits and resizing from open mobile drawer clears all drawer state",
+            passed,
+          );
+        }
+      } catch (error) {
+        win.top.recordFinalPayTestError(`Unhandled test error: ${String(error?.stack || error)}`);
+      } finally {
+        ensureDrawerClosed();
+        finish();
+      }
+    });
+
+    frame.src = "../index.html";
+  </script>
+</body>
+</html>

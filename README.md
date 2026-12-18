@@ -2,9 +2,10 @@
 
 A portfolio project for Hong Kong HR, Compensation & Benefits and Payroll practitioners. Bilingual (English `en-HK` / Hong Kong Traditional Chinese `zh-Hant-HK` on `feature/i18n`), browser-based, HKD, built with native HTML, CSS and ES Modules (zero frameworks, zero third-party runtime packages, zero backend or employee-data transmission).
 
-- **Current Version**: `v1.1.0 Portfolio Release` (**Educational and portfolio demonstration only. Not a production payroll system.**)
-- **i18n Status**: Stages 8.4–8.8.3 accepted on `feature/i18n`; Stage 8.9 (UX89-01–UX89-05 plus Q892-01–Q892-03 refinements) accepted by the Product Owner; Stage 8.9.4 acceptance and Git checkpoint preparation complete pending Product Owner checkpoint approval. 474 dictionary keys per locale with full key/parameter parity. Latest accepted results: Node.js `472/472` (18 suites, independently verified), Chrome Headless `671/671` (32 suites, verified on Product Owner's Mac; independent Chrome execution not completed in this Kilo environment), Runner Protocol `9/9` (independently verified), bilingual Manual UAT `48/48` (cumulative, including UAT89-01–UAT89-08). Current version label is `v1.1.0 Portfolio Release`; target version `v1.1.0` applied. See [I18N_REQUIREMENTS.md](docs/I18N_REQUIREMENTS.md) and [I18N_TRANSLATION_INVENTORY.md](docs/I18N_TRANSLATION_INVENTORY.md).
-- **Release Scope**: Complete portfolio release (`F001–F021` implemented; `F022–F024` deferred; see [RELEASE_READINESS.md](docs/RELEASE_READINESS.md)). Independent Hong Kong legal professional review, physical handheld testing, and screen-reader testing remain required before any production payroll consideration.
+- **Current Version**: `v1.2.0 Portfolio Release` (**Educational and portfolio demonstration only. Not a production payroll system.**)
+- **v1.2.0 Release Preparation (`feature/ui-ux-redesign`)**: Desktop **Concept 3 — Enterprise Workbench** and Mobile **Concept A — Enterprise Drawer** UI/UX visual appearance accepted by Product Owner. Confirmed automated regression: Node.js `488/488` (19 suites), Chrome Headless `696/696` (34 suites), Runner Protocol `9/9`, plus Product Owner Final Manual Smoke Test `7/7` (sample loading, calculation, worksheet copy, language switching, stale-result protection, recalculation, and reset; does not constitute completion of every original Manual UAT case). Translation dictionaries: `479` keys per locale (`474` baseline + `5` mobile keys).
+- **Historical `v1.1.0` Baseline**: Stages 8.4–8.9.4 accepted on `feature/i18n` (474 keys/locale, Node `472/472`, Chrome `671/671`, Runner Protocol `9/9`, bilingual Manual UAT `48/48`). See [I18N_REQUIREMENTS.md](docs/I18N_REQUIREMENTS.md) and [I18N_TRANSLATION_INVENTORY.md](docs/I18N_TRANSLATION_INVENTORY.md).
+- **Release Scope**: Complete portfolio release (`F001–F021` implemented; `F022–F024` deferred; intelligent payroll features deferred to `v1.3.0`; see [RELEASE_READINESS.md](docs/RELEASE_READINESS.md)). Full original Manual UAT coverage remains incomplete, and independent Hong Kong legal professional review, physical handheld testing, and screen-reader testing remain pending.
 
 ## Scope
 
@@ -82,6 +83,7 @@ Browser Copy Summary automated tests (including `tests/copy-summary.test.html` a
 - [Validation & Result Contract](docs/VALIDATION_CONTRACT.md)
 - [Automated Acceptance Review & Traceability Matrix](docs/ACCEPTANCE_REVIEW.md)
 - [UI/UX & Responsive Design Review](docs/UI_UX_REVIEW.md)
+- [UI/UX Redesign v1.2.0 Specification (Concept 3)](docs/UI_UX_REDESIGN_V1.2.md)
 - [Manual UAT Record](docs/MANUAL_UAT.md)
 - [Portfolio Release Readiness Review](docs/RELEASE_READINESS.md)
 - [i18n Requirements & Architecture](docs/I18N_REQUIREMENTS.md)

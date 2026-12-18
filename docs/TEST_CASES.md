@@ -630,3 +630,128 @@ Stage 8.9 (UX89-01–UX89-05) and Stage 8.9.2 refinements (Q892-01–Q892-03) ar
 - **Local automated tests**: Node.js `472/472` (18 suites), Runner Protocol `9/9` independently verified; Chrome Headless `671/671` (32 suites incl. `UX89B-01–UX89B-07`) verified on the Product Owner's Mac; independent Chrome execution not completed in this Kilo environment.
 - **Product Owner's manual UAT**: UAT89-01–UAT89-08 accepted based on Product Owner's confirmation; responsive viewport-locale matrix `14/14` accepted based on Product Owner's manual UAT confirmation; cumulative bilingual Manual UAT now `48/48` (Stage 8.4.2 `10/10` + 8.5.2 `10/10` + 8.6.2 `10/10` + 8.7.2 `10/10` + Stage 8.9 accepted).
 - Current version is `v1.1.0 Portfolio Release`; target `v1.1.0` applied.
+
+## Stage 9.7 — UI/UX Redesign v1.2.0 (`feature/ui-ux-redesign`, Development)
+
+Executed on 2026-12-18 on local branch `feature/ui-ux-redesign` based on `dee963bade2f80b22bbc63ac72c7b5dd0bf76774` (uncommitted; application version label remains `v1.1.0 Portfolio Release`; Stage 9.7 itself made no calculation, validation, legal, dictionary, `app.js`, `ui/`, `application/` or `modules/` logic changes; Stage 9.8.1.1 below adds a minimal `app.js` navigation guard for AUD120-02). Spec: [UI_UX_REDESIGN_V1.2.md](UI_UX_REDESIGN_V1.2.md). The Stage 9.7 figures below are a historical snapshot; see Stage 9.8.1.1 for final counts.
+
+| Check | Baseline | Post-redesign |
+|---|---|---|
+| Node.js (`node tests/run-node-tests.mjs`) | 472/472 (18 suites) | **484/484 passed** (19 suites, exit 0; adds `PR120-01–12`) |
+| Chrome Headless (`node tests/run-chrome-tests.mjs`) | 671/671 (32 suites) | **683/683 passed** (33 suites, exit 0; adds `PRUI-01–12`; local headless environment, Clipboard API simulated) |
+| Runner protocol (`node --test tests/runner-protocol.test.mjs`) | 9/9 | **9/9 passed** (exit 0) |
+| `git diff --check` | exit 0 | exit 0, no whitespace errors |
+| Dictionary parity | 474 keys/locale | **474 keys/locale**, full key and `{placeholder}` parity preserved |
+
+### New Node-only suite: `tests/presentation-v1_2.test.js` (`PR120-01–PR120-12`)
+
+Registered in `tests/test-manifest.mjs` `nodeOnlySuites` (12 tests, independent expected IDs):
+
+- **PR120-01** — no external CDN/font/icon/runtime dependency; native module/script/stylesheet references only.
+- **PR120-02** — approved light palette tokens centrally defined in `styles.css`.
+- **PR120-03** — 28/20/16/14/12px typography rules, `tabular-nums`, system font stack, no Stitch font imports.
+- **PR120-04** — spacing/radii tokens, reduced-motion media query, `[hidden]` override.
+- **PR120-05** — command bar preserves Calculate/Sample/Reset IDs, initial `disabled`, button `type`, language switcher attributes (`type`, `data-locale`, `aria-pressed`, `lang`) and `v1.1.0` label; no `v1.2.0` label in `index.html`; actions outside `#final-payment-form`.
+- **PR120-06** — single authoritative KPI elements, ribbon before `.app-layout`, `aria-labelledby`, summary card order (`Payment Breakdown`, `#warnings-card`, `Calculation Details`, `#official-references`), no hard-coded UAT001 total or `6 of 6`.
+- **PR120-07** — component vs roll-up classes (`breakdown-component-label`, `breakdown-rollup-label`, `breakdown-rollup-value`) and CSS secondary-surface/top-border rules.
+- **PR120-08** — all nine official links static HTTPS with `target="_blank"`, `rel="noopener noreferrer"` and `data-official-link` preserved; `#official-references` anchor present.
+- **PR120-09** — all seven `.form-section` IDs, verification IDs, conditional disabled fields and table/scroll-hint structure preserved.
+- **PR120-10** — no duplicate IDs, no broken `aria-describedby`, no unlabeled controls, five `<details class="hr-guidance">`, error summary role/tabindex/aria-labelledby preserved.
+- **PR120-11** — responsive breakpoints 1280/1080/820/760/480px, 2×2 KPI ribbon and single-column workbench/command bar rules present.
+- **PR120-12** — ribbon/sidebar/breakdown bindings reuse existing keys present in both `en-HK` and `zh-Hant-HK`; both dictionaries remain 474 non-empty entries.
+
+### New browser integration suite: `tests/presentation-v1_2_ui.test.html` (`PRUI-01–PRUI-12`)
+
+Registered in `tests/test-manifest.mjs` `browserSuites` (12 tests against live app iframe, synthetic UAT001 only):
+
+- **PRUI-01** — blank state ribbon placement/values, actions outside form and enabled after init, Copy disabled.
+- **PRUI-02** — sample-loaded state banner visible, progress 6 of 6, all six nav links confirmed, total still `—`, Copy disabled.
+- **PRUI-03** — UAT001 completed state: `Gross Final Payment`, `HK$37,600.00`, `Completed`, 6/6, breakdown leaf values `1,000 / 8,000 / 21,000 / 3,450 / 650`, roll-up `4,100`, other roll-up `3,500`, worksheet total `37,600`, Copy enabled, single KPI IDs.
+- **PRUI-04** — roll-up classes and computed styles differentiate roll-up rows from statutory/contractual component rows without changing values.
+- **PRUI-05** — review-required state shows `Calculated Subtotal` / `Review Required` / review classes and section review status.
+- **PRUI-06** — editing after calculation enters stale state: `Recalculation Required`, amounts `—`, worksheet `—`, Copy disabled.
+- **PRUI-07** — error state blocks total (`Calculation Blocked (Error)`, `Error`, `—`), shows/focuses error summary, marks employment section error, Copy disabled.
+- **PRUI-08** — Reset restores blank ribbon/progress/banner/error summary/Copy disabled.
+- **PRUI-09** — English/Traditional Chinese live switching updates ribbon labels, action buttons, notices, breakdown heading, roll-up label and status text without changing amounts.
+- **PRUI-10** — viewport widths 1920/1440/1280/768/390/320: no root horizontal overflow, no offscreen visible controls, compact mobile ribbon height ≤300px at 390/320.
+- **PRUI-11** — no duplicate IDs, valid `aria-describedby`/labels, no external elements/requests, localized ribbon aria-label, progress/error ARIA associations, five focusable guidance summaries.
+- **PRUI-12** — displayed leaf components reconcile to `HK$37,600.00`; annual-leave roll-up `HK$4,100.00` is not double counted.
+
+### Modified regression test: `tests/ux89-regressions.test.js`
+
+`UX89-05–08` colour assertions updated from the Stage 8.9 legacy values (`#475569` neutral, `#1d4ed8` active nav) to the approved v1.2 palette (`#414751` neutral, `#005396` active nav) and augmented with WCAG AA contrast calculations (`≥ 4.5:1`) for the actual foreground/background pairs. This is a justified presentation-contract update; UX89-01–04, UX89-09–11 remain unchanged and all 11 tests pass.
+
+### Visual / responsive inspection (headless only)
+
+Local headless Chrome screenshots were captured (temporary harness, removed; images kept outside repository in `/tmp/fp-shots/`) for blank EN/ZH, UAT001 completed EN/ZH at 1440×900 and 1280×900, review-required, tall worksheet 1440×2400, tablet 768×1024 and mobile 390×844 / 320×568 fixed-width frames. Inspected: clean hierarchy, readable contrast, no clipped controls, compact 2×2 mobile ribbon, horizontal worksheet status text including Chinese, preserved sticky summary panel. Visual inspection found and fixed two presentation defects before final test runs: worksheet second-column status text wrapping vertically in Chinese (`white-space: nowrap`) and mobile ribbon density at 320px.
+
+### Limitations & not performed
+
+- No new manual UAT; Product Owner Manual UAT checklist is pending in [MANUAL_UAT.md](MANUAL_UAT.md).
+- Physical handheld mobile/tablet testing, screen-reader assistive-technology testing, independent Chrome execution and independent Hong Kong legal review remain outstanding and are not claimed as completed.
+- No commit, push, merge, rebase, tag, deployment, dependency addition or version label change performed.
+
+## Stage 9.8.1.1 — Independent Review Corrections (`feature/ui-ux-redesign`, 2026-12-18)
+
+Continued on the same uncommitted branch from HEAD `dee963bade2f80b22bbc63ac72c7b5dd0bf76774`; approved Stage 9.7 design preserved; application version remains `v1.1.0 Portfolio Release`; no payroll calculation, statutory, validation, i18n or privacy changes. Corrections detailed in [UI_UX_REDESIGN_V1.2.md](UI_UX_REDESIGN_V1.2.md) Section 6.
+
+| Check | Pre-fix reproduction | Final after corrections |
+|---|---|---|
+| Node.js (`node tests/run-node-tests.mjs`) | not separately run pre-fix | **488/488 passed** (19 suites, exit 0; `PR120-01–16`) |
+| Chrome Headless (`node tests/run-chrome-tests.mjs`) | **671/687** (`presentation-v1_2_ui.test.html` `12/16`; `PRUI-13`, `PRUI-14`, `PRUI-15`, `PRUI-16` failed) | **687/687 passed** (33 suites, exit 0; `PRUI-01–16`, local headless, Clipboard API simulated) |
+| Runner protocol (`node --test tests/runner-protocol.test.mjs`) | — | **9/9 passed** (exit 0) |
+| `git diff --check` | — | exit 0, no whitespace errors |
+| Dictionary parity | 474 keys/locale | **474 keys/locale** unchanged |
+
+### Added / updated regression coverage
+
+- **Node static tests `PR120-13–PR120-16`** (`tests/presentation-v1_2.test.js`, manifest expected `PR120-` 16):
+  - **PR120-13 (AUD120-01)** — `#error-summary` is outside `#final-payment-form`, inside `<main class="workspace">`, before `#final-summary`, retaining `role="alert"`, `aria-labelledby="error-summary-heading"`, `tabindex="-1"` and `#error-summary-list`.
+  - **PR120-14 (AUD120-03)** — `.kpi-summary-card` is the sole `aria-live="polite"` region in `.kpi-ribbon`, contains `#total-type`/`#gross-total`/`#calculation-status`; ribbon and other cards non-live; Payment Breakdown card no separate `aria-live`; `#warnings-card` still polite.
+  - **PR120-15 (AUD120-04)** — `styles.css` base `#worksheet-status` neutral colour plus `#worksheet-status.status-completed` / `.status-review` / `.status-error` semantic token rules present.
+  - **PR120-16 (AUD120-02)** — `app.js` defines `getHashTargetId()`, checks `validSectionIds.has(hashTargetId)`, reveals non-section target via `scrollIntoView({ block: "nearest" })`, and no longer unconditionally calls `showSection(getCurrentSection())` on `hashchange`; sidebar `href="#official-references"` preserved.
+  - **PR120-05 (AUD120-07)** — still asserts `v1.1.0 Portfolio Release` / `v1.1.0 作品集版本` and no `v1.2.0` in `index.html`; comment records deferred update required with a separately authorised v1.2.0 version bump.
+- **Browser integration tests `PRUI-13–PRUI-16`** (`tests/presentation-v1_2_ui.test.html`, manifest expected `PRUI-` 16):
+  - **PRUI-13 (AUD120-01)** — Reset to blank form → navigate Final Worksheet (`form.hidden === true`) → click global Calculate → error summary not inside form, non-zero visible rect within viewport, `hidden === false`, receives focus, blocking list populated, KPI `Calculation Blocked (Error)` / `—` / `Error`, Copy disabled, stays on Final Worksheet.
+  - **PRUI-14 (AUD120-02)** — Complete UAT001 and navigate `#salary`; focus sidebar shortcut (keyboard-focusable) and click → hash `#official-references`, target visible in viewport/panel, active nav/section remains `salary`, form not hidden, total/status/worksheet/Copy eligibility/`inputRevision`/salary input preserved, 9 links present; repeat from `#final-summary` preserves Final Worksheet and amount.
+  - **PRUI-15 (AUD120-03)** — KPI summary card `aria-live="polite"` sole live region in ribbon; `#total-type`/`#gross-total`/`#calculation-status` each have exactly one live ancestor (the summary card) and no individual `aria-live`; breakdown card non-live; warnings card polite. This is a DOM contract check only; screen-reader compatibility not claimed.
+  - **PRUI-16 (AUD120-04)** — Actual computed `getComputedStyle(#worksheet-status).color`: completed `rgb(16, 124, 16)`, review-required and stale `rgb(138, 81, 0)`, error `rgb(186, 26, 26)` with corresponding semantic classes.
+- **Extended `PRUI-10` (AUD120-05)** — 2 locales (`en-HK`, `zh-Hant-HK`) × 7 workspace sections × 6 widths (`1920/1440/1280/768/390/320`) = 84 combinations. For each: active/visible section and form visibility; root `scrollWidth`; ribbon card bounds; compact mobile ribbon height ≤300px and KPI text/font-size/fit/localized status; visible controls (`button`, nav links, inputs, selects, textareas, summaries) within viewport; on Final Worksheet table container `overflow-x: auto/scroll`, scroll-hint state matches actual `table.scrollWidth > container.clientWidth`, horizontal `scrollLeft` works when overflowing, and 390/320 mobile require overflow + visible hint. Existing six-width coverage retained.
+
+### Not executed / pending
+
+- AC120-14 Product Owner Manual UAT remains **Pending**; proposed UAT120-01–16 in [MANUAL_UAT.md](MANUAL_UAT.md) (including correction-specific UAT120-13–16) have **not** been executed by Product Owner.
+- Physical handheld device testing, screen-reader assistive-technology testing, independent Chrome execution and independent Hong Kong legal professional review remain outstanding and are not claimed.
+- No commit, push, merge, rebase, tag, deployment, dependency addition or version bump performed.
+
+## Stage 9.8.2.4.3 & Stage 9.8.5 — Mobile Concept A & Final Corrections (`feature/ui-ux-redesign`, 2026-12-18)
+
+Continued on uncommitted branch `feature/ui-ux-redesign` (HEAD `dee963bade2f80b22bbc63ac72c7b5dd0bf76774`). Product Owner has accepted both Desktop **Concept 3 — Enterprise Workbench** and Mobile **Concept A — Enterprise Drawer** UI/UX appearance; design scope is frozen. Application version remains `v1.1.0 Portfolio Release`; payroll formulas, statutory eligibility, validation, sample data and privacy architecture remain unchanged; `v1.3.0` intelligent payroll features remain deferred.
+
+### Targeted Automated Checks Executed (Stage 9.8.5)
+
+| Check | Result | Notes |
+|---|---|---|
+| `node tests/run-node-tests.mjs` | **488/488 passed** (19 suites, exit 0) | Includes `KI88-01–09` and `PR120-01–16`; `479` keys/locale (`474` baseline + `5` mobile keys, subject to verification) |
+| `node --test tests/runner-protocol.test.mjs` | **9/9 passed** (exit 0) | Runner protocol integrity |
+| `tests/mobile-concept-a-ui.test.html` (Chrome headless, timeout-safe `spawn`) | **9/9 passed** (`MOBUI-01–09`, 0 runtime errors) | Covers `MOB120-01–09` / `MAC120-01–09`, UAT001 `HK$37,600.00` (`6/6`), `MAUD120-01–03` |
+| `tests/presentation-v1_2_ui.test.html` (Chrome headless, timeout-safe `spawn`) | **16/16 passed** (`PRUI-01–16`, 0 runtime errors) | Includes strengthened `PRUI-14` for collapsed `<details>` shortcut reveal, repeated activation, and `MAUD120-03` mixed Back/Forward history on desktop |
+| `tests/acceptance-e2e.test.html` (Chrome headless, timeout-safe `spawn`) | **18/18 passed** (`AT01–18`, 0 runtime errors) | Core E2E navigation and UAT001 acceptance regression |
+| `git diff --check` | **exit 0** | No whitespace errors |
+
+### Mobile Concept A Suite (`tests/mobile-concept-a-ui.test.html`, manifest `MOBUI-` 9)
+
+- **MOBUI-01 (`MOB120-01`)** — Sticky mobile app bar, hamburger toggle, localized section context, primary Calculate button and mobile quick actions (`#payment-breakdown`, `#warnings-card`, `#official-references`).
+- **MOBUI-02 (`MOB120-02`)** — Drawer dialog/modal semantics, `inert` background lock, scroll lock, `Tab`/`Shift+Tab` focus trap, and dismissal via `Escape`, backdrop and close button with focus restore.
+- **MOBUI-03 (`MOB120-03`)** — All seven sections in drawer with real status indicators (`review` → `confirmed`), active highlight, auto-close, mobile section context and Back/Forward support.
+- **MOBUI-04 (`MOB120-04`)** — Drawer action forwarding with confirmations, `MutationObserver` disabled mirroring, and bilingual language switching preserving state across both switchers.
+- **MOBUI-05 (`MOB120-05`, `MAUD120-02/03`)** — Quick actions and drawer reference link reveal `#payment-breakdown`, `#warnings-card` and `#official-references` (including opening collapsed `<details>`, sticky header clearance, and repeated same-hash activation) without switching section or losing state; mixed history (`#salary` → `#official-references` → `#annual-leave` → Back → Forward) restores Salary Information + Official References and Annual Leave.
+- **MOBUI-06 (`MOB120-06`)** — Mobile summary states: blank, sample-loaded, completed UAT001 (`HK$37,600.00`, `6 of 6 sections confirmed`, no roll-up double counting), review subtotal, stale recalculation required, and blocked error.
+- **MOBUI-07 (`MOB120-07`, `MAUD120-04`)** — Single-column mobile forms (`16px` inputs, `44px` touch targets) and card-style worksheet without horizontal overflow at `320`/`390`/`768`. Screen-reader table semantics risk on the card-style worksheet is documented as `MAUD120-04`.
+- **MOBUI-08 (`MOB120-08`)** — Full EN / zh-Hant-HK mobile drawer/quick-action localization and visible-button focus restoration on error-state locale switch.
+- **MOBUI-09 (`MOB120-09`, `MAUD120-01`)** — `768` mobile vs `769`/`1440` desktop breakpoint boundaries (`at768` verifies actual open-drawer state without `|| true`), `320` drawer fit, and resizing from open drawer cleans up all drawer state.
+
+### Not Executed / Pending
+
+- Full Chrome regression suite (`node tests/run-chrome-tests.mjs`) was **not** re-executed in Stage 9.8.5 (reserved for Release Readiness Review).
+- Functional Manual UAT (`AC120-14` / `MAC120-10`, including mobile UAT items in [MANUAL_UAT.md](MANUAL_UAT.md)), physical handheld device testing, screen-reader testing (incl. `MAUD120-04`), and independent Hong Kong legal professional review remain **Pending**.

@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en-HK">
+<head>
+  <meta charset="UTF-8" />
+  <title>FinalPay HK — Stage 9.7 Presentation Regression Tests (PRUI-01–PRUI-12)</title>
+</head>
+<body>
+  <h1>Stage 9.7 Presentation Regression Tests (PRUI-01–PRUI-12)</h1>
+  <pre id="results">Running tests...</pre>
+  <iframe id="app" style="position: absolute; left: -9999px; width: 1280px; height: 900px; border: 0;"></iframe>
+
+  <script type="module">
+    import { enHK } from "../i18n/en-hk.js";
+    import { zhHantHK } from "../i18n/zh-hant-hk.js";
+    import { createTestSession } from "./test-utils.js";
+
+    const frame = document.getElementById("app");
+    const results = document.getElementById("results");
+
+    frame.addEventListener("load", async () => {
+      const doc = frame.contentDocument;
+      const win = frame.contentWindow;
+      const { test, finish } = createTestSession(results);
+
+      const tick = (ms = 25) => new Promise((resolve) => setTimeout(resolve, ms));
+      const byId = (id) => doc.getElementById(id);
+      const setVal = (id, value) => {
+        const el = byId(id);
+        el.value = value;
+        el.dispatchEvent(new win.Event("input", { bubbles: true }));
+        el.dispatchEvent(new win.Event("change", { bubbles: true }));
+      };
+      const interpolate = (template, params) =>
+        template.replace(/\{(\w+)\}/g, (_, key) => String(params[key] ?? ""));
+      const hkdAmount = (text) => {
+        const match = /HK\$([\d,]+(?:\.\d{2})?)/.exec(text);
+        return match ? Number(match[1].replace(/,/g, "")) : NaN;
+      };
+
+      win.confirm = () => true;
+
+      try {
+        // PRUI-01 — Blank state ribbon, ribbon placement and command bar relocation
+        {
+          byId("lang-en").click();
+          await tick();
+          const ribbon = doc.querySelector(".kpi-ribbon");
+          const form = byId("final-payment-form");
+          const layout = doc.querySelector(".app-layout");
+          const ribbonAboveLayout =
+            Boolean(ribbon) &&
+            Boolean(layout) &&
+            Boolean(ribbon.compareDocumentPosition(layout) & win.Node.DOCUMENT_POSITION_FOLLOWING);
+          const buttonsOutsideForm =
+            !form.contains(byId("calculate-payment")) &&
+            !form.contains(byId("load-sample-data")) &&
+            !form.contains(byId("reset-form"));
+          const buttonsEnabled =
+            byId("calculate-payment").disabled === false &&
+            byId("load-sample-data").disabled === false &&
+            byId("reset-form").disabled === false;
+          test(
+            "PRUI-01 - Blank state renders in KPI ribbon with command bar controls outside the form",
+            ribbonAboveLayout &&
+              buttonsOutsideForm &&
+              buttonsEnabled &&
+              ribbon.getBoundingClientRect().height > 0 &&
+              byId("total-type").textContent === "Not Calculated" &&
+              byId("gross-total").textContent === "—" &&
+              byId("calculation-status").textContent === "Awaiting Calculation" &&
+              byId("verification-progress").value === 0 &&
+              byId("progress-text").textContent === "0 of 6 sections confirmed" &&
+              byId("copy-summary").disabled === true,
+          );
+        }
+
+        // PRUI-02 — Sample-loaded state before calculate
+        {
+          byId("load-sample-data").click();
+          await tick();
+          const navLinks = ["#employment", "#salary", "#notice", "#annual-leave", "#other-payments", "#review"].map(
+            (href) => doc.querySelector(`.sidebar nav a[href="${href}"]`),
+          );
+          test(
+            "PRUI-02 - Sample-loaded state shows 6 of 6 confirmed without premature totals",
+            byId("sample-data-banner").hidden === false &&
+              byId("sample-data-banner").textContent.includes("Synthetic Sample Data (UAT001)") &&
+              Number(byId("verification-progress").value) === 6 &&
+              byId("progress-text").textContent === "6 of 6 sections confirmed" &&
+              navLinks.every((link) => link?.dataset.sectionStatus === "confirmed") &&
+              byId("total-type").textContent === "Not Calculated" &&
+              byId("gross-total").textContent === "—" &&
+              byId("copy-summary").disabled === true,
+          );
+        }
+
+        // PRUI-03 — UAT001 completed state and single-source totals
+        {
+          byId("calculate-payment").click();
+          await tick();
+          const annual = hkdAmount(byId("result-annual-leave").textContent);
+          const others = hkdAmount(byId("result-other-payments").textContent);
+          test(
+            "PRUI-03 - UAT001 completed state displays HK$37,600.00 via ribbon, breakdown and worksheet",
+            byId("total-type").textContent === "Gross Final Payment" &&
+              byId("total-type").classList.contains("status-completed") &&
+              byId("gross-total").textContent === "HK$37,600.00" &&
+              byId("calculation-status").textContent === "Completed" &&
+              byId("calculation-status").classList.contains("status-completed") &&
+              Number(byId("verification-progress").value) === 6 &&
+              byId("progress-text").textContent === "6 of 6 sections confirmed" &&
+              byId("result-outstanding-salary").textContent === "HK$1,000.00" &&
+              byId("result-prorated-salary").textContent === "HK$8,000.00" &&
+              byId("result-pilon").textContent === "HK$21,000.00" &&
+              byId("result-statutory-leave").textContent === "HK$3,450.00" &&
+              byId("result-contractual-leave").textContent === "HK$650.00" &&
+              annual === 4100 &&
+              others === 3500 &&
+              byId("worksheet-total").textContent === "HK$37,600.00" &&
+              byId("copy-summary").disabled === false &&
+              doc.querySelectorAll('[id="gross-total"]').length === 1 &&
+              doc.querySelectorAll('[id="total-type"]').length === 1,
+          );
+        }
+
+        // PRUI-04 — Roll-up visual distinction without altering data
+        {
+          const labelCells = [...doc.querySelectorAll(".payment-breakdown dt")];
+          const annualLabel = labelCells.find(
+            (dt) => dt.dataset.i18n === "summary.annualLeaveRollup",
+          );
+          const statutoryLabel = labelCells.find(
+            (dt) => dt.dataset.i18n === "summary.statutoryLeave",
+          );
+          const annualValue = byId("result-annual-leave");
+          const annualLabelStyle = win.getComputedStyle(annualLabel);
+          const annualValueStyle = win.getComputedStyle(annualValue);
+          const statutoryStyle = win.getComputedStyle(statutoryLabel);
+          test(
+            "PRUI-04 - Roll-up rows are visually distinguished from statutory/contractual components",
+            annualLabel.classList.contains("breakdown-rollup-label") &&
+              annualValue.classList.contains("breakdown-rollup-value") &&
+              !statutoryLabel.classList.contains("breakdown-rollup-label") &&
+              statutoryLabel.classList.contains("breakdown-component-label") &&
+              annualLabelStyle.backgroundColor === "rgb(242, 243, 251)" &&
+              statutoryStyle.backgroundColor !== "rgb(242, 243, 251)" &&
+              parseFloat(annualValueStyle.borderTopWidth) >= 2 &&
+              byId("result-statutory-leave").textContent === "HK$3,450.00" &&
+              byId("result-contractual-leave").textContent === "HK$650.00" &&
+              hkdAmount(annualValue.textContent) === 4100,
+          );
+        }
+
+        // PRUI-05 — Review-required subtotal state
+        {
+          setVal("severance-review", "yes");
+          byId("calculate-payment").click();
+          await tick();
+          test(
+            "PRUI-05 - Review-required state shows Calculated Subtotal with review styling",
+            byId("total-type").textContent === "Calculated Subtotal" &&
+              byId("total-type").classList.contains("status-review") &&
+              byId("calculation-status").textContent === "Review Required" &&
+              byId("calculation-status").classList.contains("status-review") &&
+              doc.querySelector('.sidebar nav a[href="#review"]').dataset.sectionStatus === "review" &&
+              !byId("total-type").classList.contains("status-completed"),
+          );
+        }
+
+        // PRUI-06 — Recalculation-required stale state suppresses stale amounts
+        {
+          setVal("monthly-basic-salary", "21000");
+          await tick();
+          test(
+            "PRUI-06 - Stale state clears ribbon amount, disables copy and marks recalculation",
+            byId("total-type").textContent === "Recalculation Required" &&
+              byId("total-type").classList.contains("status-review") &&
+              byId("calculation-status").textContent === "Recalculation Required" &&
+              byId("gross-total").textContent === "—" &&
+              byId("worksheet-total").textContent === "—" &&
+              byId("copy-summary").disabled === true,
+          );
+        }
+
+        // PRUI-07 — Error blocked state
+        {
+          byId("reset-form").click();
+          await tick();
+          byId("load-sample-data").click();
+          await tick();
+          setVal("employment-start", "2027-01-01");
+          byId("calculate-payment").click();
+          await tick();
+          test(
+            "PRUI-07 - Error state blocks total, focuses error summary and marks section error",
+            byId("error-summary").hidden === false &&
+              doc.activeElement === byId("error-summary") &&
+              byId("total-type").textContent === "Calculation Blocked (Error)" &&
+              byId("total-type").classList.contains("status-error") &&
+              byId("gross-total").textContent === "—" &&
+              byId("calculation-status").textContent === "Error" &&
+              byId("calculation-status").classList.contains("status-error") &&
+              byId("worksheet-total").textContent === "—" &&
+              byId("copy-summary").disabled === true &&
+              doc.querySelector('.sidebar nav a[href="#employment"]').dataset.sectionStatus === "error",
+          );
+        }
+
+        // PRUI-08 — Reset returns shell to blank state
+        {
+          byId("reset-form").click();
+          await tick();
+          test(
+            "PRUI-08 - Reset restores blank ribbon, progress, banner and copy eligibility",
+            byId("sample-data-banner").hidden === true &&
+              Number(byId("verification-progress").value) === 0 &&
+              byId("progress-text").textContent === "0 of 6 sections confirmed" &&
+              byId("total-type").textContent === "Not Calculated" &&
+              byId("gross-total").textContent === "—" &&
+              byId("calculation-status").textContent === "Awaiting Calculation" &&
+              byId("error-summary").hidden === true &&
+              byId("copy-summary").disabled === true,
+          );
+        }
+
+        // PRUI-09 — Bilingual ribbon, command bar and roll-up labels
+        {
+          byId("load-sample-data").click();
+          await tick();
+          byId("calculate-payment").click();
+          await tick();
+          byId("lang-zh").click();
+          await tick();
+          const zhKpiLabels = [...doc.querySelectorAll(".kpi-ribbon .kpi-label")].map(
+            (el) => el.textContent,
+          );
+          const zhOk =
+            doc.documentElement.lang === "zh-Hant-HK" &&
+            zhKpiLabels.includes(zhHantHK["summary.heading"]) &&
+            zhKpiLabels.includes(zhHantHK["progress.label"]) &&
+            byId("progress-text").textContent ===
+              interpolate(zhHantHK["progress.sectionsConfirmed"], { confirmed: 6, total: 6 }) &&
+            byId("total-type").textContent === zhHantHK["summary.grossFinalPayment"] &&
+            byId("gross-total").textContent === "HK$37,600.00" &&
+            byId("calculation-status").textContent === zhHantHK["status.completed"] &&
+            byId("calculate-payment").textContent === zhHantHK["action.calculateFinalPayment"] &&
+            byId("load-sample-data").textContent === zhHantHK["action.loadSampleData"] &&
+            byId("reset-form").textContent === zhHantHK["action.resetForm"] &&
+            doc.querySelector(".kpi-notice-info p").textContent === zhHantHK["notice.mpfScope"] &&
+            doc.querySelector(".kpi-notice-warning p").textContent === zhHantHK["warnings.disclaimer"] &&
+            doc.querySelector(".summary-panel .summary-card h2").textContent ===
+              zhHantHK["worksheet.paymentBreakdown"] &&
+            doc.querySelector('.breakdown-rollup-label[data-i18n="summary.annualLeaveRollup"]').textContent ===
+              zhHantHK["summary.annualLeaveRollup"];
+          byId("lang-en").click();
+          await tick();
+          const enOk =
+            doc.documentElement.lang === "en-HK" &&
+            byId("total-type").textContent === enHK["summary.grossFinalPayment"] &&
+            byId("calculation-status").textContent === enHK["status.completed"] &&
+            byId("progress-text").textContent ===
+              interpolate(enHK["progress.sectionsConfirmed"], { confirmed: 6, total: 6 }) &&
+            byId("gross-total").textContent === "HK$37,600.00";
+          test("PRUI-09 - English and Traditional Chinese ribbon and command bar stay synchronized", zhOk && enOk);
+        }
+
+        // PRUI-10 — Responsive layout across six viewport widths, all seven
+        // workspace sections and both locales (extended for AUD120-05)
+        {
+          const widths = [1920, 1440, 1280, 769, 768, 390, 320];
+          const sectionIds = [
+            "employment",
+            "salary",
+            "notice",
+            "annual-leave",
+            "other-payments",
+            "review",
+            "final-summary",
+          ];
+          const locales = [
+            { code: "en", button: "lang-en", status: enHK["status.completed"] },
+            { code: "zh", button: "lang-zh", status: zhHantHK["status.completed"] },
+          ];
+          const failures = [];
+          frame.style.width = "1280px";
+          await tick(40);
+
+          for (const locale of locales) {
+            byId(locale.button).click();
+            await tick(25);
+            for (const width of widths) {
+              frame.style.width = `${width}px`;
+              await tick(40);
+              const innerWidth = win.innerWidth;
+              win.dispatchEvent(new win.Event("resize"));
+              await tick(10);
+
+              for (const sectionId of sectionIds) {
+                doc.querySelector(`.sidebar nav a[href="#${sectionId}"]`).click();
+                await tick(8);
+                const prefix = `${locale.code}/${width}/${sectionId}`;
+
+                const isMobileWidth = width <= 768;
+                const visibleSections = [
+                  ...doc.querySelectorAll(".workspace .form-section"),
+                ].filter((section) => !section.hidden);
+                if (
+                  visibleSections.length !== 1 ||
+                  visibleSections[0].id !== sectionId
+                ) {
+                  failures.push(`${prefix}:activeSection`);
+                }
+                if (
+                  byId("final-payment-form").hidden !==
+                  (sectionId === "final-summary")
+                ) {
+                  failures.push(`${prefix}:formVisibility`);
+                }
+
+                const rootScrollWidth = doc.documentElement.scrollWidth;
+                if (rootScrollWidth > innerWidth + 1) {
+                  failures.push(`${prefix}:scrollWidth ${rootScrollWidth}>${innerWidth}`);
+                }
+
+                const ribbon = doc.querySelector(".kpi-ribbon");
+                const ribbonRect = ribbon.getBoundingClientRect();
+                if ((width === 390 || width === 320) && ribbonRect.height > 300) {
+                  failures.push(`${prefix}:ribbonHeight ${Math.round(ribbonRect.height)}`);
+                }
+                const ribbonCards = [...ribbon.querySelectorAll(".kpi-card")];
+                if (
+                  ribbonCards.some((card) => {
+                    const rect = card.getBoundingClientRect();
+                    return rect.width <= 0 || rect.left < -1 || rect.right > innerWidth + 1;
+                  })
+                ) {
+                  failures.push(`${prefix}:ribbonCardBounds`);
+                }
+
+                const grossEl = byId("gross-total");
+                const grossStyle = win.getComputedStyle(grossEl);
+                if (
+                  grossEl.textContent !== "HK$37,600.00" ||
+                  byId("calculation-status").textContent !== locale.status ||
+                  grossEl.getClientRects().length === 0 ||
+                  parseFloat(grossStyle.fontSize) < 18 ||
+                  grossEl.scrollWidth > grossEl.clientWidth + 1
+                ) {
+                  failures.push(`${prefix}:kpiReadability`);
+                }
+
+                const visibleControls = [
+                  ...doc.querySelectorAll(
+                    "button, .sidebar nav a, input, select, textarea, summary",
+                  ),
+                ].filter(
+                  (el) =>
+                    !el.closest("template") &&
+                    !el.closest("[inert]") &&
+                    el.getClientRects().length > 0 &&
+                    win.getComputedStyle(el).visibility !== "hidden",
+                );
+                const offscreen = visibleControls.filter((el) => {
+                  const rect = el.getBoundingClientRect();
+                  return rect.left < -1 || rect.right > innerWidth + 1;
+                });
+                if (offscreen.length > 0) {
+                  const sample = offscreen
+                    .slice(0, 4)
+                    .map((el) => {
+                      const rect = el.getBoundingClientRect();
+                      const style = win.getComputedStyle(el);
+                      return `${el.tagName}#${el.id || el.className}:${Math.round(rect.left)}-${Math.round(rect.right)}:${style.visibility}:${style.display}`;
+                    })
+                    .join(",");
+                  failures.push(`${prefix}:offscreen ${offscreen.length} [${sample}]`);
+                }
+
+                if (sectionId === "final-summary") {
+                  const container = doc.querySelector(".table-container");
+                  const table = doc.querySelector(".payment-worksheet");
+                  const hint = doc.querySelector(".table-scroll-hint");
+                  const containerStyle = win.getComputedStyle(container);
+                  const hasOverflow = table.scrollWidth > container.clientWidth + 1;
+                  const hintVisible = hint.classList.contains("is-visible");
+                  const isContainerScrollable =
+                    containerStyle.overflowX === "auto" ||
+                    containerStyle.overflowX === "scroll";
+                  if (!isContainerScrollable && !isMobileWidth) {
+                    failures.push(`${prefix}:tableContainerOverflowStyle`);
+                  }
+                  if (hintVisible !== hasOverflow) {
+                    failures.push(`${prefix}:scrollHintMismatch`);
+                  }
+                  if (hasOverflow && !isMobileWidth) {
+                    container.scrollLeft = 100;
+                    if (container.scrollLeft <= 0) {
+                      failures.push(`${prefix}:tableNotScrollable`);
+                    }
+                    container.scrollLeft = 0;
+                  }
+                  if (isMobileWidth) {
+                    const sheetDisplay = win.getComputedStyle(table).display;
+                    const theadDisplay = win.getComputedStyle(
+                      table.querySelector("thead"),
+                    ).display;
+                    const firstCellLabel = win.getComputedStyle(
+                      table.querySelector("#worksheet-items td:nth-child(2)"),
+                      "::before",
+                    ).content;
+                    if (
+                      hasOverflow ||
+                      hintVisible ||
+                      sheetDisplay !== "block" ||
+                      theadDisplay !== "none" ||
+                      containerStyle.overflowX !== "visible" ||
+                      !firstCellLabel ||
+                      firstCellLabel === "none"
+                    ) {
+                      failures.push(`${prefix}:mobileWorksheetCard`);
+                    }
+                  }
+                }
+              }
+            }
+          }
+
+          byId("lang-en").click();
+          await tick(25);
+          frame.style.width = "1280px";
+          await tick(40);
+          win.dispatchEvent(new win.Event("resize"));
+          await tick(10);
+          if (failures.length > 0) {
+            results.textContent += `\n[PRUI-10 failures] ${failures.slice(0, 12).join("; ")}`;
+            win.top.recordFinalPayTestError(
+              `PRUI-10 diagnostics: ${failures.slice(0, 12).join("; ")}`,
+            );
+          }
+          test(
+            "PRUI-10 - Responsive layout passes all seven sections in EN/zh at 1920/1440/1280/769/768/390/320",
+            failures.length === 0,
+          );
+        }
+
+        // PRUI-11 — Accessibility and privacy / network contracts
+        {
+          const ids = [...doc.querySelectorAll("[id]")].map((el) => el.id);
+          const duplicateIds = ids.filter((id, index) => ids.indexOf(id) !== index);
+          const brokenDescribedBy = [...doc.querySelectorAll("[aria-describedby]")].filter((el) =>
+            el.getAttribute("aria-describedby").trim().split(/\s+/).some((id) => !doc.getElementById(id)),
+          );
+          const unlabeled = [...doc.querySelectorAll("input, select, textarea")].filter(
+            (el) =>
+              !el.closest("template") &&
+              !(el.id && doc.querySelector(`label[for="${el.id}"]`)) &&
+              !el.closest("label") &&
+              !el.getAttribute("aria-label"),
+          );
+          const externalElements = doc.querySelectorAll(
+            'script[src^="http"], link[href^="http"], img[src^="http"], iframe',
+          );
+          const externalResources = win.performance
+            .getEntriesByType("resource")
+            .filter((entry) => !entry.name.startsWith(win.location.origin));
+          const ribbon = doc.querySelector(".kpi-ribbon");
+          const guidanceSummaries = [...doc.querySelectorAll(".hr-guidance summary")];
+          test(
+            "PRUI-11 - Accessible labels, error association, guidance disclosures and zero external requests",
+            duplicateIds.length === 0 &&
+              brokenDescribedBy.length === 0 &&
+              unlabeled.length === 0 &&
+              externalElements.length === 0 &&
+              externalResources.length === 0 &&
+              ribbon.getAttribute("aria-label") === enHK["summary.heading"] &&
+              byId("verification-progress").getAttribute("aria-labelledby") === "progress-label" &&
+              byId("error-summary").getAttribute("aria-labelledby") === "error-summary-heading" &&
+              guidanceSummaries.length === 5 &&
+              guidanceSummaries.every((summary) => summary.tabIndex >= 0),
+          );
+        }
+
+        // PRUI-12 — Displayed leaf components sum to the worksheet total without double counting roll-ups
+        {
+          const leafTotal =
+            hkdAmount(byId("result-outstanding-salary").textContent) +
+            hkdAmount(byId("result-prorated-salary").textContent) +
+            hkdAmount(byId("result-pilon").textContent) +
+            hkdAmount(byId("result-statutory-leave").textContent) +
+            hkdAmount(byId("result-contractual-leave").textContent) +
+            hkdAmount(byId("result-other-payments").textContent);
+          const annualRollup = hkdAmount(byId("result-annual-leave").textContent);
+          const total = hkdAmount(byId("worksheet-total").textContent);
+          test(
+            "PRUI-12 - Displayed leaf amounts reconcile to HK$37,600.00 and roll-ups are not double counted",
+            leafTotal === 37600 &&
+              annualRollup === 4100 &&
+              total === 37600 &&
+              total !== leafTotal + annualRollup,
+          );
+        }
+
+        // PRUI-13 — AUD120-01: blocking error summary on Final Worksheet
+        {
+          byId("lang-en").click();
+          await tick(25);
+          byId("reset-form").click();
+          await tick(25);
+          doc.querySelector('.sidebar nav a[href="#final-summary"]').click();
+          await tick(25);
+          const form = byId("final-payment-form");
+          const onFinalWorksheet =
+            !byId("final-summary").hidden &&
+            form.hidden === true &&
+            byId("error-summary").hidden === true;
+
+          byId("calculate-payment").click();
+          await tick(25);
+          const summary = byId("error-summary");
+          const rect = summary.getBoundingClientRect();
+          const style = win.getComputedStyle(summary);
+          const visibleAndOutsideHiddenForm =
+            !form.contains(summary) &&
+            summary.hidden === false &&
+            rect.width > 0 &&
+            rect.height > 0 &&
+            rect.top < win.innerHeight &&
+            rect.bottom > 0 &&
+            style.display !== "none" &&
+            style.visibility !== "hidden";
+          const blockingItems =
+            summary.querySelectorAll("#error-summary-list li").length > 0;
+          test(
+            "PRUI-13 - AUD120-01 Error summary is visible and focusable from Final Worksheet",
+            onFinalWorksheet &&
+              visibleAndOutsideHiddenForm &&
+              doc.activeElement === summary &&
+              blockingItems &&
+              byId("total-type").textContent === "Calculation Blocked (Error)" &&
+              byId("gross-total").textContent === "—" &&
+              byId("calculation-status").textContent === "Error" &&
+              byId("copy-summary").disabled === true &&
+              !byId("final-summary").hidden &&
+              form.hidden === true,
+          );
+        }
+
+        // PRUI-14 — AUD120-02: official reference shortcut navigation
+        {
+          byId("reset-form").click();
+          await tick(25);
+          byId("load-sample-data").click();
+          await tick(25);
+          byId("calculate-payment").click();
+          await tick(25);
+          doc.querySelector('.sidebar nav a[href="#salary"]').click();
+          await tick(25);
+
+          const stateBefore = {
+            totalType: byId("total-type").textContent,
+            gross: byId("gross-total").textContent,
+            status: byId("calculation-status").textContent,
+            worksheetTotal: byId("worksheet-total").textContent,
+            copyDisabled: byId("copy-summary").disabled,
+            revision: byId("final-payment-form").dataset.inputRevision,
+            salary: byId("monthly-basic-salary").value,
+          };
+
+          const shortcut = doc.querySelector('.sidebar-reference a[href="#official-references"]');
+          shortcut.focus();
+          const keyboardFocusable = doc.activeElement === shortcut;
+          if (!keyboardFocusable) {
+            win.top.recordFinalPayTestError(
+              `PRUI-14 focus diagnostics: active=${doc.activeElement?.id || doc.activeElement?.tagName}, sidebarInert=${doc.getElementById("workspace-sidebar").inert}, sidebarAriaHidden=${doc.getElementById("workspace-sidebar").getAttribute("aria-hidden")}, sidebarVisibility=${win.getComputedStyle(doc.getElementById("workspace-sidebar")).visibility}, shortcutDisplay=${win.getComputedStyle(shortcut).display}, shortcutVisibility=${win.getComputedStyle(shortcut).visibility}, innerWidth=${win.innerWidth}, mobileMatches=${win.matchMedia("(max-width: 768px)").matches}, bodyClass=${doc.body.className}`,
+            );
+          }
+          shortcut.click();
+          await tick(40);
+
+          const target = byId("official-references");
+          const details = target.querySelector("details");
+          const officialLinks = [...target.querySelectorAll(".official-links-list a")];
+          const targetRect = target.getBoundingClientRect();
+          const panelRect = doc.querySelector(".summary-panel").getBoundingClientRect();
+          const linksVisible =
+            officialLinks.length === 9 &&
+            officialLinks.every((link) => {
+              const rect = link.getBoundingClientRect();
+              return (
+                rect.width > 0 &&
+                rect.height > 0 &&
+                rect.bottom > 0 &&
+                rect.top < win.innerHeight
+              );
+            });
+          const targetRevealed =
+            win.location.hash === "#official-references" &&
+            details?.open === true &&
+            linksVisible &&
+            targetRect.width > 0 &&
+            targetRect.height > 0 &&
+            targetRect.bottom > 0 &&
+            targetRect.top < win.innerHeight &&
+            targetRect.bottom > panelRect.top &&
+            targetRect.top < panelRect.bottom;
+
+          const activeNavLinks = [...doc.querySelectorAll(".sidebar nav a.active")];
+          const activeSection = [...doc.querySelectorAll(".workspace .form-section")]
+            .filter((section) => !section.hidden)
+            .map((section) => section.id);
+          const activePreserved =
+            activeNavLinks.length === 1 &&
+            activeNavLinks[0].getAttribute("href") === "#salary" &&
+            activeNavLinks[0].getAttribute("aria-current") === "location" &&
+            activeSection.length === 1 &&
+            activeSection[0] === "salary" &&
+            byId("final-payment-form").hidden === false;
+
+          const statePreserved =
+            stateBefore.totalType === "Gross Final Payment" &&
+            stateBefore.gross === "HK$37,600.00" &&
+            byId("total-type").textContent === stateBefore.totalType &&
+            byId("gross-total").textContent === stateBefore.gross &&
+            byId("calculation-status").textContent === stateBefore.status &&
+            byId("worksheet-total").textContent === stateBefore.worksheetTotal &&
+            byId("copy-summary").disabled === stateBefore.copyDisabled &&
+            byId("final-payment-form").dataset.inputRevision === stateBefore.revision &&
+            byId("monthly-basic-salary").value === stateBefore.salary;
+
+          // MAUD120-02: repeated shortcut activation re-opens collapsed details on desktop
+          details.open = false;
+          doc.querySelector(".summary-panel").scrollTop = 0;
+          win.scrollTo(0, 0);
+          await tick(10);
+          shortcut.click();
+          await tick(40);
+          const repeatedTargetRect = target.getBoundingClientRect();
+          const repeatedOk =
+            win.location.hash === "#official-references" &&
+            details.open === true &&
+            officialLinks.every((link) => {
+              const rect = link.getBoundingClientRect();
+              return rect.width > 0 && rect.height > 0 && rect.top < win.innerHeight;
+            }) &&
+            repeatedTargetRect.top < win.innerHeight &&
+            doc.querySelector('.sidebar nav a.active')?.getAttribute("href") === "#salary";
+
+          // MAUD120-03: Mixed navigation history on desktop
+          // Salary -> Official References -> Annual Leave -> Back -> Forward
+          doc.querySelector('.sidebar nav a[href="#annual-leave"]').click();
+          await tick(25);
+          details.open = false;
+          win.history.back();
+          await tick(60);
+          const mixedBackOk =
+            win.location.hash === "#official-references" &&
+            !byId("salary").hidden &&
+            byId("annual-leave").hidden === true &&
+            doc.querySelector('.sidebar nav a[href="#salary"]').classList.contains("active") &&
+            details.open === true &&
+            byId("gross-total").textContent === stateBefore.gross &&
+            byId("final-payment-form").dataset.inputRevision === stateBefore.revision &&
+            byId("monthly-basic-salary").value === stateBefore.salary;
+          win.history.forward();
+          await tick(60);
+          const mixedForwardOk =
+            win.location.hash === "#annual-leave" &&
+            !byId("annual-leave").hidden &&
+            doc.querySelector('.sidebar nav a[href="#annual-leave"]').classList.contains("active") &&
+            byId("gross-total").textContent === stateBefore.gross &&
+            byId("final-payment-form").dataset.inputRevision === stateBefore.revision;
+
+          // Also verify the shortcut from Final Worksheet preserves that section.
+          doc.querySelector('.sidebar nav a[href="#final-summary"]').click();
+          await tick(25);
+          shortcut.click();
+          await tick(40);
+          const finalPreserved =
+            !byId("final-summary").hidden &&
+            byId("final-payment-form").hidden === true &&
+            doc.querySelector('.sidebar nav a[href="#final-summary"]').classList.contains("active") &&
+            byId("gross-total").textContent === stateBefore.gross &&
+            details.open === true &&
+            target.getBoundingClientRect().top < win.innerHeight;
+
+          const prui14Passed =
+            keyboardFocusable &&
+            targetRevealed &&
+            activePreserved &&
+            statePreserved &&
+            repeatedOk &&
+            mixedBackOk &&
+            mixedForwardOk &&
+            finalPreserved &&
+            officialLinks.length === 9;
+          if (!prui14Passed) {
+            win.top.recordFinalPayTestError(
+              `PRUI-14 diagnostics: ${JSON.stringify({
+                keyboardFocusable,
+                targetRevealed,
+                activePreserved,
+                statePreserved,
+                repeatedOk,
+                mixedBackOk,
+                mixedForwardOk,
+                finalPreserved,
+                officialLinks: officialLinks.length,
+                detailsOpen: details?.open,
+                hash: win.location.hash,
+                targetRect: {
+                  top: targetRect.top,
+                  bottom: targetRect.bottom,
+                  width: targetRect.width,
+                  height: targetRect.height,
+                },
+                panelTop: panelRect.top,
+                panelBottom: panelRect.bottom,
+              })}`,
+            );
+          }
+          test(
+            "PRUI-14 - AUD120-02 Official reference shortcut reveals target without switching section or losing state",
+            prui14Passed,
+          );
+        }
+
+        // PRUI-15 — AUD120-03: KPI summary polite live-region contract
+        {
+          const ribbon = doc.querySelector(".kpi-ribbon");
+          const summaryCard = ribbon.querySelector(".kpi-summary-card");
+          const dynamicElements = [
+            byId("total-type"),
+            byId("gross-total"),
+            byId("calculation-status"),
+          ];
+          const liveAncestors = dynamicElements.map((el) => {
+            const ancestors = [];
+            let node = el.parentElement;
+            while (node) {
+              if (node.hasAttribute("aria-live")) ancestors.push(node);
+              node = node.parentElement;
+            }
+            return ancestors;
+          });
+          const otherCardsNotLive = [...ribbon.children]
+            .filter((card) => card !== summaryCard)
+            .every(
+              (card) =>
+                !card.hasAttribute("aria-live") &&
+                card.querySelector("[aria-live]") === null,
+            );
+          const breakdownCard = doc.querySelector(".summary-panel > .summary-card");
+          const warningsCard = byId("warnings-card");
+          test(
+            "PRUI-15 - AUD120-03 Payment summary is the sole polite live region in the KPI ribbon",
+            ribbon.getAttribute("aria-live") === null &&
+              summaryCard.getAttribute("aria-live") === "polite" &&
+              ribbon.querySelectorAll("[aria-live]").length === 1 &&
+              otherCardsNotLive &&
+              breakdownCard.getAttribute("aria-live") === null &&
+              warningsCard.getAttribute("aria-live") === "polite" &&
+              dynamicElements.every((el, index) => {
+                const ancestors = liveAncestors[index];
+                return (
+                  !el.hasAttribute("aria-live") &&
+                  ancestors.length === 1 &&
+                  ancestors[0] === summaryCard
+                );
+              }),
+          );
+        }
+
+        // PRUI-16 — AUD120-04: worksheet status semantic computed colours
+        {
+          byId("lang-en").click();
+          await tick(25);
+          byId("reset-form").click();
+          await tick(25);
+          byId("load-sample-data").click();
+          await tick(25);
+          byId("calculate-payment").click();
+          await tick(25);
+          const ws = byId("worksheet-status");
+          const successColor = "rgb(16, 124, 16)";
+          const warningColor = "rgb(138, 81, 0)";
+          const errorColor = "rgb(186, 26, 26)";
+          const completedOk =
+            ws.classList.contains("status-completed") &&
+            win.getComputedStyle(ws).color === successColor;
+
+          setVal("severance-review", "yes");
+          byId("calculate-payment").click();
+          await tick(25);
+          const reviewOk =
+            ws.classList.contains("status-review") &&
+            win.getComputedStyle(ws).color === warningColor;
+
+          setVal("monthly-basic-salary", "21000");
+          await tick(25);
+          const staleOk =
+            ws.textContent === "Recalculation Required" &&
+            ws.classList.contains("status-review") &&
+            win.getComputedStyle(ws).color === warningColor;
+
+          byId("reset-form").click();
+          await tick(25);
+          byId("load-sample-data").click();
+          await tick(25);
+          setVal("employment-start", "2027-01-01");
+          byId("calculate-payment").click();
+          await tick(25);
+          const errorOk =
+            ws.classList.contains("status-error") &&
+            win.getComputedStyle(ws).color === errorColor;
+
+          test(
+            "PRUI-16 - AUD120-04 Worksheet status uses semantic completed/review/error computed colours",
+            completedOk && reviewOk && staleOk && errorOk,
+          );
+        }
+      } catch (error) {
+        win.top.recordFinalPayTestError(`Unhandled test error: ${String(error?.stack || error)}`);
+      } finally {
+        finish();
+      }
+    });
+
+    frame.src = "../index.html";
+  </script>
+</body>
+</html>

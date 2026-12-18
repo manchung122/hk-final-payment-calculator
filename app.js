@@ -16,6 +16,7 @@ import {
   syncFormControls,
 } from "./ui/form-controls.js";
 import { readFormData } from "./ui/input-reader.js";
+import { initializeMobileNavigation } from "./ui/mobile-navigation.js";
 import {
   clearOtherPayments,
   initializeOtherPayments,
@@ -60,9 +61,11 @@ const copySummaryButton = document.getElementById("copy-summary");
 
 const sampleDataBanner = document.getElementById("sample-data-banner");
 
-const versionLabel = "v1.1.0 Portfolio Release";
+const versionLabel = "v1.2.0 Portfolio Release";
 
 const defaultSection = "employment";
+
+let activeSectionId = defaultSection;
 
 const validSectionIds = new Set(workspaceSections.map((section) => section.id));
 
@@ -73,7 +76,7 @@ const reviewSelectIdSet = new Set(ALL_REVIEW_SELECT_IDS);
 // ========================================
 
 function showSection(sectionId) {
-  const activeSectionId = validSectionIds.has(sectionId)
+  activeSectionId = validSectionIds.has(sectionId)
     ? sectionId
     : defaultSection;
 
@@ -86,14 +89,27 @@ function showSection(sectionId) {
   updateNavigation(activeSectionId);
 }
 
+function updateMobileSectionContext(sectionId) {
+  const context = document.getElementById("mobile-section-context");
+  if (!context) {
+    return;
+  }
+  const activeLink = navigationLinks.find(
+    (link) => link.hash === `#${sectionId}`,
+  );
+  if (activeLink) {
+    context.textContent = activeLink.textContent.trim();
+  }
+}
+
 // ========================================
 // Update Sidebar Active State
 // ========================================
 
-function updateNavigation(activeSectionId) {
+function updateNavigation(sectionId) {
   navigationLinks.forEach((link) => {
-    const sectionId = link.hash.slice(1);
-    const isActive = sectionId === activeSectionId;
+    const sectionIdFromLink = link.hash.slice(1);
+    const isActive = sectionIdFromLink === sectionId;
 
     link.classList.toggle("active", isActive);
 
@@ -103,14 +119,94 @@ function updateNavigation(activeSectionId) {
       link.removeAttribute("aria-current");
     }
   });
+
+  updateMobileSectionContext(sectionId);
 }
 
 // ========================================
 // Read Navigation State
 // ========================================
 
+function decodeFragmentId(rawFragment) {
+  if (!rawFragment) {
+    return "";
+  }
+  try {
+    return decodeURIComponent(rawFragment);
+  } catch {
+    return rawFragment;
+  }
+}
+
+function getHashTargetId() {
+  return decodeFragmentId(window.location.hash.slice(1));
+}
+
 function getCurrentSection() {
-  return window.location.hash.slice(1) || defaultSection;
+  const hashTargetId = getHashTargetId();
+  return validSectionIds.has(hashTargetId) ? hashTargetId : defaultSection;
+}
+
+function replaceHistorySection(sectionId) {
+  if (typeof window.history?.replaceState !== "function") {
+    return;
+  }
+  try {
+    const currentState =
+      window.history.state && typeof window.history.state === "object"
+        ? window.history.state
+        : {};
+    if (currentState.sectionId === sectionId) {
+      return;
+    }
+    window.history.replaceState({ ...currentState, sectionId }, "");
+  } catch {
+    // Ignore history state restrictions in sandboxed environments.
+  }
+}
+
+function revealShortcutTarget(hashTargetId) {
+  const target = document.getElementById(hashTargetId);
+  if (!target) {
+    return;
+  }
+
+  target.querySelectorAll("details").forEach((details) => {
+    details.open = true;
+  });
+
+  const scrollTargetIntoView = () => {
+    target.scrollIntoView({ block: "nearest" });
+
+    const header = document.querySelector(".app-header");
+    const isStickyHeader =
+      header && window.getComputedStyle(header).position === "sticky";
+    if (isStickyHeader) {
+      const headerRect = header.getBoundingClientRect();
+      const targetRect = target.getBoundingClientRect();
+      const minTop = headerRect.bottom + 8;
+      if (targetRect.top < minTop) {
+        window.scrollBy(0, targetRect.top - minTop);
+      }
+      return;
+    }
+
+    const targetRect = target.getBoundingClientRect();
+    if (targetRect.bottom > window.innerHeight) {
+      const overflowBottom = targetRect.bottom - window.innerHeight + 16;
+      const maxTopShift = Math.max(0, targetRect.top - 16);
+      const delta = Math.min(overflowBottom, maxTopShift);
+      if (delta > 0) {
+        window.scrollBy(0, delta);
+      }
+    }
+  };
+
+  if (document.body.classList.contains("mobile-drawer-open")) {
+    window.setTimeout(scrollTargetIntoView, 0);
+  } else {
+    scrollTargetIntoView();
+  }
 }
 
 // ========================================
@@ -142,6 +238,7 @@ function syncSampleDataBanner() {
 }
 
 function refreshDynamicPresentationForLocale() {
+  updateMobileSectionContext(activeSectionId);
   clearObsoleteCopyNotice();
   syncSampleDataBanner();
   refreshVerificationLocalization();
@@ -163,9 +260,14 @@ function refreshDynamicPresentationForLocale() {
         // Q892-01: After a locale switch, focus must follow the active language
         // switcher, not remain trapped on the error summary. Do not recalculate,
         // steal focus from the switcher, touch revision, or publish copy state.
-        const activeButton = document.querySelector(
-          '.language-switcher [data-locale][aria-pressed="true"]',
-        );
+        const activeButtons = [
+          ...document.querySelectorAll(
+            '.language-switcher [data-locale][aria-pressed="true"]',
+          ),
+        ];
+        const activeButton =
+          activeButtons.find((button) => button.getClientRects().length > 0) ??
+          activeButtons[0];
         if (activeButton) {
           activeButton.focus();
         }
@@ -409,7 +511,12 @@ function initializeApp() {
     onLocaleChange: refreshDynamicPresentationForLocale,
   });
 
+  const initialHashTargetId = getHashTargetId();
   showSection(getCurrentSection());
+  if (initialHashTargetId && !validSectionIds.has(initialHashTargetId)) {
+    replaceHistorySection(activeSectionId);
+    revealShortcutTarget(initialHashTargetId);
+  }
 
   initializeFormControls();
   initializeOtherPayments();
@@ -468,12 +575,46 @@ function initializeApp() {
   copySummaryButton.addEventListener("click", handleCopySummary);
   clearCopyFeedback();
 
+  initializeMobileNavigation();
   refreshWorksheetScrollHint();
+
+  document.querySelectorAll('a[href^="#"]').forEach((link) => {
+    const hashTargetId = decodeFragmentId(link.hash.slice(1));
+    if (!hashTargetId || validSectionIds.has(hashTargetId)) {
+      return;
+    }
+    link.addEventListener("click", () => {
+      if (getHashTargetId() === hashTargetId) {
+        window.setTimeout(() => revealShortcutTarget(hashTargetId), 0);
+      }
+    });
+  });
 
   window.addEventListener("resize", refreshWorksheetScrollHint);
   window.addEventListener("hashchange", () => {
-    showSection(getCurrentSection());
-    window.scrollTo(0, 0);
+    const hashTargetId = getHashTargetId();
+    if (validSectionIds.has(hashTargetId)) {
+      showSection(hashTargetId);
+      window.scrollTo(0, 0);
+    } else if (!hashTargetId) {
+      showSection(defaultSection);
+      window.scrollTo(0, 0);
+    } else {
+      const historySectionId = window.history.state?.sectionId;
+      if (
+        typeof historySectionId === "string" &&
+        validSectionIds.has(historySectionId)
+      ) {
+        if (historySectionId !== activeSectionId) {
+          showSection(historySectionId);
+        }
+      } else {
+        replaceHistorySection(activeSectionId);
+      }
+      // Non-section fragments (e.g. the sidebar #official-references shortcut)
+      // reveal their target without switching the active workspace section.
+      revealShortcutTarget(hashTargetId);
+    }
     refreshWorksheetScrollHint();
   });
 

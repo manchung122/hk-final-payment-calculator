@@ -28,6 +28,7 @@ const sharedSuites = [
 const nodeOnlySuites = [
   ["i18n-key-integrity", ids("KI88-", 9)],
   ["ux89-regressions", ids("UX89-", 11)],
+  ["presentation-v1_2", ids("PR120-", 16)],
 ];
 
 const formControlIds = ["full", "partial"].flatMap(period =>
@@ -64,4 +65,6 @@ export const browserSuites = [
   { file: "tests/i18n-locale-detection.test.html?case=zh", acceptLang: "zh-HK", expectedIds: ["LD02"] },
   { file: "tests/i18n-locale-detection.test.html?case=unsupported", acceptLang: "fr-FR,ja-JP", expectedIds: ["LD03"] },
   { file: "tests/form-controls.debug.html", expectedIds: formControlIds },
+  { file: "tests/presentation-v1_2_ui.test.html", expectedIds: ids("PRUI-", 16) },
+  { file: "tests/mobile-concept-a-ui.test.html", expectedIds: ids("MOBUI-", 9) },
 ];

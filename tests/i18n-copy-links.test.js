@@ -99,7 +99,7 @@ function makeUat001() {
       outExplicitEn.ok === true &&
       outDefault.locale === "en-HK" &&
       outDefault.text === outExplicitEn.text &&
-      outDefault.text.includes("FinalPay HK — Final Payment Summary (v1.1.0 Portfolio Release)") &&
+      outDefault.text.includes("FinalPay HK — Final Payment Summary (v1.2.0 Portfolio Release)") &&
       outDefault.text.includes("Gross Final Payment: HK$37,600.00 (before applicable deductions)"),
   );
 }
@@ -114,7 +114,7 @@ function makeUat001() {
     "CL87-02 - Complete Traditional Chinese summary localizes headings, status, total, guidance, W005 and disclaimers",
     out.ok === true &&
       out.locale === "zh-Hant-HK" &&
-      out.text.includes("FinalPay HK — 離職薪酬摘要（v1.1.0 Portfolio Release）") &&
+      out.text.includes("FinalPay HK — 離職薪酬摘要（v1.2.0 Portfolio Release）") &&
       out.text.includes("僱傭摘要") &&
       out.text.includes("- 離職原因：僱主終止僱傭合約") &&
       out.text.includes("- 試用期狀態：非試用期內") &&

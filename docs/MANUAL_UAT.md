@@ -239,3 +239,42 @@ The following items were executed manually by the Product Owner and reported as 
 - **Independent Chrome execution**: Remains unavailable in this Kilo environment.
 - **Independent Hong Kong legal professional review**: Remains pending.
 - **Production Positioning**: Educational and portfolio demonstration only; not a production payroll system.
+
+---
+
+## 10. Stage 9.7 / 9.8.1.1 Manual UAT — UI/UX Redesign v1.2.0 (`feature/ui-ux-redesign`, Pending)
+
+- **Branch & Scope**: `feature/ui-ux-redesign` (uncommitted Desktop Concept 3 + Stage 9.8.1.1 + Stage 9.8.2.4.3 Mobile Concept A + Stage 9.8.5 final corrections based on `dee963bade2f80b22bbc63ac72c7b5dd0bf76774`; version label remains `v1.1.0 Portfolio Release`; desktop and mobile UI/UX visual appearance accepted by Product Owner and design scope frozen; no payroll calculation/validation logic changes)
+- **Status**: **Pending — functional Manual UAT has not been executed or accepted by Product Owner.** Automated/headless results are recorded separately in [TEST_CASES.md](TEST_CASES.md); they do not substitute for the manual checks below.
+- **Data Policy**: Synthetic fictional data only (`F021 UAT001` and synthetic error/review inputs); no live employee data.
+
+### 10.1 Proposed Product Owner Manual Checklist (All Pending)
+
+| Test ID | Verification Item | Expected Observation | Status |
+|---|---|---|---|
+| **UAT120-01** | Visual direction & command bar | Fluent light enterprise workbench; command bar shows FinalPay HK + Calculate/Sample/Reset + language switcher + `v1.1.0 Portfolio Release` in both locales | Pending |
+| **UAT120-02** | Blank state | KPI ribbon shows Not Calculated / `—` / Awaiting Calculation, 0 of 6, W005 info and Gross reference warning; breakdown Pending; Copy disabled | Pending |
+| **UAT120-03** | Sample-loaded state | Banner visible; progress 6 of 6; KPI total remains `—` until Calculate; Copy disabled; no UAT001 total shown prematurely | Pending |
+| **UAT120-04** | Completed state (EN) | `Gross Final Payment` + `HK$37,600.00` + `Completed`; breakdown/worksheet/reconciliation consistent; Copy enabled | Pending |
+| **UAT120-05** | Completed state (zh-Hant-HK) | All ribbon/actions/notices/breakdown/worksheet labels Chinese; same HK$ figures; no clipped text in worksheet status/amounts | Pending |
+| **UAT120-06** | Gross vs Subtotal vs Blocked | Review Required shows `Calculated Subtotal` + warning styling; blocked error shows `Calculation Blocked (Error)` + `—` + Error and focused summary; no misleading total | Pending |
+| **UAT120-07** | Stale & Reset | Editing after Calculate clears amounts to `—` (`Recalculation Required`), disables Copy; Reset returns to blank and preserves active locale | Pending |
+| **UAT120-08** | Roll-up distinction | Annual Leave (Roll-up) and Other Payments (Roll-up) visually distinct from statutory/contractual components; values unchanged and not double counted | Pending |
+| **UAT120-09** | Responsive Desktop/Tablet | At 1920/1440/1280/768 no horizontal page overflow, all controls visible, sidebar/workspace/summary readable | Pending |
+| **UAT120-10** | Responsive Mobile 390/320 | Compact 2×2 KPI ribbon readable; single-column forms; worksheet scroll hint/table region works; all buttons reachable without page overflow | Pending |
+| **UAT120-11** | Language switch & preserved state | EN↔ZH updates all static/dynamic text and ARIA labels without recalculating, losing inputs/expanded details or changing result/copy eligibility; keyboard focus visible | Pending |
+| **UAT120-12** | Official links & guidance | All nine official links open correctly from `#official-references`; calculation details and HR guidance disclosures expand/collapse; zero external resources loaded on page open | Pending |
+| **UAT120-13** | Error summary from Final Worksheet (AUD120-01) | On Final Worksheet with invalid/incomplete inputs, clicking Calculate shows `Calculation Blocked (Error)` summary visibly above worksheet and moves focus to it; no misleading total | Pending |
+| **UAT120-14** | Official guidance shortcut (AUD120-02) | From another section (e.g. Salary) with calculated result, clicking sidebar Official Guidance link scrolls to/reveals `#official-references` while staying on same section with inputs/result/revision unchanged; keyboard activation works | Pending |
+| **UAT120-15** | KPI polite live region & worksheet colours (AUD120-03/04) | Manual screen-reader walkthrough of KPI Payment Summary announcements (no duplicate summary announcements) and visual check of worksheet status colour for Completed/Review/Stale/Error | Pending |
+| **UAT120-16** | Independent review fixes regression check | Re-check all seven pages EN/zh at 1920/1440/1280/768/390/320 after Stage 9.8.1.1 corrections; no overflow, all controls reachable, worksheet scroll works | Pending |
+| **UAT120-17** | Mobile Concept A drawer & quick actions (`MOB120-01–09`, `MAC120-01–09`) | On `≤768px` (`390`/`320`), hamburger opens accessible drawer with 7 sections/statuses, Load Sample/Reset/EN↔zh, quick actions and drawer Official Reference link reveal targets (opening collapsed details) with sticky header clearance | Pending |
+| **UAT120-18** | Collapsed shortcut & mixed navigation history (`MAUD120-02/03`) | From Salary, activate `#official-references` (also repeat click), navigate to Annual Leave, press Back → Salary + expanded Official References restored; Forward → Annual Leave restored; inputs and UAT001 `HK$37,600.00` preserved | Pending |
+
+### 10.2 Physical Device & Assistive Technology Status
+
+- Physical iOS/Android handheld testing of the redesigned desktop/mobile layout: **Pending**.
+- Screen-reader (VoiceOver/NVDA) walkthrough of ribbon, drawer, navigation, card-style mobile worksheet (`MAUD120-04` semantics risk), live region and error summary: **Pending**; no screen-reader compatibility is claimed.
+- AC120-14 / MAC120-10 Product Owner functional Manual UAT: **Pending** — none of UAT120-01–18 has been executed or accepted by Product Owner (only desktop and mobile UI/UX visual appearance has been accepted).
+- Independent Hong Kong legal professional review: **Pending** (unchanged).
+- For reference only (automated/headless, Stage 9.8.5 targeted execution): Node `488/488` (19 suites), Runner Protocol `9/9`, Chrome Headless targeted runs (`mobile-concept-a-ui` `9/9`, `presentation-v1_2_ui` `16/16`, `acceptance-e2e` `18/18`), `git diff --check` exit 0; full Chrome suite (`run-chrome-tests.mjs`) reserved for Release Readiness Review.

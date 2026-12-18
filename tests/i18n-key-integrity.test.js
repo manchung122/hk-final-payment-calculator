@@ -44,7 +44,7 @@ const productionScan = scanTranslationKeys({
   );
 }
 
-// KI88-02 — Dictionaries remain at 474 keys per locale with full key and placeholder parity
+// KI88-02 — Dictionaries remain at 479 keys per locale with full key and placeholder parity (Stage 9.8.2.4.3 adds 5 mobile navigation keys)
 {
   const enKeys = Object.keys(enHK).sort();
   const zhKeys = Object.keys(zhHantHK).sort();
@@ -57,9 +57,9 @@ const productionScan = scanTranslationKeys({
   );
 
   session.test(
-    "KI88-02 - Both dictionaries retain 474 keys with full key and interpolation placeholder parity",
-    enKeys.length === 474 &&
-      zhKeys.length === 474 &&
+    "KI88-02 - Both dictionaries retain 479 keys with full key and interpolation placeholder parity",
+    enKeys.length === 479 &&
+      zhKeys.length === 479 &&
       onlyEn.length === 0 &&
       onlyZh.length === 0 &&
       placeholderMismatches.length === 0,

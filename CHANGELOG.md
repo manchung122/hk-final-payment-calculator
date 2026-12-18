@@ -2,6 +2,56 @@
 
 All notable changes to FinalPay HK are documented in this file. Versions below `v1.0.0` are development milestones and not production payroll releases.
 
+## [v1.2.0] - 2026-12-18 (Stage 9.9.1 Release Preparation on `feature/ui-ux-redesign`)
+
+### Added
+- **Mobile Concept A — Enterprise Drawer (`MOB120-01–09`, `≤768px`)** implemented in `ui/mobile-navigation.js`, `index.html`, `styles.css`, `app.js`, `ui/result-renderer.js`, and `i18n/` (`en-hk.js`, `zh-hant-hk.js` — 479 keys per locale, +5 mobile keys, subject to verification): sticky mobile app bar with hamburger toggle, section context, Calculate button, mobile quick actions, accessible `inert` slide-out drawer with 7 sections/statuses, forwarded sample/reset actions, bilingual switcher, single-column `16px`/`44px` forms, and card-style `.payment-worksheet` with `data-label` attributes (`tests/mobile-concept-a-ui.test.html` `MOBUI-01–09`).
+- **Stage 9.8.5 Final Corrections (`MAUD120-01–04`) & Design Scope Freeze**:
+  - Product Owner accepted Desktop Concept 3 and Mobile Concept A UI/UX appearance; design scope frozen; `v1.3.0` intelligent payroll features remain deferred.
+  - `MAUD120-01`: removed invalid `|| true` in `MOBUI-09` `at768` check and replaced with real motion-completed open-drawer DOM/ARIA/inert/bounds assertions.
+  - `MAUD120-02`: added `revealShortcutTarget()` and repeated non-section click handling in `app.js` plus `68px` mobile scroll offset in `styles.css` so `#official-references` `<details>` opens on shortcut activation (including repeated clicks), clears the sticky header on mobile, reveals expanded content on desktop, and closes the drawer cleanly.
+  - `MAUD120-03`: added `replaceHistorySection()` in `app.js` scoped strictly to non-section fragment entries so mixed Back/Forward history (`#salary` → `#official-references` → `#annual-leave` → Back → Forward) restores the originating workspace section and revealed shortcut target without hitting browser `replaceState` rate limits.
+  - `MAUD120-04`: documented the screen-reader table semantics limitation of the mobile card-style `.payment-worksheet` (`display: block`/`grid` with `thead` hidden and `td::before` labels) without refactoring or claiming screen-reader compatibility.
+- **Concept 3 Fluent Enterprise Workbench presentation** implemented in native HTML/CSS on branch `feature/ui-ux-redesign` (base `dee963bade2f80b22bbc63ac72c7b5dd0bf76774`), using approved light palette tokens, 28/20/16/14/12px typography, tabular numerals, 4/8/12/16/24/32px spacing, 4/6/8/12px radii, restrained borders/shadows, short transitions and reduced-motion support. No external CDN/fonts/icons; system font stacks and one inline SVG brand mark; no dark mode.
+- **Stage 9.8.1.1 independent-review corrections (AUD120-01–AUD120-07)**:
+  - `AUD120-01`: relocated `#error-summary` outside `#final-payment-form` (inside `.workspace`, before `#final-summary`) so blocking errors are visible and focusable when Calculate is clicked from Final Worksheet; existing ID/ARIA/field associations preserved.
+  - `AUD120-02`: guarded `app.js` hash navigation so `#official-references` reveals the official reference section without switching the active workspace section, changing calculation state, clearing inputs or changing `inputRevision`; valid workspace hash navigation unchanged.
+  - `AUD120-03`: restored `aria-live="polite"` on `.kpi-summary-card` only; removed duplicate `aria-live` from Payment Breakdown card; ribbon and other cards remain non-live; `#warnings-card` unchanged. DOM check only; screen-reader testing not claimed.
+  - `AUD120-04`: added `#worksheet-status.status-completed` / `.status-review` / `.status-error` rules so semantic colours override the neutral base ID colour.
+  - `AUD120-05`: extended `PRUI-10` to all seven workspace sections in English and Traditional Chinese across all six widths (1920/1440/1280/768/390/320), checking overflow, visible controls, KPI readability and worksheet scroll/hint.
+  - `AUD120-06`: restored original Stage 9.5 AC120-01–14 criteria; AC120-14 Product Owner Manual UAT remains **Pending**; related docs aligned.
+  - `AUD120-07`: retained `v1.1.0` version label and `PR120-05` assertions; documented deferred update during separately authorised v1.2.0 version bump.
+- **Global Command Bar**: existing `#calculate-payment`, `#load-sample-data`, `#reset-form`, `#language-switcher` and `.version` (`v1.1.0 Portfolio Release`) retained in the header (actions moved from form footer).
+- **Top-KPI & Compliance Status Ribbon**: Payment Summary (`#total-type`, `#gross-total`, `#calculation-status`), Verification Progress (`#progress-label`, `#verification-progress`, `#progress-text`), MPF W005 notice and Gross reference notice, bound solely to existing authoritative renderer/verification state; no hard-coded UAT001 figures.
+- **Responsive three-column workbench** with compact 2×2 mobile KPI ribbon (≤480px density reductions) and breakpoints at 1280/1080/820/760/480px.
+- **New test suites**: `tests/presentation-v1_2.test.js` (`PR120-01–16`, Node-only) and `tests/presentation-v1_2_ui.test.html` (`PRUI-01–16`, browser), registered in `tests/test-manifest.mjs`.
+- **New documentation**: `docs/UI_UX_REDESIGN_V1.2.md` (design specification, UX120-01–10 disposition, AUD120-01–07 corrections, restored Stage 9.5 AC120-01–14 status with AC120-14 Pending).
+
+### Changed
+- **`index.html`**: shell/ribbon/sidebar/summary panel markup restructured; existing IDs, classes, data attributes, ARIA associations, conditional/disabled states, five HR guidance disclosures, seven calculation detail blocks, worksheet/table/copy controls, all nine official links and form inputs preserved. Payment Breakdown card heading uses existing `worksheet.paymentBreakdown` key; roll-up rows use `breakdown-rollup-label` / `breakdown-rollup-value` classes. Stage 9.8.1.1: KPI Payment Summary carries `aria-live="polite"`; `#error-summary` relocated outside the form; Payment Breakdown duplicate `aria-live` removed.
+- **`styles.css`**: replaced legacy visual tokens/layout rules with approved Fluent Enterprise design system; worksheet status column kept nowrap for zh-Hant-HK; `[hidden]`, focus-visible, scroll hint and semantic status colours preserved. Stage 9.8.1.1: semantic `#worksheet-status.status-*` colour overrides added.
+- **`app.js`**: payroll/UI calculation logic unchanged; minimal `hashchange` / `getCurrentSection()` navigation guard added for non-section `#official-references` shortcut (AUD120-02).
+- **`tests/ux89-regressions.test.js`**: `UX89-05–08` presentation colour assertions updated from legacy `#475569`/`#1d4ed8` to approved `#414751`/`#005396` with WCAG AA contrast checks; `UX89-01–04` and `UX89-09–11` preserved.
+- **Documentation**: appended Stage 9.7 and Stage 9.8.1.1 records to `docs/UI_UX_REVIEW.md`, `docs/TEST_CASES.md`, `docs/MANUAL_UAT.md` (pending checklist UAT120-01–16), `CHANGELOG.md` and `README.md` document index.
+
+### Business Logic & Version
+- **No calculation, validation, legal, sample data or privacy architecture changes.** `app.js` changes only presentation navigation for non-section hash fragments and mixed history restoration. Dictionaries hold 479 keys per locale (`474` baseline + `5` mobile keys).
+- **Version Label**: Updated active application version labels from `v1.1.0 Portfolio Release` / `v1.1.0 作品集版本` to `v1.2.0 Portfolio Release` / `v1.2.0 作品集版本` across `app.js`, `index.html` (`.version`, `.mobile-drawer-version`, footer), `i18n/en-hk.js`, `i18n/zh-hant-hk.js`, and version-specific test assertions (`tests/presentation-v1_2.test.js`, `tests/copy-summary.test.html`, `tests/summary-formatter.test.js`, `tests/i18n-copy-links.test.js`).
+- `v1.3.0` intelligent payroll features remain deferred.
+
+### Testing
+- Confirmed Stage 9.8.5 / Release Readiness automated regression:
+  - `node tests/run-node-tests.mjs`: **488/488 passed** across 19 suites (exit 0).
+  - `node tests/run-chrome-tests.mjs`: **696/696 passed** across 34 suites.
+  - `node --test tests/runner-protocol.test.mjs`: **9/9 passed** (exit 0).
+  - `git diff --check`: exit 0; no whitespace errors.
+- Product Owner Acceptance:
+  - Desktop UI/UX visual acceptance: **PASS**.
+  - Mobile UI/UX visual acceptance: **PASS**.
+  - Final Manual Smoke Test: **7/7 passed** (sample loading, calculation, worksheet copy, language switching, stale-result protection, recalculation, and reset). This smoke test does not constitute completion of every original Manual UAT case.
+- Known Limitations: full original Manual UAT coverage remains incomplete; physical-device testing, screen-reader testing (incl. `MAUD120-04`), and independent Hong Kong legal review remain pending; `v1.3.0` intelligent payroll features remain deferred.
+- No commit, push, merge, rebase, tag, release or deployment performed.
+
 ## [v1.1.0] - Release Candidate (Prepared Locally, Not Yet Published)
 
 Prepared locally on branch `feature/i18n`; not yet merged, tagged, or deployed. No publication date assigned.

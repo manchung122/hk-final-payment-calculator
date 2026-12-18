@@ -161,7 +161,7 @@ export async function copyPaymentSummary({
   result,
   snapshot,
   revisionTracker = null,
-  version = "v1.1.0 Portfolio Release",
+  version = "v1.2.0 Portfolio Release",
   sampleData = null,
   locale = undefined,
   clipboard = typeof navigator !== "undefined" ? navigator.clipboard : null,
